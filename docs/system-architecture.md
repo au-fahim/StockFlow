@@ -70,34 +70,34 @@ The database should include a `businessId` scope so the design can support multi
 
 The following decisions are the approved baseline for database and API design.
 
-| Area | Final decision |
-|---|---|
-| Business ownership | Each business has exactly one active Primary Admin. The Primary Admin is a business-level Admin designation, not a separate operational account type. |
-| Additional administrators | A business may have multiple Admins. Only the Primary Admin can create, edit, suspend, reactivate, deactivate, or remove additional Admin memberships. |
-| Primary Admin handover | The current Primary Admin initiates a secure handover to an eligible existing Admin. The recipient must accept; the transfer is atomic and audited. A business must never be left without a Primary Admin. |
-| Business roles | Business-level roles are `ADMIN`, `MANAGER`, and `STAFF`. Customer access is separate. |
-| Operational inheritance | Primary Admins, Admins, and Managers can perform permitted staff-level operations. No separate staff account or role switch is required to use POS or process orders. |
-| Branch managers | A branch may have multiple active managers. A manager may be assigned to multiple branches. |
-| Branch staff | A staff member may be assigned to multiple branches. A branch may have any number of staff, including zero. |
-| Branch without manager | A branch may operate without a manager. Admins and the Primary Admin retain business-wide operational access. |
-| Branch assignments | Assignments are many-to-many, branch-scoped, effective-dated, status-controlled, and historically retained. |
-| Business-wide access | Primary Admins and Admins have business-wide access, subject to explicit permissions and business scope. |
-| Manager/staff access | Managers and Staff can access only branches to which they have an active assignment, subject to permissions. |
-| Product catalog | Admins and the Primary Admin manage the master catalog, global categories, variants, and core product details. Managers may request changes. |
-| Branch product control | Admins and authorized Managers control branch product availability and permitted branch-level pricing/offers. |
-| Employee accounts | Admins may create and manage Manager/Staff memberships. Only the Primary Admin manages Admin memberships. |
-| Suspension | Authorized Admins can suspend Manager/Staff memberships. Managers may temporarily suspend Staff assigned to their branch. Only the Primary Admin can suspend or deactivate another Admin membership. |
-| Procurement | Admins and the Primary Admin manage suppliers and purchase orders. Managers/Staff may receive stock against approved documents. |
-| Stock receiving | Authorized Managers/Staff record physical quantities against an approved purchase order or transfer. Stock changes only through the controlled receiving workflow. |
-| Stock transfer | Staff may request, dispatch, and receive transfers as assigned. A Manager assigned to the source branch, an Admin, or the Primary Admin may approve/reject according to permission. |
-| POS | Primary Admins, Admins, Managers, and Staff may use the same POS module. Branch scope is enforced by role and assignment. |
-| Online payment | Gateway payment status is confirmed by verified server-side provider callbacks/webhooks, never by a user clicking a frontend control. Authorized users may record/verify offline payments. |
-| Order ownership | Each order has one fulfillment branch in the MVP. |
-| Store pickup | The customer selects a branch; that branch handles verification, preparation, and pickup completion. |
-| Home delivery | The system suggests an eligible branch based on stock and delivery coverage. A single branch fulfills an order in the MVP. |
-| Payment methods | Cash, COD, pay-at-pickup, and one online gateway in sandbox/test mode. |
-| AI | Use an existing OpenAI or Gemini API. Do not train a model. All generated catalog data requires human review. |
-| Data deletion | Orders, payments, inventory ledger entries, stock transfers, and audit logs are not physically deleted. Use cancellation, reversal, archival, or soft deletion where appropriate. |
+| Area                      | Final decision                                                                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Business ownership        | Each business has exactly one active Primary Admin. The Primary Admin is a business-level Admin designation, not a separate operational account type.                                                      |
+| Additional administrators | A business may have multiple Admins. Only the Primary Admin can create, edit, suspend, reactivate, deactivate, or remove additional Admin memberships.                                                     |
+| Primary Admin handover    | The current Primary Admin initiates a secure handover to an eligible existing Admin. The recipient must accept; the transfer is atomic and audited. A business must never be left without a Primary Admin. |
+| Business roles            | Business-level roles are `ADMIN`, `MANAGER`, and `STAFF`. Customer access is separate.                                                                                                                     |
+| Operational inheritance   | Primary Admins, Admins, and Managers can perform permitted staff-level operations. No separate staff account or role switch is required to use POS or process orders.                                      |
+| Branch managers           | A branch may have multiple active managers. A manager may be assigned to multiple branches.                                                                                                                |
+| Branch staff              | A staff member may be assigned to multiple branches. A branch may have any number of staff, including zero.                                                                                                |
+| Branch without manager    | A branch may operate without a manager. Admins and the Primary Admin retain business-wide operational access.                                                                                              |
+| Branch assignments        | Assignments are many-to-many, branch-scoped, effective-dated, status-controlled, and historically retained.                                                                                                |
+| Business-wide access      | Primary Admins and Admins have business-wide access, subject to explicit permissions and business scope.                                                                                                   |
+| Manager/staff access      | Managers and Staff can access only branches to which they have an active assignment, subject to permissions.                                                                                               |
+| Product catalog           | Admins and the Primary Admin manage the master catalog, global categories, variants, and core product details. Managers may request changes.                                                               |
+| Branch product control    | Admins and authorized Managers control branch product availability and permitted branch-level pricing/offers.                                                                                              |
+| Employee accounts         | Admins may create and manage Manager/Staff memberships. Only the Primary Admin manages Admin memberships.                                                                                                  |
+| Suspension                | Authorized Admins can suspend Manager/Staff memberships. Managers may temporarily suspend Staff assigned to their branch. Only the Primary Admin can suspend or deactivate another Admin membership.       |
+| Procurement               | Admins and the Primary Admin manage suppliers and purchase orders. Managers/Staff may receive stock against approved documents.                                                                            |
+| Stock receiving           | Authorized Managers/Staff record physical quantities against an approved purchase order or transfer. Stock changes only through the controlled receiving workflow.                                         |
+| Stock transfer            | Staff may request, dispatch, and receive transfers as assigned. A Manager assigned to the source branch, an Admin, or the Primary Admin may approve/reject according to permission.                        |
+| POS                       | Primary Admins, Admins, Managers, and Staff may use the same POS module. Branch scope is enforced by role and assignment.                                                                                  |
+| Online payment            | Gateway payment status is confirmed by verified server-side provider callbacks/webhooks, never by a user clicking a frontend control. Authorized users may record/verify offline payments.                 |
+| Order ownership           | Each order has one fulfillment branch in the MVP.                                                                                                                                                          |
+| Store pickup              | The customer selects a branch; that branch handles verification, preparation, and pickup completion.                                                                                                       |
+| Home delivery             | The system suggests an eligible branch based on stock and delivery coverage. A single branch fulfills an order in the MVP.                                                                                 |
+| Payment methods           | Cash, COD, pay-at-pickup, and one online gateway in sandbox/test mode.                                                                                                                                     |
+| AI                        | Use an existing OpenAI or Gemini API. Do not train a model. All generated catalog data requires human review.                                                                                              |
+| Data deletion             | Orders, payments, inventory ledger entries, stock transfers, and audit logs are not physically deleted. Use cancellation, reversal, archival, or soft deletion where appropriate.                          |
 
 ### 3.1 Important catalog ownership rule
 
@@ -220,33 +220,33 @@ Customers can:
 
 `✓` = allowed within scope; `Limited` = allowed only for a specific workflow; `—` = not allowed.
 
-| Capability | Primary Admin | Admin | Manager | Staff | Customer |
-|---|---:|---:|---:|---:|---:|
-| Manage business workspace/settings | ✓ | ✓ | — | — | — |
-| Create/manage branches | ✓ | ✓ | — | — | — |
-| Create/manage Admin accounts | ✓ | — | — | — | — |
-| Create/manage Manager and Staff memberships | ✓ | ✓ | Limited* | — | — |
-| Transfer Primary Admin authority | ✓ | — | — | — | — |
-| Suspend/reactivate another Admin | ✓ | — | — | — | — |
-| Temporarily suspend branch Staff | ✓ | ✓ | ✓* | — | — |
-| Manage master catalog/categories/variants | ✓ | ✓ | Request changes | — | — |
-| Manage branch assortment/availability | ✓ | ✓ | ✓ | View | — |
-| Create global offers | ✓ | ✓ | — | — | — |
-| Create permitted branch offers | ✓ | ✓ | ✓ | — | — |
-| View all-business inventory | ✓ | ✓ | — | — | — |
-| View assigned-branch inventory | ✓ | ✓ | ✓ | ✓ | Availability only |
-| Create/authorize purchase orders | ✓ | ✓ | — | — | — |
-| Request stock transfer | ✓ | ✓ | ✓ | ✓ | — |
-| Approve/reject stock transfer | ✓ | ✓ | ✓* | — | — |
-| Dispatch/receive approved transfer | ✓ | ✓ | ✓ | ✓ | — |
-| Use POS and barcode scanning | ✓ | ✓ | ✓ | ✓ | — |
-| View all-business orders | ✓ | ✓ | — | — | — |
-| Process assigned-branch orders | ✓ | ✓ | ✓ | ✓ | — |
-| Verify offline payment/collect cash | ✓ | ✓ | ✓ | ✓* | — |
-| Mark gateway payment successful manually | — | — | — | — | — |
-| View all-business analytics/audit | ✓ | ✓ | — | — | — |
-| View assigned-branch analytics | ✓ | ✓ | ✓ | Limited | — |
-| Manage own cart/orders | — | — | — | — | ✓ |
+| Capability                                  | Primary Admin | Admin |         Manager |   Staff |          Customer |
+| ------------------------------------------- | ------------: | ----: | --------------: | ------: | ----------------: |
+| Manage business workspace/settings          |             ✓ |     ✓ |               — |       — |                 — |
+| Create/manage branches                      |             ✓ |     ✓ |               — |       — |                 — |
+| Create/manage Admin accounts                |             ✓ |     — |               — |       — |                 — |
+| Create/manage Manager and Staff memberships |             ✓ |     ✓ |       Limited\* |       — |                 — |
+| Transfer Primary Admin authority            |             ✓ |     — |               — |       — |                 — |
+| Suspend/reactivate another Admin            |             ✓ |     — |               — |       — |                 — |
+| Temporarily suspend branch Staff            |             ✓ |     ✓ |             ✓\* |       — |                 — |
+| Manage master catalog/categories/variants   |             ✓ |     ✓ | Request changes |       — |                 — |
+| Manage branch assortment/availability       |             ✓ |     ✓ |               ✓ |    View |                 — |
+| Create global offers                        |             ✓ |     ✓ |               — |       — |                 — |
+| Create permitted branch offers              |             ✓ |     ✓ |               ✓ |       — |                 — |
+| View all-business inventory                 |             ✓ |     ✓ |               — |       — |                 — |
+| View assigned-branch inventory              |             ✓ |     ✓ |               ✓ |       ✓ | Availability only |
+| Create/authorize purchase orders            |             ✓ |     ✓ |               — |       — |                 — |
+| Request stock transfer                      |             ✓ |     ✓ |               ✓ |       ✓ |                 — |
+| Approve/reject stock transfer               |             ✓ |     ✓ |             ✓\* |       — |                 — |
+| Dispatch/receive approved transfer          |             ✓ |     ✓ |               ✓ |       ✓ |                 — |
+| Use POS and barcode scanning                |             ✓ |     ✓ |               ✓ |       ✓ |                 — |
+| View all-business orders                    |             ✓ |     ✓ |               — |       — |                 — |
+| Process assigned-branch orders              |             ✓ |     ✓ |               ✓ |       ✓ |                 — |
+| Verify offline payment/collect cash         |             ✓ |     ✓ |               ✓ |     ✓\* |                 — |
+| Mark gateway payment successful manually    |             — |     — |               — |       — |                 — |
+| View all-business analytics/audit           |             ✓ |     ✓ |               — |       — |                 — |
+| View assigned-branch analytics              |             ✓ |     ✓ |               ✓ | Limited |                 — |
+| Manage own cart/orders                      |             — |     — |               — |       — |                 ✓ |
 
 `*` Managers may temporarily suspend Staff only within branches where they have an active Manager assignment; they cannot create accounts, permanently deactivate memberships, or change roles. Staff payment collection is limited to supported operational workflows and must be auditable. Transfer approval must be performed by an authorized Manager assigned to the source branch, an Admin, or the Primary Admin.
 
@@ -642,12 +642,12 @@ POS sales use the same Order Service and create orders with source `POS`, branch
 
 #### E. Payment methods
 
-| Method | Payment handling |
-|---|---|
-| Cash at POS | Staff records cash collected; payment becomes paid. |
+| Method                 | Payment handling                                           |
+| ---------------------- | ---------------------------------------------------------- |
+| Cash at POS            | Staff records cash collected; payment becomes paid.        |
 | Cash on Delivery (COD) | Payment remains due until delivery collection is recorded. |
-| Online payment | Gateway webhook confirms success/failure. |
-| Pay at pickup | Payment remains due until branch collection is recorded. |
+| Online payment         | Gateway webhook confirms success/failure.                  |
+| Pay at pickup          | Payment remains due until branch collection is recorded.   |
 
 Use one payment gateway in sandbox mode for the MVP. Never store card numbers or CVV. Verify payment using server-side gateway callbacks/webhooks, not frontend redirects alone.
 
@@ -900,19 +900,20 @@ Use PostgreSQL as the single source of truth and Prisma as the ORM. The followin
 
 ### 8.1 Identity, business and branch entities
 
-| Entity | Important fields / purpose |
-|---|---|
-| `User` | id, name, email, phone, passwordHash, status |
-| `Business` | id, name, slug, status, settings |
-| `BusinessMember` | id, businessId, userId, role (`ADMIN`/`MANAGER`/`STAFF`), isPrimaryAdmin, status, joinedAt |
-| `Branch` | id, businessId, name, code, address, phone, status |
-| `BranchAssignment` | id, businessId, businessMemberId, branchId, status, activeFrom, activeTo, assignedBy |
+| Entity                 | Important fields / purpose                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `User`                 | id, name, email, phone, passwordHash, status                                                    |
+| `Business`             | id, name, slug, status, settings                                                                |
+| `BusinessMember`       | id, businessId, userId, role (`ADMIN`/`MANAGER`/`STAFF`), isPrimaryAdmin, status, joinedAt      |
+| `Branch`               | id, businessId, name, code, address, phone, status                                              |
+| `BranchAssignment`     | id, businessId, businessMemberId, branchId, status, activeFrom, activeTo, assignedBy            |
 | `MembershipSuspension` | id, businessMemberId, branchId nullable, reason, suspendedBy, startsAt, endsAt nullable, status |
-| `AdminHandover` | id, businessId, fromMemberId, toMemberId, status, initiatedAt, acceptedAt, completedAt |
-| `RolePermission` | role, permissionKey; predefined permission mapping |
-| `AuditLog` | businessId, branchId nullable, actorId, action, entityType, entityId, metadata, createdAt |
+| `AdminHandover`        | id, businessId, fromMemberId, toMemberId, status, initiatedAt, acceptedAt, completedAt          |
+| `RolePermission`       | role, permissionKey; predefined permission mapping                                              |
+| `AuditLog`             | businessId, branchId nullable, actorId, action, entityType, entityId, metadata, createdAt       |
 
 Constraints:
+
 - Unique business slug.
 - Unique branch code within a business.
 - Exactly one active Primary Admin membership per business. Enforce at least one during business creation and handover transaction; use a partial unique index to prevent more than one.
@@ -926,17 +927,18 @@ Constraints:
 
 ### 8.2 Catalog entities
 
-| Entity | Important fields / purpose |
-|---|---|
-| `Category` | businessId, parentId, name, slug, status |
-| `Product` | businessId, categoryId, name, slug, SKU, description, status |
-| `ProductVariant` | productId, variantName, attributes JSON, barcode, status |
-| `ProductImage` | productId, url, sortOrder |
-| `BranchProduct` | branchId, productId, isAvailable, priceOverride, status |
-| `Offer` | businessId, branchId nullable, title, discountType, discountValue, startsAt, endsAt, status |
-| `CatalogChangeRequest` | productId, branchId, requestedBy, changes JSON, status |
+| Entity                 | Important fields / purpose                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `Category`             | businessId, parentId, name, slug, status                                                    |
+| `Product`              | businessId, categoryId, name, slug, SKU, description, status                                |
+| `ProductVariant`       | productId, variantName, attributes JSON, barcode, status                                    |
+| `ProductImage`         | productId, url, sortOrder                                                                   |
+| `BranchProduct`        | branchId, productId, isAvailable, priceOverride, status                                     |
+| `Offer`                | businessId, branchId nullable, title, discountType, discountValue, startsAt, endsAt, status |
+| `CatalogChangeRequest` | productId, branchId, requestedBy, changes JSON, status                                      |
 
 Constraints:
+
 - SKU unique within business.
 - Barcode unique within business.
 - Product slug unique within business.
@@ -945,17 +947,18 @@ Constraints:
 
 ### 8.3 Inventory and transfer entities
 
-| Entity | Important fields / purpose |
-|---|---|
-| `InventoryBalance` | branchId, variantId, quantityOnHand, quantityReserved, quantityDamaged, updatedAt |
-| `InventoryLedgerEntry` | businessId, branchId, variantId, movementType, quantityDelta, referenceType, referenceId, actorId, createdAt |
-| `StockReservation` | orderId, branchId, variantId, quantity, status, expiresAt |
-| `StockAdjustmentRequest` | branchId, variantId, requestedDelta, reason, requestedBy, approvedBy, status |
-| `StockTransfer` | businessId, sourceBranchId, destinationBranchId, requestedBy, approvedBy, status |
-| `StockTransferItem` | transferId, variantId, requestedQty, approvedQty, dispatchedQty, receivedQty |
-| `StockTransferEvent` | transferId, actorId, eventType, reason, createdAt |
+| Entity                   | Important fields / purpose                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `InventoryBalance`       | branchId, variantId, quantityOnHand, quantityReserved, quantityDamaged, updatedAt                            |
+| `InventoryLedgerEntry`   | businessId, branchId, variantId, movementType, quantityDelta, referenceType, referenceId, actorId, createdAt |
+| `StockReservation`       | orderId, branchId, variantId, quantity, status, expiresAt                                                    |
+| `StockAdjustmentRequest` | branchId, variantId, requestedDelta, reason, requestedBy, approvedBy, status                                 |
+| `StockTransfer`          | businessId, sourceBranchId, destinationBranchId, requestedBy, approvedBy, status                             |
+| `StockTransferItem`      | transferId, variantId, requestedQty, approvedQty, dispatchedQty, receivedQty                                 |
+| `StockTransferEvent`     | transferId, actorId, eventType, reason, createdAt                                                            |
 
 Constraints:
+
 - Unique balance by `(branchId, variantId)`.
 - Inventory cannot be negative.
 - Ledger rows are append-only.
@@ -964,21 +967,22 @@ Constraints:
 
 ### 8.4 Commerce and order entities
 
-| Entity | Important fields / purpose |
-|---|---|
-| `CustomerProfile` | businessId, userId, name, phone |
-| `CustomerAddress` | customerId, address fields, isDefault |
-| `Cart` | businessId, customerId, status |
-| `CartItem` | cartId, variantId, quantity |
-| `WishlistItem` | customerId, variantId |
-| `Order` | businessId, orderNumber, source, customerId nullable, branchId, fulfillmentType, orderStatus, paymentStatus, totals |
-| `OrderItem` | orderId, variantId, productNameSnapshot, skuSnapshot, variantSnapshot, unitPrice, quantity, discount |
-| `OrderStatusHistory` | orderId, oldStatus, newStatus, reason, actorId, createdAt |
-| `OrderVerification` | orderId, verificationType, verifiedBy, verifiedAt, result |
-| `Fulfillment` | orderId, branchId, delivery/pickup details, status |
-| `PickupVerification` | orderId, codeHash, expiresAt, verifiedAt |
+| Entity               | Important fields / purpose                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `CustomerProfile`    | businessId, userId, name, phone                                                                                     |
+| `CustomerAddress`    | customerId, address fields, isDefault                                                                               |
+| `Cart`               | businessId, customerId, status                                                                                      |
+| `CartItem`           | cartId, variantId, quantity                                                                                         |
+| `WishlistItem`       | customerId, variantId                                                                                               |
+| `Order`              | businessId, orderNumber, source, customerId nullable, branchId, fulfillmentType, orderStatus, paymentStatus, totals |
+| `OrderItem`          | orderId, variantId, productNameSnapshot, skuSnapshot, variantSnapshot, unitPrice, quantity, discount                |
+| `OrderStatusHistory` | orderId, oldStatus, newStatus, reason, actorId, createdAt                                                           |
+| `OrderVerification`  | orderId, verificationType, verifiedBy, verifiedAt, result                                                           |
+| `Fulfillment`        | orderId, branchId, delivery/pickup details, status                                                                  |
+| `PickupVerification` | orderId, codeHash, expiresAt, verifiedAt                                                                            |
 
 Constraints:
+
 - Order number unique within business.
 - Order items preserve product/price snapshots.
 - Order cannot be changed by users outside the business/branch/customer scope.
@@ -988,30 +992,30 @@ Constraints:
 
 ### 8.5 Payment, supplier and return entities
 
-| Entity | Important fields / purpose |
-|---|---|
-| `Payment` | orderId, method, amount, status, gatewayReference |
-| `PaymentEvent` | paymentId, providerEventId, eventType, payloadSafe, processedAt |
-| `Supplier` | businessId, name, contact details, status |
-| `PurchaseOrder` | businessId, supplierId, destinationBranchId, createdBy, status |
-| `PurchaseOrderItem` | purchaseOrderId, variantId, quantity, unitCost |
-| `GoodsReceipt` | purchaseOrderId, branchId, receivedBy, status |
-| `GoodsReceiptItem` | goodsReceiptId, variantId, expectedQty, receivedQty, acceptedQty |
-| `ReturnRequest` | orderId, customerId, reason, status |
-| `ReturnItem` | returnRequestId, orderItemId, quantity, condition |
-| `Refund` | paymentId, amount, reason, status, authorizedBy |
+| Entity              | Important fields / purpose                                       |
+| ------------------- | ---------------------------------------------------------------- |
+| `Payment`           | orderId, method, amount, status, gatewayReference                |
+| `PaymentEvent`      | paymentId, providerEventId, eventType, payloadSafe, processedAt  |
+| `Supplier`          | businessId, name, contact details, status                        |
+| `PurchaseOrder`     | businessId, supplierId, destinationBranchId, createdBy, status   |
+| `PurchaseOrderItem` | purchaseOrderId, variantId, quantity, unitCost                   |
+| `GoodsReceipt`      | purchaseOrderId, branchId, receivedBy, status                    |
+| `GoodsReceiptItem`  | goodsReceiptId, variantId, expectedQty, receivedQty, acceptedQty |
+| `ReturnRequest`     | orderId, customerId, reason, status                              |
+| `ReturnItem`        | returnRequestId, orderItemId, quantity, condition                |
+| `Refund`            | paymentId, amount, reason, status, authorizedBy                  |
 
 ### 8.6 Governance, notifications and AI entities
 
-| Entity | Important fields / purpose |
-|---|---|
-| `AuditLog` | businessId, branchId nullable, actorId, action, entityType, entityId, metadata, createdAt |
-| `Notification` | userId, businessId, branchId, type, title, message, readAt |
-| `AIJob` | businessId, requestedBy, jobType, status, provider, usage |
-| `ProductDraft` | businessId, createdBy, sourceImage, generatedFields, reviewStatus |
-| `AIConversation` | businessId, customerId nullable, sessionId |
-| `AIMessage` | conversationId, role, content, createdAt |
-| `AIUsageLog` | businessId, userId nullable, provider, model, tokens, estimatedCost |
+| Entity           | Important fields / purpose                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `AuditLog`       | businessId, branchId nullable, actorId, action, entityType, entityId, metadata, createdAt |
+| `Notification`   | userId, businessId, branchId, type, title, message, readAt                                |
+| `AIJob`          | businessId, requestedBy, jobType, status, provider, usage                                 |
+| `ProductDraft`   | businessId, createdBy, sourceImage, generatedFields, reviewStatus                         |
+| `AIConversation` | businessId, customerId nullable, sessionId                                                |
+| `AIMessage`      | conversationId, role, content, createdAt                                                  |
+| `AIUsageLog`     | businessId, userId nullable, provider, model, tokens, estimatedCost                       |
 
 ### 8.7 Essential database indexes
 
@@ -1034,16 +1038,16 @@ Use unique constraints for business slugs, branch codes, SKUs, barcodes, order n
 
 ### 9.1 Order lifecycle
 
-| Current status | Allowed next status |
-|---|---|
-| `PENDING_BRANCH_CONFIRMATION` | `CONFIRMED`, `REJECTED`, `CANCELLED`, `EXPIRED` |
-| `CONFIRMED` | `PROCESSING`, `CANCELLED` (policy controlled) |
-| `PROCESSING` | `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `CANCELLED` (authorized only) |
-| `READY_FOR_PICKUP` | `COMPLETED`, `CANCELLED` (policy controlled) |
-| `OUT_FOR_DELIVERY` | `COMPLETED`, `DELIVERY_FAILED` |
-| `REJECTED` | Terminal |
-| `CANCELLED` | Terminal |
-| `COMPLETED` | Terminal; use return/refund workflow for after-sales |
+| Current status                | Allowed next status                                                   |
+| ----------------------------- | --------------------------------------------------------------------- |
+| `PENDING_BRANCH_CONFIRMATION` | `CONFIRMED`, `REJECTED`, `CANCELLED`, `EXPIRED`                       |
+| `CONFIRMED`                   | `PROCESSING`, `CANCELLED` (policy controlled)                         |
+| `PROCESSING`                  | `READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `CANCELLED` (authorized only) |
+| `READY_FOR_PICKUP`            | `COMPLETED`, `CANCELLED` (policy controlled)                          |
+| `OUT_FOR_DELIVERY`            | `COMPLETED`, `DELIVERY_FAILED`                                        |
+| `REJECTED`                    | Terminal                                                              |
+| `CANCELLED`                   | Terminal                                                              |
+| `COMPLETED`                   | Terminal; use return/refund workflow for after-sales                  |
 
 Every transition must be validated in the backend and inserted into `OrderStatusHistory`.
 
@@ -1054,6 +1058,7 @@ Order status and payment status are separate. For example, an online-paid order 
 Payment transactions are the source of truth. If an order has multiple payment attempts, partial payments, or refunds, derive the order-level aggregate `paymentStatus` from its payment records rather than allowing independent manual updates to both records. Admins and authorized Managers/Staff may record supported offline collection or manual transfer verification. Online gateway payment success/failure is authoritative only after a verified, idempotently processed server-side webhook/callback. No role may manually mark a gateway transaction as paid.
 
 For payment webhooks:
+
 - Verify the provider signature.
 - Store the provider event ID.
 - Process each event idempotently.
@@ -1102,9 +1107,7 @@ Error:
 {
   "success": false,
   "message": "Validation failed",
-  "errors": [
-    { "field": "quantity", "message": "Must be greater than zero" }
-  ]
+  "errors": [{ "field": "quantity", "message": "Must be greater than zero" }]
 }
 ```
 
@@ -1246,17 +1249,17 @@ The server must authenticate the socket and authorize room membership. Never all
 
 ### 11.2 Initial event catalog
 
-| Event | Recipient | Purpose |
-|---|---|---|
-| `inventory.updated` | Authorized branch/business rooms | Refresh stock availability |
-| `order.created` | Assigned branch | Notify new online/POS order |
-| `order.status_updated` | Customer and assigned branch | Order status updates |
-| `stock_transfer.requested` | Source branch manager | New transfer request |
-| `stock_transfer.updated` | Requesting/source branches | Transfer progress |
-| `notification.created` | Target user | In-app notification |
-| `staff.status_changed` | Primary Admin/Admin/assigned Manager | Staff suspension/activation |
-| `membership.assignment_changed` | Affected user and authorized business admins | Branch assignment changes |
-| `admin.handover_updated` | Current and receiving Primary Admin | Primary Admin handover status |
+| Event                           | Recipient                                    | Purpose                       |
+| ------------------------------- | -------------------------------------------- | ----------------------------- |
+| `inventory.updated`             | Authorized branch/business rooms             | Refresh stock availability    |
+| `order.created`                 | Assigned branch                              | Notify new online/POS order   |
+| `order.status_updated`          | Customer and assigned branch                 | Order status updates          |
+| `stock_transfer.requested`      | Source branch manager                        | New transfer request          |
+| `stock_transfer.updated`        | Requesting/source branches                   | Transfer progress             |
+| `notification.created`          | Target user                                  | In-app notification           |
+| `staff.status_changed`          | Primary Admin/Admin/assigned Manager         | Staff suspension/activation   |
+| `membership.assignment_changed` | Affected user and authorized business admins | Branch assignment changes     |
+| `admin.handover_updated`        | Current and receiving Primary Admin          | Primary Admin handover status |
 
 Emit events only after the database transaction commits. On reconnect, clients should refetch authoritative data through REST.
 
@@ -1295,11 +1298,13 @@ Choose **one** provider for the MVP: OpenAI API or Google Gemini API. Keep the i
 ### 13.2 AI Product Onboarding
 
 Input:
+
 - Product image and/or short text.
 - Optional brand/model hints.
 - Selected business category context.
 
 Output:
+
 - Suggested title.
 - Description.
 - Category suggestion.
@@ -1307,6 +1312,7 @@ Output:
 - Search tags and SEO text.
 
 Validation:
+
 - Structured JSON output.
 - Zod validation.
 - Unknown values remain null/unknown.
@@ -1316,6 +1322,7 @@ Validation:
 ### 13.3 AI Customer Support & Shopping Assistant
 
 Allowed capabilities:
+
 - Answer questions about published products.
 - Recommend products using catalog data.
 - Explain business-provided policies.
@@ -1323,6 +1330,7 @@ Allowed capabilities:
 - Show the authenticated customer's own order status.
 
 Not allowed:
+
 - Invent stock, prices, discounts, product specifications, or delivery promises.
 - Read another customer's order.
 - Modify or cancel orders.
@@ -1563,16 +1571,16 @@ The complete architecture defines the product target. The team must not attempt 
 
 ### Suggested 21-day plan
 
-| Time | Focus | Deliverable |
-|---|---|---|
-| Days 1–2 | Requirements freeze, role matrix, workflows, ERD, API contract | Approved design |
-| Days 3–5 | Auth, business, branches, staff, catalog, database | Admin and catalog foundation |
-| Days 6–8 | Branch inventory, barcode, transfer request basics, POS | Physical sales workflow |
-| Days 9–11 | Storefront, cart, checkout, unified orders | Online order workflow |
-| Days 12–14 | Branch verification, pickup/delivery status, payment sandbox | End-to-end fulfillment |
-| Days 15–16 | AI product onboarding and AI customer assistant | Two working AI integrations |
-| Days 17–18 | Analytics, audit, notifications, Redis/Socket.IO integration | Operational visibility |
-| Days 19–21 | Integration testing, bug fixes, deployment, demo preparation | Stable MVP demonstration |
+| Time       | Focus                                                          | Deliverable                  |
+| ---------- | -------------------------------------------------------------- | ---------------------------- |
+| Days 1–2   | Requirements freeze, role matrix, workflows, ERD, API contract | Approved design              |
+| Days 3–5   | Auth, business, branches, staff, catalog, database             | Admin and catalog foundation |
+| Days 6–8   | Branch inventory, barcode, transfer request basics, POS        | Physical sales workflow      |
+| Days 9–11  | Storefront, cart, checkout, unified orders                     | Online order workflow        |
+| Days 12–14 | Branch verification, pickup/delivery status, payment sandbox   | End-to-end fulfillment       |
+| Days 15–16 | AI product onboarding and AI customer assistant                | Two working AI integrations  |
+| Days 17–18 | Analytics, audit, notifications, Redis/Socket.IO integration   | Operational visibility       |
+| Days 19–21 | Integration testing, bug fixes, deployment, demo preparation   | Stable MVP demonstration     |
 
 For a 14-day schedule, reduce or defer optional reporting, advanced return flows, branch offer customization, complex transfer discrepancies, and nonessential UI polish. Do not compromise the core role/branch security or inventory transaction integrity.
 
@@ -1662,28 +1670,28 @@ Each module owner works on a feature branch and submits Pull Requests. Integrate
 
 The following decisions are resolved for the current architecture baseline. Any later change must be documented and agreed by the team before implementation.
 
-| # | Decision | Approved baseline |
-|---:|---|---|
-| 1 | Primary Admin count | Exactly one active Primary Admin per business |
-| 2 | Additional Admins | Multiple Admins are allowed; only Primary Admin manages Admin memberships |
-| 3 | Primary Admin handover | Secure initiation, recipient acceptance, atomic transfer, and audit history |
-| 4 | Admin operational access | Admins can perform permitted Manager/Staff operations |
-| 5 | Manager operational access | Managers can perform permitted Staff operations within assigned branches |
-| 6 | Manager branch assignments | Many-to-many; one Manager may manage multiple branches |
-| 7 | Managers per branch | Multiple Managers are allowed |
-| 8 | Staff branch assignments | Many-to-many; one Staff member may work in multiple branches |
-| 9 | Branch without Manager/Staff | Allowed; Primary Admin/Admins can operate the branch |
-| 10 | Branch assignment management | Admins/Primary Admin manage assignments; Managers may manage/suspend assigned Staff only within delegated scope |
-| 11 | Master catalog changes | Admin/Primary Admin approval; Managers submit change requests |
-| 12 | Stock transfer approval | Authorized source-branch Manager, Admin, or Primary Admin |
-| 13 | Purchase orders | Admin/Primary Admin only in MVP |
-| 14 | Online gateway payment verification | Verified server-side webhook/callback only |
-| 15 | Offline payment collection/verification | Authorized Admin/Manager/Staff within the applicable workflow |
-| 16 | Customer checkout | Account required at checkout for MVP |
-| 17 | Delivery branch selection | Automatic eligible-branch selection based on stock and coverage; Admin/Primary Admin override |
-| 18 | Refund approval | Primary Admin or explicitly authorized Admin for MVP |
-| 19 | Branch order rejection | Authorized branch user; mandatory reason and audit history |
-| 20 | Permission customization | Predefined role permission sets in MVP; granular per-user/per-branch overrides deferred |
+|   # | Decision                                | Approved baseline                                                                                               |
+| --: | --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+|   1 | Primary Admin count                     | Exactly one active Primary Admin per business                                                                   |
+|   2 | Additional Admins                       | Multiple Admins are allowed; only Primary Admin manages Admin memberships                                       |
+|   3 | Primary Admin handover                  | Secure initiation, recipient acceptance, atomic transfer, and audit history                                     |
+|   4 | Admin operational access                | Admins can perform permitted Manager/Staff operations                                                           |
+|   5 | Manager operational access              | Managers can perform permitted Staff operations within assigned branches                                        |
+|   6 | Manager branch assignments              | Many-to-many; one Manager may manage multiple branches                                                          |
+|   7 | Managers per branch                     | Multiple Managers are allowed                                                                                   |
+|   8 | Staff branch assignments                | Many-to-many; one Staff member may work in multiple branches                                                    |
+|   9 | Branch without Manager/Staff            | Allowed; Primary Admin/Admins can operate the branch                                                            |
+|  10 | Branch assignment management            | Admins/Primary Admin manage assignments; Managers may manage/suspend assigned Staff only within delegated scope |
+|  11 | Master catalog changes                  | Admin/Primary Admin approval; Managers submit change requests                                                   |
+|  12 | Stock transfer approval                 | Authorized source-branch Manager, Admin, or Primary Admin                                                       |
+|  13 | Purchase orders                         | Admin/Primary Admin only in MVP                                                                                 |
+|  14 | Online gateway payment verification     | Verified server-side webhook/callback only                                                                      |
+|  15 | Offline payment collection/verification | Authorized Admin/Manager/Staff within the applicable workflow                                                   |
+|  16 | Customer checkout                       | Account required at checkout for MVP                                                                            |
+|  17 | Delivery branch selection               | Automatic eligible-branch selection based on stock and coverage; Admin/Primary Admin override                   |
+|  18 | Refund approval                         | Primary Admin or explicitly authorized Admin for MVP                                                            |
+|  19 | Branch order rejection                  | Authorized branch user; mandatory reason and audit history                                                      |
+|  20 | Permission customization                | Predefined role permission sets in MVP; granular per-user/per-branch overrides deferred                         |
 
 ## 22. Final Architecture Principle
 
