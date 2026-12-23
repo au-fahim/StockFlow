@@ -1,0 +1,39 @@
+model CustomerProfile {
+  id                String            @id @default(uuid()) @db.Uuid
+  businessId        String            @map("business_id") @db.Uuid
+  userId            String            @map("user_id") @db.Uuid
+  name              String
+  phone             String?
+  preferredBranchId String?           @map("preferred_branch_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  business          Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user              User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  preferredBranch   Branch?           @relation("PreferredBranch", fields: [preferredBranchId], references: [id], onDelete: SetNull)
+  addresses         CustomerAddress[]
+  orders            Order[]
+
+  @@unique([businessId, userId])
+  @@index([businessId])
+  @@index([userId])
+  @@index([preferredBranchId])
+  @@map("customer_profiles")
+}
+
+model CustomerAddress {
+  id            String          @id @default(uuid()) @db.Uuid
+  customerId    String          @map("customer_id") @db.Uuid
+  label         String?
+  recipientName String          @map("recipient_name")
+  phone         String
+  line1         String
+  line2         String?
+  city          String
+  region        String?
+  postalCode    String?         @map("postal_code")
+  isDefault     Boolean         @default(false) @map("is_default")
+  customer      CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_addresses")
+}
