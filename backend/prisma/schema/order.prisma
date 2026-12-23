@@ -1,27 +1,3 @@
-enum OrderSource {
-  ONLINE
-  POS
-}
-
-enum FulfillmentType {
-  DELIVERY
-  PICKUP
-  IN_STORE
-}
-
-enum OrderStatus {
-  PENDING_BRANCH_CONFIRMATION
-  CONFIRMED
-  PROCESSING
-  READY_FOR_PICKUP
-  OUT_FOR_DELIVERY
-  COMPLETED
-  REJECTED
-  CANCELLED
-  EXPIRED
-  DELIVERY_FAILED
-}
-
 model Order {
   id                String           @id @default(uuid()) @db.Uuid
   businessId        String           @map("business_id") @db.Uuid

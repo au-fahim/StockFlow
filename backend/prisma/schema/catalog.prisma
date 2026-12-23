@@ -1,24 +1,3 @@
-enum CategoryStatus {
-  ACTIVE
-  INACTIVE
-}
-
-enum ProductStatus {
-  DRAFT
-  PUBLISHED
-  ARCHIVED
-}
-
-enum ProductVariantStatus {
-  ACTIVE
-  INACTIVE
-}
-
-enum BranchProductStatus {
-  ACTIVE
-  INACTIVE
-}
-
 model Category {
   id         String         @id @default(uuid()) @db.Uuid
   businessId String         @map("business_id") @db.Uuid

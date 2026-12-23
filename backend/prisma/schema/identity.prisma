@@ -1,38 +1,3 @@
-enum UserStatus {
-  ACTIVE
-  SUSPENDED
-  DEACTIVATED
-}
-
-enum BusinessStatus {
-  ACTIVE
-  SUSPENDED
-  DEACTIVATED
-}
-
-enum MembershipRole {
-  ADMIN
-  MANAGER
-  STAFF
-}
-
-enum MembershipStatus {
-  ACTIVE
-  SUSPENDED
-  DEACTIVATED
-  REMOVED
-}
-
-enum BranchStatus {
-  ACTIVE
-  INACTIVE
-}
-
-enum BranchAssignmentStatus {
-  ACTIVE
-  ENDED
-}
-
 model User {
   id           String            @id @default(uuid()) @db.Uuid
   name         String
