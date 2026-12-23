@@ -1,9 +1,31 @@
 import express from 'express';
+import cors from 'cors'
+import { BusinessRoutes } from './app/modules/business/business.route';
+import errorHandler from './app/middlewares/globalErrorHandler';
+import config from './app/config';
 
 const app = express();
 
-app.get('/', (_request, response) => {
-  response.type('text/plain').send('server is running');
+app.use(
+  cors({
+    origin: config.frontend_url,
+    credentials: true,
+  }),
+);
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.get('/', (_req, res) => {
+  res.status(200).json({
+    status: "ok",
+    message: 'Stockflow server is running'
+  });
 });
+
+app.use("/api/v1/business", BusinessRoutes)
+
+
+app.use(errorHandler)
 
 export default app;
