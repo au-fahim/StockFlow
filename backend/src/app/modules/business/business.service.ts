@@ -1,9 +1,9 @@
 import httpStatus from 'http-status';
-import { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
 import { removeUndefined } from '../../utils/removeUndefined';
+import { slugFromName } from '../../utils/slug';
 import type {
     TAddBusinessAdminPayload,
     TBusinessId,
@@ -11,20 +11,8 @@ import type {
     TUpdateBusinessPayload,
 } from './business.interface';
 
-const createBusinessSlug = (name: string) =>
-    name
-        .normalize('NFKD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-
-const isUniqueConstraintError = (error: unknown) =>
-    error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
-
 const createBusiness = async (payload: TCreateBusinessPayload, actorUserId: string) => {
-    const baseSlug = createBusinessSlug(payload.name);
+    const baseSlug = slugFromName(payload.name);
 
     if (!baseSlug) {
         throw new AppError(
@@ -33,51 +21,44 @@ const createBusiness = async (payload: TCreateBusinessPayload, actorUserId: stri
         );
     }
 
-    try {
-        return await prisma.$transaction(async (tx) => {
-            let slug = baseSlug;
-            let suffix = 2;
+    return prisma.$transaction(async (tx) => {
+        let slug = baseSlug;
+        let suffix = 2;
 
-            while (await tx.business.findUnique({ where: { slug }, select: { id: true } })) {
-                slug = `${baseSlug}-${suffix}`;
-                suffix += 1;
-            }
-
-            const business = await tx.business.create({
-                data: {
-                    name: payload.name,
-                    slug,
-                    ...(payload.settings ? { settings: payload.settings } : {}),
-                },
-            });
-            const member = await tx.businessMember.create({
-                data: {
-                    businessId: business.id,
-                    userId: actorUserId,
-                    role: 'ADMIN',
-                    status: 'ACTIVE',
-                    joinedAt: new Date(),
-                },
-            });
-
-            await auditLog(tx, {
-                businessId: business.id,
-                actorUserId,
-                actorMemberId: member.id,
-                action: 'BUSINESS_CREATED',
-                entityType: 'Business',
-                entityId: business.id,
-                metadata: { name: business.name, slug: business.slug },
-            });
-
-            return business;
-        });
-    } catch (error) {
-        if (isUniqueConstraintError(error)) {
-            throw new AppError(httpStatus.CONFLICT, 'A business with this slug already exists');
+        while (await tx.business.findUnique({ where: { slug }, select: { id: true } })) {
+            slug = `${baseSlug}-${suffix}`;
+            suffix += 1;
         }
-        throw error;
-    }
+
+        const business = await tx.business.create({
+            data: {
+                name: payload.name,
+                slug,
+                ...(payload.settings ? { settings: payload.settings } : {}),
+            },
+        });
+        const member = await tx.businessMember.create({
+            data: {
+                businessId: business.id,
+                userId: actorUserId,
+                role: 'ADMIN',
+                status: 'ACTIVE',
+                joinedAt: new Date(),
+            },
+        });
+
+        await auditLog(tx, {
+            businessId: business.id,
+            actorUserId,
+            actorMemberId: member.id,
+            action: 'BUSINESS_CREATED',
+            entityType: 'Business',
+            entityId: business.id,
+            metadata: { name: business.name, slug: business.slug },
+        });
+
+        return business;
+    });
 };
 
 const getBusiness = async (businessId: TBusinessId) => {
@@ -97,52 +78,44 @@ const updateBusiness = async (
     payload: TUpdateBusinessPayload,
     actorUserId: string,
     actorMemberId: string,
-) => {
-    try {
-        return await prisma.$transaction(async (tx) => {
-            const business = await tx.business.findUnique({
-                where: { id: businessId },
+) =>
+    prisma.$transaction(async (tx) => {
+        const business = await tx.business.findUnique({
+            where: { id: businessId },
+            select: { id: true },
+        });
+
+        if (!business) {
+            throw new AppError(httpStatus.NOT_FOUND, 'Business not found');
+        }
+
+        if (payload.slug) {
+            const duplicate = await tx.business.findFirst({
+                where: { slug: payload.slug, id: { not: businessId } },
                 select: { id: true },
             });
-
-            if (!business) {
-                throw new AppError(httpStatus.NOT_FOUND, 'Business not found');
+            if (duplicate) {
+                throw new AppError(httpStatus.CONFLICT, 'A business with this slug already exists');
             }
-
-            if (payload.slug) {
-                const duplicate = await tx.business.findFirst({
-                    where: { slug: payload.slug, id: { not: businessId } },
-                    select: { id: true },
-                });
-                if (duplicate) {
-                    throw new AppError(httpStatus.CONFLICT, 'A business with this slug already exists');
-                }
-            }
-
-            const updated = await tx.business.update({
-                where: { id: businessId },
-                data: removeUndefined(payload),
-            });
-
-            await auditLog(tx, {
-                businessId,
-                actorUserId,
-                actorMemberId,
-                action: 'BUSINESS_UPDATED',
-                entityType: 'Business',
-                entityId: businessId,
-                metadata: { updatedFields: Object.keys(payload) },
-            });
-
-            return updated;
-        });
-    } catch (error) {
-        if (isUniqueConstraintError(error)) {
-            throw new AppError(httpStatus.CONFLICT, 'A business with this slug already exists');
         }
-        throw error;
-    }
-};
+
+        const updated = await tx.business.update({
+            where: { id: businessId },
+            data: removeUndefined(payload),
+        });
+
+        await auditLog(tx, {
+            businessId,
+            actorUserId,
+            actorMemberId,
+            action: 'BUSINESS_UPDATED',
+            entityType: 'Business',
+            entityId: businessId,
+            metadata: { updatedFields: Object.keys(payload) },
+        });
+
+        return updated;
+    });
 
 const addAdmin = async (
     businessId: TBusinessId,
