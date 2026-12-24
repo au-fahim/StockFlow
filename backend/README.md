@@ -59,10 +59,13 @@ Review the generated SQL and add database-only checks or partial indexes by hand
 - Use UUID primary keys, `Decimal(12,2)` for money, and explicit foreign-key indexes.
 - Name Prisma models in PascalCase, enum values in SCREAMING_SNAKE_CASE, and migration directories with short snake_case descriptions.
 
-## Business rules for future services
+## Business rules
 
-- Enforce one non-removed administrator per business; only an administrator can be marked as the primary administrator.
+- A business has no primary administrator; it may have multiple active administrators, and an active administrator can promote another existing user to administrator.
+- Business creation must atomically create the creator as an active administrator. Only active members can read a business, and only active administrators can update it or add administrators.
+- Every business write must record an audit log in the same transaction.
+- Any future API that removes or demotes a member must preserve at least one active administrator for the business.
 - Enforce at most one active manager per branch; allow many staff members per branch.
 - Keep a guest cart in browser `localStorage`.
 
-These rules are documentation for future service logic; this scaffold adds no authentication, business APIs, or seed data.
+Authentication is not implemented yet. Until it is, business routes use a temporary development-only `x-user-id` identity shim; it rejects requests outside `ENVIRONMENT=development` and must be replaced with real authentication before deployment.

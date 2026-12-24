@@ -21,6 +21,6 @@ export const prisma =
     adapter,
   });
 
-if (process.env.NODE_ENV !== 'production') {
+if (config.environment !== 'production') {
   globalForPrisma.prisma = prisma;
 }
