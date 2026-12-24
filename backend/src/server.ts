@@ -1,7 +1,8 @@
 import 'dotenv/config';
 import app from './app.js';
+import config from './app/config/index.js';
 
-const port = Number(process.env.PORT ?? 5000);
+const port = Number(config.port);
 
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new Error('PORT must be an integer between 1 and 65535');
