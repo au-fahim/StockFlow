@@ -15,6 +15,7 @@
     "format": "biome format --write . && prisma format",
     "dev:create-test-users": "tsx scripts/create-dev-test-users.ts",
     "test:business": "node --import tsx --test tests/business.integration.test.ts",
+    "test:categories": "node --import tsx --test tests/categories.integration.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

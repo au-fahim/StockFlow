@@ -29,6 +29,7 @@ const errorHandler = async (
         statusCode = status.BAD_REQUEST;
         errorStack = err.stack;
         if (err.code === "P2002") {
+            statusCode = status.CONFLICT;
             message = "Duplicate Key Error";
         } else if (err.code === "P2003") {
             message = "Foreign key constraint failed";

@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors'
 import { BusinessRoutes } from './app/modules/business/business.route';
+import { CategoryRoutes } from './app/modules/categories/category.route';
 import errorHandler from './app/middlewares/globalErrorHandler';
 import config from './app/config';
 
@@ -24,6 +25,7 @@ app.get('/', (_req, res) => {
 });
 
 app.use(["/api/v1/business", "/api/v1/businesses"], BusinessRoutes);
+app.use('/api/v1/businesses/:businessId/categories', CategoryRoutes);
 
 
 app.use(errorHandler)
