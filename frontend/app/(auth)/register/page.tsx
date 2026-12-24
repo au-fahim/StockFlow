@@ -2,14 +2,21 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { api } from '@/lib/api';
+import { useAction } from '@/lib/useApi';
 
 export default function Register() {
   const router = useRouter();
 
-  // Demo only: real authentication will connect to the backend /api/auth endpoints.
+  const { run, busy, message } = useAction();
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    router.push('/dashboard/user');
+    const body = Object.fromEntries(new FormData(e.currentTarget));
+    run(async () => {
+      await api('/auth/register', 'POST', body);
+      router.push('/dashboard/user');
+    });
   };
 
   return (
@@ -21,7 +28,9 @@ export default function Register() {
           <div>
             <label className="block font-medium mb-2">Full Name</label>
             <input 
-              type="text" 
+              type="text"
+              name="name"
+              minLength={2}
               className="w-full px-4 py-3 bg-white border border-line rounded focus:outline-none focus:border-accent"
               required
             />
@@ -30,7 +39,8 @@ export default function Register() {
           <div>
             <label className="block font-medium mb-2">Email Address</label>
             <input 
-              type="email" 
+              type="email"
+              name="email"
               className="w-full px-4 py-3 bg-white border border-line rounded focus:outline-none focus:border-accent"
               required
             />
@@ -39,13 +49,18 @@ export default function Register() {
           <div>
             <label className="block font-medium mb-2">Password</label>
             <input 
-              type="password" 
+              type="password"
+              name="password"
+              minLength={8}
+              maxLength={72}
               className="w-full px-4 py-3 bg-white border border-line rounded focus:outline-none focus:border-accent"
               required
             />
           </div>
 
-          <button type="submit" className="btn btn-primary w-full">
+          {message && <p role="alert" className="text-sm text-red-600">{message}</p>}
+
+          <button type="submit" className="btn btn-primary w-full" disabled={busy}>
             Sign Up
           </button>
         </form>

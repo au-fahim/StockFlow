@@ -1,1 +1,89 @@
-export {};
+import type { CookieOptions, Request, Response } from 'express';
+import status from 'http-status';
+import z from 'zod';
+import { currentUser } from '../../middlewares/auth';
+import { catchAsync } from '../../utils/catchAsync';
+import send from '../../utils/sendResponse';
+import { ACCESS_SECONDS, AuthService, REFRESH_SECONDS, signAccess } from './auth.service';
+
+const cookie: CookieOptions = {
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+};
+
+function setCookies(res: Response, tokens: { accessToken: string; refreshToken: string }) {
+  res.cookie('accessToken', tokens.accessToken, { ...cookie, maxAge: ACCESS_SECONDS * 1000 });
+  res.cookie('refreshToken', tokens.refreshToken, { ...cookie, maxAge: REFRESH_SECONDS * 1000 });
+}
+
+const device = (req: Request) => ({
+  userAgent: req.headers['user-agent'] ?? '',
+  ipAddress: req.ip ?? '',
+});
+
+const register = catchAsync(async (req, res) => {
+  setCookies(res, await AuthService.register(req.body, device(req)));
+  send(res, { status: status.CREATED, message: 'Account created' });
+});
+
+const login = catchAsync(async (req, res) => {
+  setCookies(res, await AuthService.login(req.body, device(req)));
+  send(res, { message: 'Signed in' });
+});
+
+const refresh = catchAsync(async (req, res) => {
+  setCookies(res, await AuthService.refresh(req.cookies?.refreshToken ?? ''));
+  send(res, { message: 'Session refreshed' });
+});
+
+const logout = catchAsync(async (req, res) => {
+  await AuthService.logout(req.cookies?.refreshToken ?? '');
+  res.clearCookie('accessToken', cookie);
+  res.clearCookie('refreshToken', cookie);
+  send(res, { message: 'Signed out' });
+});
+
+const me = catchAsync(async (req, res) => {
+  send(res, { message: 'Current user', data: currentUser(req) });
+});
+
+const socketToken = catchAsync(async (req, res) => {
+  const user = currentUser(req);
+  send(res, {
+    message: 'Socket token',
+    data: { token: signAccess(user.userId, user.sessionId, 60) },
+  });
+});
+
+const sessions = catchAsync(async (req, res) => {
+  const user = currentUser(req);
+  send(res, {
+    message: 'Sessions',
+    data: await AuthService.listSessions(user.userId, user.sessionId),
+  });
+});
+
+const endSession = catchAsync(async (req, res) => {
+  await AuthService.endSession(currentUser(req).userId, z.uuid().parse(req.params.sessionId));
+  send(res, { message: 'Session ended' });
+});
+
+const changePassword = catchAsync(async (req, res) => {
+  const user = currentUser(req);
+  await AuthService.changePassword(user.userId, user.sessionId, req.body);
+  send(res, { message: 'Password changed' });
+});
+
+export const AuthController = {
+  register,
+  login,
+  refresh,
+  logout,
+  me,
+  socketToken,
+  sessions,
+  endSession,
+  changePassword,
+};

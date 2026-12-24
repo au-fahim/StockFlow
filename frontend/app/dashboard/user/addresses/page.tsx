@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
-import DashboardPlaceholder from '@/components/dashboard/DashboardPlaceholder';
+import AddressBook from '@/components/account/AddressBook';
 
 export const metadata: Metadata = { title: "Saved Addresses" };
 
 export default function AddressesPage() {
   return (
-    <DashboardPlaceholder title="Saved Addresses" description="Addresses you save at checkout will appear here for faster ordering." />
+    <div>
+      <h1 className="font-display text-4xl mb-8">Saved Addresses</h1>
+      <AddressBook />
+    </div>
   );
 }

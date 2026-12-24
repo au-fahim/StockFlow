@@ -21,6 +21,7 @@ const groups = [
       { href: '/dashboard/admin/items', label: 'Manage Items' },
       { href: '/dashboard/admin/users', label: 'Manage Users' },
       { href: '/dashboard/admin/analytics', label: 'Analytics' },
+      { href: '/dashboard/admin/returns', label: 'Returns & Refunds' },
     ],
   },
 ];

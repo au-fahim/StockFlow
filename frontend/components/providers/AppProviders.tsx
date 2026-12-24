@@ -3,6 +3,7 @@
 import { LazyMotion, MotionConfig } from 'framer-motion';
 import { Toaster } from 'sonner';
 import { CartProvider } from '@/app/context/CartContext';
+import AssistantChat from '@/components/account/AssistantChat';
 
 // Animation features are code-split and fetched after the page is interactive.
 const loadMotionFeatures = () => import('@/lib/motion-features').then((mod) => mod.default);
@@ -15,6 +16,7 @@ export default function AppProviders({ children }: { children: React.ReactNode }
       <MotionConfig reducedMotion="user">
         <CartProvider>
           {children}
+          <AssistantChat />
           <Toaster
             position="bottom-right"
             offset={20}

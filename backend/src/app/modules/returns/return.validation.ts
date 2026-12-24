@@ -1,0 +1,13 @@
+import z from 'zod';
+
+export const createReturnSchema = z.object({
+  orderId: z.uuid(),
+  reason: z.string().trim().min(5).max(300),
+  items: z.array(z.object({ orderItemId: z.uuid(), quantity: z.int().positive() })).min(1),
+});
+export const inspectSchema = z.object({
+  items: z
+    .array(z.object({ orderItemId: z.uuid(), condition: z.enum(['SELLABLE', 'DAMAGED']) }))
+    .min(1),
+});
+export const noteSchema = z.object({ note: z.string().trim().min(3).max(300) });

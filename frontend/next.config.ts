@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // The API is proxied so session cookies stay first-party. API_URL is read at build time.
+  async rewrites() {
+    return [
+      { source: '/api/v1/:path*', destination: `${process.env.API_URL ?? 'http://localhost:5000'}/api/v1/:path*` },
+    ];
+  },
   async redirects() {
     return [
       // Legacy catalog routes now live under /shop and /product.
