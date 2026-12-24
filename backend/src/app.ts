@@ -23,7 +23,7 @@ app.get('/', (_req, res) => {
   });
 });
 
-app.use("/api/v1/business", BusinessRoutes)
+app.use(["/api/v1/business", "/api/v1/businesses"], BusinessRoutes);
 
 
 app.use(errorHandler)

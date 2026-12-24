@@ -8,7 +8,7 @@ export const createBusinessSchema = z.object(
             .optional(),
     },
     'Please provide a valid object',
-);
+).strict();
 
 export const updateBusinessSchema = z
     .object(
@@ -34,9 +34,18 @@ export const updateBusinessSchema = z
                 .optional(),
         },
         'Please provide a valid object',
-    )
+    ).strict()
     .refine((payload) => Object.keys(payload).length > 0, {
         message: 'At least one business field is required to update',
     });
 
 export const businessIdSchema = z.uuid('Business ID must be a valid UUID');
+
+export const addBusinessAdminSchema = z
+    .object(
+        {
+            email: z.email('A valid email is required').trim().toLowerCase(),
+        },
+        'Please provide a valid object',
+    )
+    .strict();

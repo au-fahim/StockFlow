@@ -10,6 +10,7 @@ model User {
   deletedAt    DateTime?         @map("deleted_at") @db.Timestamptz(6)
   memberships  BusinessMember[]
   customers    CustomerProfile[]
+  auditLogs    AuditLog[]        @relation("AuditLogActorUser")
 
   @@map("users")
 }
@@ -30,6 +31,7 @@ model Business {
   customers   CustomerProfile[]
   orders      Order[]
   assignments BranchAssignment[]
+  auditLogs   AuditLog[]
 
   @@map("businesses")
 }
@@ -39,7 +41,6 @@ model BusinessMember {
   businessId            String             @map("business_id") @db.Uuid
   userId                String             @map("user_id") @db.Uuid
   role                  MembershipRole
-  isPrimaryAdmin        Boolean            @default(false) @map("is_primary_admin")
   status                MembershipStatus
   createdById           String?            @map("created_by_id") @db.Uuid
   joinedAt              DateTime           @map("joined_at") @db.Timestamptz(6)
@@ -54,6 +55,7 @@ model BusinessMember {
   createdProducts       Product[]          @relation("ProductCreator")
   createdOrders         Order[]            @relation("OrderCreator")
   updatedBranchProducts BranchProduct[]    @relation("BranchProductUpdater")
+  auditLogs             AuditLog[]         @relation("AuditLogActorMember")
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -80,6 +82,7 @@ model Branch {
   inventoryBalances InventoryBalance[]
   preferredBy       CustomerProfile[]  @relation("PreferredBranch")
   orders            Order[]
+  auditLogs         AuditLog[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -106,4 +109,27 @@ model BranchAssignment {
   @@index([branchId])
   @@index([assignedById])
   @@map("branch_assignments")
+}
+
+model AuditLog {
+  id           String         @id @default(uuid()) @db.Uuid
+  businessId   String         @map("business_id") @db.Uuid
+  branchId     String?        @map("branch_id") @db.Uuid
+  actorUserId  String?        @map("actor_user_id") @db.Uuid
+  actorMemberId String?       @map("actor_member_id") @db.Uuid
+  action       String
+  entityType   String         @map("entity_type")
+  entityId     String         @map("entity_id")
+  metadata     Json?
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  business     Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch       Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  actorUser    User?          @relation("AuditLogActorUser", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorMember  BusinessMember? @relation("AuditLogActorMember", fields: [actorMemberId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([branchId])
+  @@index([actorUserId])
+  @@index([actorMemberId])
+  @@map("audit_logs")
 }
