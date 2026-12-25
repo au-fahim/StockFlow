@@ -2,8 +2,10 @@ import status from 'http-status';
 import type z from 'zod';
 import { invalidateCatalog } from '../../lib/cache';
 import { prisma } from '../../lib/prisma';
+import type { Prisma } from '../../../generated/prisma/client';
 import { type IAuthUser, requireMember } from '../../middlewares/auth';
 import AppError from '../../utils/appError';
+import { auditLog } from '../../utils/auditLog';
 import { CustomerService } from '../customers/customer.service';
 import { NotificationService } from '../notifications/notification.service';
 import { releaseReservation, restock } from './return.stock';
@@ -18,6 +20,27 @@ export const returnDays = (settings: unknown) => {
   const days = (settings as { returnWindowDays?: unknown } | null)?.returnWindowDays;
   return typeof days === 'number' && days >= 0 ? days : DEFAULT_RETURN_DAYS;
 };
+
+type Actor = { userId: string; memberId?: string };
+type Target = { businessId: string; branchId?: string | null; id: string };
+
+/** Every business write is audited in the same transaction (team rule, see README). */
+const audit = (
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  action: string,
+  entityType: 'Order' | 'ReturnRequest' | 'Refund',
+  target: Target,
+) =>
+  auditLog(tx, {
+    businessId: target.businessId,
+    branchId: target.branchId ?? null,
+    actorUserId: actor.userId,
+    actorMemberId: actor.memberId ?? null,
+    action,
+    entityType,
+    entityId: target.id,
+  });
 
 const withinWindow = (completedAt: Date | null, days: number) =>
   !!completedAt && Date.now() - completedAt.getTime() <= days * 86_400_000;
@@ -88,6 +111,7 @@ const cancelOrder = async (userId: string, orderId: string) => {
         quantity: item.quantity,
       });
     }
+    await audit(tx, { userId }, 'ORDER_CANCELLED', 'Order', order);
   });
   await invalidateCatalog();
   await NotificationService.notify(
@@ -132,7 +156,7 @@ const create = async (userId: string, payload: z.infer<typeof createReturnSchema
           .reduce((sum, e) => sum + e.quantity, 0);
         if (used + item.quantity > line.quantity) throw conflict('Quantity was already returned');
       }
-      return tx.returnRequest.create({
+      const created = await tx.returnRequest.create({
         data: {
           businessId: order.businessId,
           branchId: order.branchId,
@@ -143,6 +167,8 @@ const create = async (userId: string, payload: z.infer<typeof createReturnSchema
         },
         include: { items: true },
       });
+      await audit(tx, { userId }, 'RETURN_REQUESTED', 'ReturnRequest', created);
+      return created;
     },
     { isolationLevel: 'Serializable' },
   );
@@ -242,6 +268,7 @@ const inspect = async (auth: IAuthUser, id: string, payload: z.infer<typeof insp
         data: { condition: conditions.get(item.orderItemId) ?? null },
       });
     }
+    await audit(tx, { userId: auth.userId, memberId: member.id }, 'RETURN_INSPECTED', 'ReturnRequest', row);
   });
 };
 
@@ -283,6 +310,7 @@ const approve = async (auth: IAuthUser, id: string) => {
         reason: row.reason,
       },
     });
+    await audit(tx, { userId: auth.userId, memberId: member.id }, 'RETURN_APPROVED', 'ReturnRequest', row);
   });
   await invalidateCatalog();
   await tellCustomer(row, 'Return approved', `Your return for order ${order.orderNumber} was approved`);
@@ -290,21 +318,27 @@ const approve = async (auth: IAuthUser, id: string) => {
 
 const reject = async (auth: IAuthUser, id: string, note: string) => {
   const { row, member } = await forStaff(auth, id, ['ADMIN', 'MANAGER']);
-  const won = await prisma.returnRequest.updateMany({
-    where: { id, status: { in: ['REQUESTED', 'INSPECTED'] } },
-    data: { status: 'REJECTED', decidedBy: member.id, note },
+  await prisma.$transaction(async (tx) => {
+    const won = await tx.returnRequest.updateMany({
+      where: { id, status: { in: ['REQUESTED', 'INSPECTED'] } },
+      data: { status: 'REJECTED', decidedBy: member.id, note },
+    });
+    if (!won.count) throw conflict('This return was already decided');
+    await audit(tx, { userId: auth.userId, memberId: member.id }, 'RETURN_REJECTED', 'ReturnRequest', row);
   });
-  if (!won.count) throw conflict('This return was already decided');
   await tellCustomer(row, 'Return rejected', note);
 };
 
 const complete = async (auth: IAuthUser, id: string) => {
-  await forStaff(auth, id, ['ADMIN', 'MANAGER']);
-  const won = await prisma.returnRequest.updateMany({
-    where: { id, status: 'APPROVED' },
-    data: { status: 'COMPLETED' },
+  const { row, member } = await forStaff(auth, id, ['ADMIN', 'MANAGER']);
+  await prisma.$transaction(async (tx) => {
+    const won = await tx.returnRequest.updateMany({
+      where: { id, status: 'APPROVED' },
+      data: { status: 'COMPLETED' },
+    });
+    if (!won.count) throw conflict('Only an approved return can be completed');
+    await audit(tx, { userId: auth.userId, memberId: member.id }, 'RETURN_COMPLETED', 'ReturnRequest', row);
   });
-  if (!won.count) throw conflict('Only an approved return can be completed');
 };
 
 /* Refunds: business-wide, so Admins only. */
@@ -330,11 +364,17 @@ const moveRefund = async (
   to: 'APPROVED' | 'REJECTED' | 'COMPLETED',
 ) => {
   const member = requireMember(auth, ['ADMIN']);
-  const won = await prisma.refund.updateMany({
-    where: { id, businessId: member.businessId, status: from },
-    data: { status: to, authorizedBy: member.id },
+  await prisma.$transaction(async (tx) => {
+    const won = await tx.refund.updateMany({
+      where: { id, businessId: member.businessId, status: from },
+      data: { status: to, authorizedBy: member.id },
+    });
+    if (!won.count) throw conflict(`Refund is not ${from.toLowerCase()}`);
+    await audit(tx, { userId: auth.userId, memberId: member.id }, `REFUND_${to}`, 'Refund', {
+      businessId: member.businessId,
+      id,
+    });
   });
-  if (!won.count) throw conflict(`Refund is not ${from.toLowerCase()}`);
 };
 
 export const ReturnService = {

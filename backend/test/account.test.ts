@@ -119,6 +119,11 @@ describe('cancel, return, refund and notifications', () => {
     await owner.post(api(`/refunds/${refund.id}/process`)).expect(409);
     await owner.post(api(`/refunds/${refund.id}/approve`)).expect(200);
     await owner.post(api(`/refunds/${refund.id}/process`)).expect(200);
+    const logged = (await prisma.auditLog.findMany()).map((l) => l.action);
+    expect(logged.sort()).toEqual([
+      'ORDER_CANCELLED', 'REFUND_APPROVED', 'REFUND_COMPLETED',
+      'RETURN_APPROVED', 'RETURN_INSPECTED', 'RETURN_REQUESTED',
+    ]);
 
     const notes = (await me.get(api('/notifications')).expect(200)).body.data;
     expect(notes[0].title).toBe('Return approved');

@@ -15,7 +15,6 @@ export interface IAuthUser {
     id: string;
     businessId: string;
     role: MembershipRole;
-    isPrimaryAdmin: boolean;
     branchIds: string[];
   } | null;
 }
@@ -59,7 +58,6 @@ export async function loadAuth(token: string): Promise<IAuthUser> {
           id: member.id,
           businessId: member.businessId,
           role: member.role,
-          isPrimaryAdmin: member.isPrimaryAdmin,
           branchIds: member.assignments.map((a) => a.branchId),
         }
       : null;

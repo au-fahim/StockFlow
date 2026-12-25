@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors'
 import { BusinessRoutes } from './app/modules/business/business.route';
+import { CategoryRoutes } from './app/modules/categories/category.route';
 import errorHandler from './app/middlewares/globalErrorHandler';
 import config from './app/config';
 import cookieParser from 'cookie-parser';
@@ -43,7 +44,8 @@ app.get('/ready', (_req, res) => {
     .catch(() => res.status(503).json({ status: 'unavailable' }));
 });
 
-app.use("/api/v1/business", BusinessRoutes)
+app.use(["/api/v1/business", "/api/v1/businesses"], BusinessRoutes);
+app.use('/api/v1/businesses/:businessId/categories', CategoryRoutes);
 app.use('/api/v1/auth', AuthRoutes);
 app.use('/api/v1/me/orders', MyOrderRoutes);
 app.use('/api/v1/me', CustomerRoutes);

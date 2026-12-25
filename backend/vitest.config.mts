@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // tests/ holds node:test suites (npm run test:business / test:categories).
+    include: ['test/**/*.test.ts'],
     fileParallelism: false,
     env: {
       // These tests EMPTY this database. Never point it at real data.

@@ -15,7 +15,7 @@ async function main() {
   const owner = await user('Owner', 'owner@demo.com');
   const admin = await prisma.businessMember.create({
     data: {
-      businessId: business.id, userId: owner.id, role: 'ADMIN', isPrimaryAdmin: true,
+      businessId: business.id, userId: owner.id, role: 'ADMIN',
       status: 'ACTIVE', joinedAt: new Date(),
     },
   });
