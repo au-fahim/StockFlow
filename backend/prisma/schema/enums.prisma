@@ -1,0 +1,79 @@
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum BusinessStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum MembershipRole {
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+  REMOVED
+}
+
+enum BranchStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum BranchAssignmentStatus {
+  ACTIVE
+  ENDED
+}
+
+enum CategoryStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ProductVariantStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum BranchProductStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum OrderSource {
+  ONLINE
+  POS
+}
+
+enum FulfillmentType {
+  DELIVERY
+  PICKUP
+  IN_STORE
+}
+
+enum OrderStatus {
+  PENDING_BRANCH_CONFIRMATION
+  CONFIRMED
+  PROCESSING
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+  DELIVERY_FAILED
+}

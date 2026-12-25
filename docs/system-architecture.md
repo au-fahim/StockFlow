@@ -5,8 +5,8 @@
 **Team:** TechSquad  
 **Team Leader:** Ashraf Uddin Fahim  
 **Document Type:** System Architecture, Functional Workflows & MVP Development Guide  
-**Version:** 2.0  
-**Status:** Final architecture baseline — ready for ERD and API design  
+**Version:** 2.1  
+**Status:** Final architecture baseline — updated Admin governance model  
 **Target Build Window:** 2–3 weeks
 
 ---
@@ -18,7 +18,7 @@ This document defines the proposed end-to-end architecture for StockFlow. It exp
 It covers the complete business model—not only the customer storefront and order management—including:
 
 - Business workspace and multi-branch management.
-- Primary Admin, additional Admins, Branch Managers, Branch Staff, and Customers, using business-level roles and branch-scoped assignments.
+- Admin, Admins, Branch Managers, Branch Staff, and Customers, using business-level roles and branch-scoped assignments.
 - Product catalog, categories, variants, branch listings, pricing, and offers.
 - Branch inventory, stock receiving, stock transfers, and stock adjustments.
 - Mobile barcode-based POS.
@@ -48,10 +48,9 @@ StockFlow is a multi-branch omnichannel commerce platform for small and medium-s
 5. Less repetitive work through AI-assisted product onboarding and customer support.
 6. Reliable history of important business operations.
 
-### 2.3 Primary users
+### 2.3 User roles
 
-- **Primary Admin:** The single highest-authority administrator for a business. Usually the business owner; controls administrator accounts and can perform all business and branch operations.
-- **Admin:** An additional business-wide administrator who can manage business operations and perform operational activities, but cannot manage other Admin accounts or transfer Primary Admin authority.
+- **Admin:** A business-wide administrator. A business may have multiple active Admins with equal authority. Admins can manage other Admin memberships, subject to self-protection and last-active-Admin safeguards.
 - **Branch Manager:** Manages one or more assigned branches and can perform permitted staff-level operations within those branches.
 - **Branch Staff:** Performs day-to-day sales, order, and stock-receiving operations in one or more assigned branches.
 - **Customer:** Browses the storefront and purchases products from the business.
@@ -60,7 +59,7 @@ A platform operator/Super Admin role is not part of the current MVP. It may be a
 
 ### 2.4 MVP boundary
 
-The MVP should demonstrate one business workspace with flexible staffing: a business may operate with only its Primary Admin, or with additional Admins, Managers, and Staff. A user may be assigned to multiple branches, and a branch may have multiple managers. Include one customer-facing storefront, branch-scoped POS, centrally managed catalog, stock transfers, online and in-store orders, and the two AI-assisted workflows.
+The MVP should demonstrate one business workspace with flexible staffing: a business may operate with only its Admin, or with Admins, Managers, and Staff. A user may be assigned to multiple branches, and a branch may have multiple managers. Include one customer-facing storefront, branch-scoped POS, centrally managed catalog, stock transfers, online and in-store orders, and the two AI-assisted workflows.
 
 The database should include a `businessId` scope so the design can support multiple businesses later. However, the 2–3 week MVP should be tested with one demo business rather than attempting full commercial SaaS onboarding.
 
@@ -72,25 +71,24 @@ The following decisions are the approved baseline for database and API design.
 
 | Area                      | Final decision                                                                                                                                                                                             |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Business ownership        | Each business has exactly one active Primary Admin. The Primary Admin is a business-level Admin designation, not a separate operational account type.                                                      |
-| Additional administrators | A business may have multiple Admins. Only the Primary Admin can create, edit, suspend, reactivate, deactivate, or remove additional Admin memberships.                                                     |
-| Primary Admin handover    | The current Primary Admin initiates a secure handover to an eligible existing Admin. The recipient must accept; the transfer is atomic and audited. A business must never be left without a Primary Admin. |
+| Business ownership        | Each business may have multiple active Admins with equal authority and must retain at least one active Admin.                                                      |
+| Admin membership governance | A business may have multiple equal-authority Admins. Any active Admin can manage another Admin membership, but cannot modify their own Admin membership/role through membership-management operations.                                                     |
 | Business roles            | Business-level roles are `ADMIN`, `MANAGER`, and `STAFF`. Customer access is separate.                                                                                                                     |
-| Operational inheritance   | Primary Admins, Admins, and Managers can perform permitted staff-level operations. No separate staff account or role switch is required to use POS or process orders.                                      |
+| Operational inheritance   | Admins and Managers can perform permitted staff-level operations. No separate staff account or role switch is required to use POS or process orders.                                      |
 | Branch managers           | A branch may have multiple active managers. A manager may be assigned to multiple branches.                                                                                                                |
 | Branch staff              | A staff member may be assigned to multiple branches. A branch may have any number of staff, including zero.                                                                                                |
-| Branch without manager    | A branch may operate without a manager. Admins and the Primary Admin retain business-wide operational access.                                                                                              |
+| Branch without manager    | A branch may operate without a manager. Admins retain business-wide operational access.                                                                                              |
 | Branch assignments        | Assignments are many-to-many, branch-scoped, effective-dated, status-controlled, and historically retained.                                                                                                |
-| Business-wide access      | Primary Admins and Admins have business-wide access, subject to explicit permissions and business scope.                                                                                                   |
+| Business-wide access      | Admins have business-wide access, subject to explicit permissions and business scope.                                                                                                   |
 | Manager/staff access      | Managers and Staff can access only branches to which they have an active assignment, subject to permissions.                                                                                               |
-| Product catalog           | Admins and the Primary Admin manage the master catalog, global categories, variants, and core product details. Managers may request changes.                                                               |
+| Product catalog           | Admins manage the master catalog, global categories, variants, and core product details. Managers may request changes.                                                               |
 | Branch product control    | Admins and authorized Managers control branch product availability and permitted branch-level pricing/offers.                                                                                              |
-| Employee accounts         | Admins may create and manage Manager/Staff memberships. Only the Primary Admin manages Admin memberships.                                                                                                  |
-| Suspension                | Authorized Admins can suspend Manager/Staff memberships. Managers may temporarily suspend Staff assigned to their branch. Only the Primary Admin can suspend or deactivate another Admin membership.       |
-| Procurement               | Admins and the Primary Admin manage suppliers and purchase orders. Managers/Staff may receive stock against approved documents.                                                                            |
+| Employee accounts         | Admins may create and manage Manager/Staff memberships. Any active Admin may manage another Admin membership, subject to self-protection and last-active-Admin safeguards.                                                                                                  |
+| Suspension                | Authorized Admins can suspend Manager/Staff memberships. Managers may temporarily suspend Staff assigned to their branch. Any active Admin can manage another Admin membership, subject to self-protection and the last-active-Admin invariant.       |
+| Procurement               | Admins manage suppliers and purchase orders. Managers/Staff may receive stock against approved documents.                                                                            |
 | Stock receiving           | Authorized Managers/Staff record physical quantities against an approved purchase order or transfer. Stock changes only through the controlled receiving workflow.                                         |
-| Stock transfer            | Staff may request, dispatch, and receive transfers as assigned. A Manager assigned to the source branch, an Admin, or the Primary Admin may approve/reject according to permission.                        |
-| POS                       | Primary Admins, Admins, Managers, and Staff may use the same POS module. Branch scope is enforced by role and assignment.                                                                                  |
+| Stock transfer            | Staff may request, dispatch, and receive transfers as assigned. A Manager assigned to the source branch, an Admin, or an Admin may approve/reject according to permission.                        |
+| POS                       | Admins, Managers, and Staff may use the same POS module. Branch scope is enforced by role and assignment.                                                                                  |
 | Online payment            | Gateway payment status is confirmed by verified server-side provider callbacks/webhooks, never by a user clicking a frontend control. Authorized users may record/verify offline payments.                 |
 | Order ownership           | Each order has one fulfillment branch in the MVP.                                                                                                                                                          |
 | Store pickup              | The customer selects a branch; that branch handles verification, preparation, and pickup completion.                                                                                                       |
@@ -103,7 +101,7 @@ The following decisions are the approved baseline for database and API design.
 
 A shared catalog avoids having different names, SKUs, variants, or specifications for the same product in different branches. Therefore:
 
-- Primary Admins and Admins manage global product identity, category taxonomy, SKU, variants, and core descriptions.
+- Admins manage global product identity, category taxonomy, SKU, variants, and core descriptions.
 - Managers manage branch assortment, availability, and permitted branch-level offers within their assigned branches.
 - Managers can request changes to master product details; an authorized Admin approves and publishes those changes.
 - Branch-specific stock is always managed separately from the global product catalog.
@@ -114,11 +112,11 @@ This preserves product consistency while allowing branch-level operational flexi
 
 StockFlow must support all of the following without requiring dummy employee accounts:
 
-1. **Solo business:** One Primary Admin, no Managers, no Staff, and one or more branches.
-2. **Small business:** One Primary Admin, optional Admins, one or more Managers, and optional Staff.
+1. **Solo business:** One Admin, no Managers, no Staff, and one or more branches.
+2. **Small business:** One Admin, optional Admins, one or more Managers, and optional Staff.
 3. **Growing business:** Multiple Admins, Managers, and Staff with flexible assignments across multiple branches.
 
-A business and its branches must remain usable when no Manager or Staff member is assigned. The Primary Admin and Admins can perform operational tasks directly.
+A business and its branches must remain usable when no Manager or Staff member is assigned. Admins can perform operational tasks directly.
 
 ## 4. User Roles, Permissions & Access Control
 
@@ -126,42 +124,31 @@ A business and its branches must remain usable when no Manager or Staff member i
 
 StockFlow uses business-level roles plus branch-scoped assignments. A user's business membership identifies their authority within a business; branch assignments define where Managers and Staff may operate.
 
-- `ADMIN` with `isPrimaryAdmin = true`: Primary Admin.
-- `ADMIN` with `isPrimaryAdmin = false`: Additional Admin.
 - `MANAGER`: Branch Manager.
 - `STAFF`: Branch Staff.
 - `CUSTOMER`: Separate customer identity/access model.
 
-The Primary Admin designation is a protected attribute of one Admin membership, not a separate role that duplicates the Admin permission set.
+Admin is the single business-wide administrative role. A business may have multiple active Admin memberships with equal authority.
 
-### 4.2 Primary Admin
+### 4.2 Admin
 
-Every business must have exactly one active Primary Admin.
-
-The Primary Admin can:
-
-- Perform all business-wide administrative operations and all permitted Manager/Staff operations at every branch.
-- Create, edit, suspend, reactivate, deactivate, and remove additional Admin memberships.
-- Manage all Managers, Staff, branches, products, inventory, suppliers, orders, payments, reports, and business settings.
-- Initiate Primary Admin handover to an eligible existing Admin.
-- Review business-wide audit history and security-sensitive activity.
-
-The Primary Admin cannot be suspended, removed, or demoted by another business member. A handover requires secure re-authentication, recipient acceptance, an atomic database transaction, and an audit record. The operation must preserve exactly one active Primary Admin.
-
-### 4.3 Additional Admin
-
-A business may have multiple additional Admins.
+A business may have one or more active Admin memberships. All Admins have equal business-wide administrative authority; there is no hierarchy among Admins.
 
 Admins can:
 
-- Manage branches and branch assignments.
-- Create and manage Manager and Staff memberships.
-- Manage products, categories, variants, offers, inventory, suppliers, and purchase orders.
+- Perform business-wide administrative operations and permitted Manager/Staff operations at every branch.
+- Create and manage other Admin memberships, including permitted profile/membership updates, suspension, reactivation, deactivation, and removal.
+- Create and manage Manager and Staff memberships and branch assignments.
+- Manage branches, business settings, products, inventory, suppliers, purchase orders, orders, payments, reports, analytics, and audit history.
 - Perform permitted POS sales, barcode scanning, order processing, and payment collection/verification.
-- Access business-wide orders, inventory, reports, and analytics.
-- Perform other business operations granted by the predefined Admin permission set.
 
-Admins cannot create, edit, suspend, deactivate, remove, or change the role of another Admin. They cannot transfer Primary Admin authority or modify the Primary Admin's protected privileges.
+Admin membership self-protection and continuity rules:
+
+- An Admin cannot suspend, deactivate, remove, or change their own Admin membership/role through Admin membership-management operations.
+- Admins may still update their own ordinary profile, password, and security settings through the relevant self-service flows.
+- Every business must retain at least one active Admin. An operation that would leave the business with zero active Admins must be rejected.
+- The last-active-Admin invariant must be enforced transactionally with appropriate row/advisory locking or an equivalent concurrency-safe mechanism. A simple count followed by an update is insufficient because concurrent requests could remove the final Admins.
+- Admin membership changes must be authorized server-side, scoped to the same business, performed atomically, and recorded in the audit log.
 
 ### 4.4 Branch Manager
 
@@ -181,7 +168,7 @@ Within each assigned branch, Managers can:
 Managers cannot:
 
 - Access unassigned branches' private operational records.
-- Manage Admin accounts or transfer Primary Admin authority.
+- Manage Admin accounts or transfer Admin authority.
 - Change global product identity, SKU, categories, or variants.
 - Create/authorize supplier purchases or purchase orders unless an explicit future permission is introduced.
 - Manually mark an online gateway payment as successful.
@@ -220,13 +207,13 @@ Customers can:
 
 `✓` = allowed within scope; `Limited` = allowed only for a specific workflow; `—` = not allowed.
 
-| Capability                                  | Primary Admin | Admin |         Manager |   Staff |          Customer |
+| Capability                                  | Admin | Admin |         Manager |   Staff |          Customer |
 | ------------------------------------------- | ------------: | ----: | --------------: | ------: | ----------------: |
 | Manage business workspace/settings          |             ✓ |     ✓ |               — |       — |                 — |
 | Create/manage branches                      |             ✓ |     ✓ |               — |       — |                 — |
 | Create/manage Admin accounts                |             ✓ |     — |               — |       — |                 — |
 | Create/manage Manager and Staff memberships |             ✓ |     ✓ |       Limited\* |       — |                 — |
-| Transfer Primary Admin authority            |             ✓ |     — |               — |       — |                 — |
+| Transfer Admin authority            |             ✓ |     — |               — |       — |                 — |
 | Suspend/reactivate another Admin            |             ✓ |     — |               — |       — |                 — |
 | Temporarily suspend branch Staff            |             ✓ |     ✓ |             ✓\* |       — |                 — |
 | Manage master catalog/categories/variants   |             ✓ |     ✓ | Request changes |       — |                 — |
@@ -248,7 +235,7 @@ Customers can:
 | View assigned-branch analytics              |             ✓ |     ✓ |               ✓ | Limited |                 — |
 | Manage own cart/orders                      |             — |     — |               — |       — |                 ✓ |
 
-`*` Managers may temporarily suspend Staff only within branches where they have an active Manager assignment; they cannot create accounts, permanently deactivate memberships, or change roles. Staff payment collection is limited to supported operational workflows and must be auditable. Transfer approval must be performed by an authorized Manager assigned to the source branch, an Admin, or the Primary Admin.
+`*` Managers may temporarily suspend Staff only within branches where they have an active Manager assignment; they cannot create accounts, permanently deactivate memberships, or change roles. Staff payment collection is limited to supported operational workflows and must be auditable. Transfer approval must be performed by an authorized Manager assigned to the source branch, an Admin.
 
 ### 4.8 Authorization model and backend rules
 
@@ -269,10 +256,10 @@ Use reusable authorization helpers such as:
 - `requireBusinessPermission(permission)`
 - `requireBranchPermission(branchId, permission)`
 - `requireBusinessMembership(businessId)`
-- `requirePrimaryAdmin(businessId)`
+- `requireBusinessPermission(permission)` (including Admin membership-management permissions with actor/target self-protection)
 - `requireCustomerOwnership(customerId)`
 
-Primary Admins and Admins have business-wide scope. Managers and Staff have branch scope based on active assignments. Do not infer access from a user-supplied `branchId`.
+Admins have business-wide scope. Managers and Staff have branch scope based on active assignments. Do not infer access from a user-supplied `branchId`.
 
 Never trust a `businessId`, `branchId`, `userId`, price, discount, stock quantity, role, or payment status supplied by the browser without server-side validation.
 
@@ -373,15 +360,14 @@ The original 12 features are retained as the core product capabilities. The foll
 
 **Purpose:** Establish the business and branch structure that scopes every other module, while supporting businesses with no employees and businesses with shared branch teams.
 
-**Primary Admin workflow:**
+**Admin workflow:**
 
 1. Create or configure the business workspace.
 2. Create branches with name, code, address, contact details, and status.
-3. Create additional Admin memberships and manage their access.
+3. Create Admin memberships and manage their access.
 4. Create Manager and Staff memberships.
 5. Assign one user to multiple branches and multiple users to each branch.
 6. Suspend, reactivate, or deactivate memberships according to role authority.
-7. Initiate a secure Primary Admin handover when required.
 
 **Admin workflow:**
 
@@ -404,7 +390,7 @@ The original 12 features are retained as the core product capabilities. The foll
 - A Manager may be assigned to multiple branches.
 - A Staff member may be assigned to multiple branches.
 - A branch may operate with zero Staff or zero Managers.
-- Primary Admins and Admins have business-wide access and do not need branch assignments to operate a branch.
+- Admins have business-wide access and do not need branch assignments to operate a branch.
 - Manager/Staff branch access requires an active assignment.
 - Branch assignments have effective dates and status and retain historical records.
 - Transferring a user means ending/altering assignments, not deleting the user or rewriting historical transactions.
@@ -413,20 +399,19 @@ The original 12 features are retained as the core product capabilities. The foll
 
 **Suspension and membership rules:**
 
-- Only the Primary Admin can manage additional Admin memberships.
+- Any active Admin may manage another Admin membership, but cannot suspend, deactivate, remove, or change their own Admin membership/role through membership-management operations.
+- Every business must retain at least one active Admin; enforce this transactionally with concurrency-safe locking.
 - Admins can manage Manager and Staff memberships.
 - Managers may temporarily suspend Staff assigned to their branch only.
 - Suspension must include actor, reason, start time, expiry (when temporary), and status.
 - A suspension expiry must not reactivate a membership that has separately been deactivated or removed.
 - Deactivated memberships cannot access protected APIs or Socket.IO rooms.
 
-**Key data:** `Business`, `User`, `BusinessMember`, `Branch`, `BranchAssignment`, `MembershipSuspension`, `AdminHandover`, `AuditLog`.
-
 ### Module 2 — Product Catalog, Category, Variant, Branch Listing & Offers
 
 **Purpose:** Maintain consistent master product information while supporting branch-level selling configuration.
 
-**Admin/Primary Admin workflow:**
+**Admin workflow:**
 
 1. Create categories and subcategories.
 2. Create a product with name, SKU, description, images, attributes, and barcode.
@@ -450,7 +435,7 @@ The original 12 features are retained as the core product capabilities. The foll
 - A branch cannot sell a disabled product.
 - Offers must have valid start/end dates and cannot violate owner-defined discount limits.
 - The server calculates the final price; clients cannot submit a trusted final price.
-- Master catalog edits require Admin or Primary Admin permission.
+- Master catalog edits require Admin or Admin permission.
 
 **Key data:** `Category`, `Product`, `ProductVariant`, `ProductImage`, `BranchProduct`, `Offer`, `CatalogChangeRequest`.
 
@@ -460,12 +445,12 @@ The original 12 features are retained as the core product capabilities. The foll
 
 **Workflow:**
 
-1. An Admin, Primary Admin, or other explicitly authorized user uploads a product image and/or enters basic product information.
+1. An Admin, Admin, or other explicitly authorized user uploads a product image and/or enters basic product information.
 2. Backend sends the input to the selected vision-capable AI API.
 3. AI returns structured suggestions: title, description, category, attributes, tags, and SEO text.
 4. Backend validates the response against the expected schema.
 5. User reviews and edits the suggestions.
-6. A master product draft is submitted to an authorized Admin or Primary Admin for approval.
+6. A master product draft is submitted to an authorized Admin or Admin for approval.
 7. After approval, the product is saved/published to the catalog.
 
 **Rules:**
@@ -519,7 +504,7 @@ The original 12 features are retained as the core product capabilities. The foll
 1. An authorized user at the requesting branch selects a product variant, quantity, and source branch.
 2. System checks that the source branch has sufficient available stock.
 3. A transfer request is sent to authorized approvers for the source branch.
-4. An authorized Manager assigned to the source branch, an Admin, or the Primary Admin approves or rejects the request with a reason when rejected.
+4. An authorized Manager assigned to the source branch, an Admin approves or rejects the request with a reason when rejected.
 5. If approved, source staff prepares and dispatches the stock.
 6. Dispatch records the quantity leaving the source branch and marks it in transit.
 7. Destination staff verifies the received quantity.
@@ -535,7 +520,7 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 **Rules:**
 
 - Staff can request, dispatch approved transfers when assigned, and receive transfers.
-- Approval is limited to an authorized Manager assigned to the source branch, an Admin, or the Primary Admin. When multiple Managers are assigned, any one authorized Manager may decide; the transfer state transition must be atomic so only one decision succeeds.
+- Approval is limited to an authorized Manager assigned to the source branch, an Admin. When multiple Managers are assigned, any one authorized Manager may decide; the transfer state transition must be atomic so only one decision succeeds.
 - Destination staff cannot approve a request sent by another branch.
 - A transfer cannot exceed source available stock.
 - Transfer does not create supplier procurement or a purchase.
@@ -545,11 +530,11 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 
 ### Module 6 — Mobile Barcode POS
 
-**Purpose:** Enable Primary Admins, Admins, Managers, and Staff to make in-store sales using a phone, tablet, or computer.
+**Purpose:** Enable Admins, Managers, and Staff to make in-store sales using a phone, tablet, or computer.
 
 **Workflow:**
 
-1. An authorized user (Primary Admin, Admin, Manager, or Staff) opens POS and selects an eligible branch. Managers/Staff may select only an actively assigned branch; Admins may select any branch in their business.
+1. An authorized user (Admin, Admin, Manager, or Staff) opens POS and selects an eligible branch. Managers/Staff may select only an actively assigned branch; Admins may select any branch in their business.
 2. Scans a barcode using the device camera or searches manually.
 3. Backend finds the product variant and branch selling price.
 4. Staff adds products and quantities to the cart.
@@ -562,7 +547,7 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 
 **Rules:**
 
-- Managers and Staff can use POS only at branches where they have active assignments. Primary Admins and Admins can use POS at any branch in their business.
+- Managers and Staff can use POS only at branches where they have active assignments. Admins can use POS at any branch in their business.
 - Price and discount are validated server-side.
 - POS order and inventory deduction must be committed in one transaction.
 - Cash payment is recorded by the authorized staff member.
@@ -702,8 +687,8 @@ Other outcomes: `REJECTED`, `CANCELLED`, `EXPIRED`.
 
 **Workflow:**
 
-1. An Admin or Primary Admin creates/selects a supplier.
-2. An Admin or Primary Admin creates and authorizes a purchase order.
+1. An Admin or Admin creates/selects a supplier.
+2. An Admin or Admin creates and authorizes a purchase order.
 3. Purchase order specifies destination branch, variants, quantities, and expected cost.
 4. Staff receives the shipment and records actual quantities against the approved purchase order.
 5. Discrepancies are flagged for owner/manager review.
@@ -712,7 +697,7 @@ Other outcomes: `REJECTED`, `CANCELLED`, `EXPIRED`.
 
 **Rules:**
 
-- Only Admins and the Primary Admin create/authorize purchase orders in the MVP.
+- Only Admins create/authorize purchase orders in the MVP.
 - Managers and staff cannot independently purchase stock.
 - A staff member cannot add stock without an approved purchase/transfer/return/adjustment workflow.
 - No direct inventory edits; all stock changes require ledger entries.
@@ -734,7 +719,7 @@ Other outcomes: `REJECTED`, `CANCELLED`, `EXPIRED`.
 1. Branch receives the request.
 2. Authorized staff records returned item condition.
 3. Manager reviews branch-level return inspection.
-4. Primary Admin or an explicitly authorized Admin approves gateway refunds for the MVP.
+4. Admin or an explicitly authorized Admin approves gateway refunds for the MVP.
 5. Inventory is returned to sellable or damaged status based on inspection.
 6. Payment and order histories are updated without deleting original records.
 
@@ -749,7 +734,7 @@ Other outcomes: `REJECTED`, `CANCELLED`, `EXPIRED`.
 
 ### Module 12 — Business Dashboard, Analytics & Audit Logs
 
-**Primary Admin/Admin dashboard:**
+**Admin dashboard:**
 
 - Business-wide sales and revenue summaries.
 - Branch comparison.
@@ -886,7 +871,7 @@ flowchart TD
   C --> D[Receive structured suggestions]
   D --> E[Validate response with Zod]
   E --> F[User reviews and edits draft]
-  F --> G{Admin or Primary Admin approval?}
+  F --> G{Admin or Admin approval?}
   G -- No --> H[Return for correction]
   H --> F
   G -- Yes --> I[Create/publish master product]
@@ -904,11 +889,9 @@ Use PostgreSQL as the single source of truth and Prisma as the ORM. The followin
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
 | `User`                 | id, name, email, phone, passwordHash, status                                                    |
 | `Business`             | id, name, slug, status, settings                                                                |
-| `BusinessMember`       | id, businessId, userId, role (`ADMIN`/`MANAGER`/`STAFF`), isPrimaryAdmin, status, joinedAt      |
 | `Branch`               | id, businessId, name, code, address, phone, status                                              |
 | `BranchAssignment`     | id, businessId, businessMemberId, branchId, status, activeFrom, activeTo, assignedBy            |
 | `MembershipSuspension` | id, businessMemberId, branchId nullable, reason, suspendedBy, startsAt, endsAt nullable, status |
-| `AdminHandover`        | id, businessId, fromMemberId, toMemberId, status, initiatedAt, acceptedAt, completedAt          |
 | `RolePermission`       | role, permissionKey; predefined permission mapping                                              |
 | `AuditLog`             | businessId, branchId nullable, actorId, action, entityType, entityId, metadata, createdAt       |
 
@@ -916,14 +899,12 @@ Constraints:
 
 - Unique business slug.
 - Unique branch code within a business.
-- Exactly one active Primary Admin membership per business. Enforce at least one during business creation and handover transaction; use a partial unique index to prevent more than one.
-- `isPrimaryAdmin = true` is valid only for an active `ADMIN` membership.
 - Branch assignments are many-to-many; multiple Managers and Staff may be assigned to a branch, and one Manager/Staff may be assigned to multiple branches.
-- Prevent duplicate active assignment for the same `(businessMemberId, branchId)` pair. The business membership role determines whether the member is an Admin, Manager, or Staff; Admins/Primary Admins do not require branch assignments.
+- Prevent duplicate active assignment for the same `(businessMemberId, branchId)` pair. The business membership role determines whether the member is an Admin, Manager, or Staff; Admins do not require branch assignments.
 - Enforce that the assigned membership and branch belong to the same business, using composite foreign keys or equivalent transactional validation.
 - Enforce unique `(businessId, userId)` membership so one user has one business membership/role per business.
-- The Primary Admin must be an active Admin member of the business.
-- Preserve assignment, suspension, and handover history; do not overwrite historical operational records.
+- Every business must retain at least one active Admin. Enforce this invariant inside a transaction with concurrency-safe locking when an Admin is suspended, deactivated, removed, or has their role changed.
+- Admins may manage other Admin memberships but cannot modify their own Admin membership/role through membership-management endpoints.
 
 ### 8.2 Catalog entities
 
@@ -963,7 +944,7 @@ Constraints:
 - Inventory cannot be negative.
 - Ledger rows are append-only.
 - Source and destination branches must be different and belong to the same business.
-- Transfer approval must be performed by an authorized Manager assigned to the source branch, an Admin, or the Primary Admin.
+- Transfer approval must be performed by an authorized Manager assigned to the source branch, an Admin.
 
 ### 8.4 Commerce and order entities
 
@@ -1128,12 +1109,10 @@ Use correct HTTP status codes: `200`, `201`, `204`, `400`, `401`, `403`, `404`, 
 - `GET /business`
 - `PATCH /business`
 - `GET /business/members`
-- `POST /business/admins` — Primary Admin only
-- `PATCH /business/admins/:memberId` — Primary Admin only
-- `POST /business/admins/:memberId/suspend` — Primary Admin only
-- `POST /business/admins/:memberId/reactivate` — Primary Admin only
-- `POST /business/admin-handover` — current Primary Admin initiates
-- `POST /business/admin-handover/:handoverId/accept` — receiving Admin accepts
+- `POST /business/admins` — Admin only
+- `PATCH /business/admins/:memberId` — Admin only
+- `POST /business/admins/:memberId/suspend` — Admin only
+- `POST /business/admins/:memberId/reactivate` — Admin only
 - `GET /branches`
 - `POST /branches`
 - `GET /branches/:branchId`
@@ -1241,7 +1220,7 @@ Socket.IO is used for updates after successful database operations. It is not th
 
 ### 11.1 Room structure
 
-- `business:{businessId}` — Primary Admin and Admin business-wide events.
+- `business:{businessId}` — Admin and Admin business-wide events.
 - `branch:{branchId}` — authorized Manager and Staff events for a branch. Users join only rooms for branches they are currently authorized to access.
 - `user:{userId}` — Private notifications for one user/customer.
 
@@ -1257,9 +1236,8 @@ The server must authenticate the socket and authorize room membership. Never all
 | `stock_transfer.requested`      | Source branch manager                        | New transfer request          |
 | `stock_transfer.updated`        | Requesting/source branches                   | Transfer progress             |
 | `notification.created`          | Target user                                  | In-app notification           |
-| `staff.status_changed`          | Primary Admin/Admin/assigned Manager         | Staff suspension/activation   |
+| `staff.status_changed`          | Admin/assigned Manager         | Staff suspension/activation   |
 | `membership.assignment_changed` | Affected user and authorized business admins | Branch assignment changes     |
-| `admin.handover_updated`        | Current and receiving Primary Admin          | Primary Admin handover status |
 
 Emit events only after the database transaction commits. On reconnect, clients should refetch authoritative data through REST.
 
@@ -1317,7 +1295,7 @@ Validation:
 - Zod validation.
 - Unknown values remain null/unknown.
 - Human review required.
-- Admin or Primary Admin approval required before publishing master catalog products.
+- Admin or Admin approval required before publishing master catalog products.
 
 ### 13.3 AI Customer Support & Shopping Assistant
 
@@ -1366,9 +1344,7 @@ Not allowed:
 - Check authorization in the backend for every read and write.
 - Customers can read only their own records.
 - Managers/Staff can access only actively assigned branch records.
-- Primary Admins and Admins can access all records within their business, subject to permission checks.
-- Only the Primary Admin can manage additional Admin memberships and initiate Primary Admin handover.
-- Enforce exactly one active Primary Admin per business and make handover atomic and auditable.
+- Admins can access all records within their business, subject to permission checks.
 
 ### Data integrity
 
@@ -1557,15 +1533,15 @@ The complete architecture defines the product target. The team must not attempt 
 
 ### Must-have integrated demonstration
 
-1. Primary Admin creates branches and assigns users flexibly, including multiple Managers per branch and one Manager across multiple branches.
-2. Admin or Primary Admin creates product categories, products, variants, and barcodes.
-3. Admin/Primary Admin or authorized branch users maintain stock through controlled receiving and adjustment workflows.
-4. Primary Admin, Admin, Manager, or Staff uses POS to sell a product.
+1. Admin creates branches and assigns users flexibly, including multiple Managers per branch and one Manager across multiple branches.
+2. Admin or Admin creates product categories, products, variants, and barcodes.
+3. Admin or authorized branch users maintain stock through controlled receiving and adjustment workflows.
+4. Admin, Admin, Manager, or Staff uses POS to sell a product.
 5. Customer browses the online catalog and adds products to cart.
 6. Customer places a store-pickup or home-delivery order.
 7. The correct branch receives and processes the order.
 8. Inventory updates consistently after POS and online order operations.
-9. Primary Admin/Admins see business-wide data; Managers/Staff see only data for their active branch assignments.
+9. Admins see business-wide data; Managers/Staff see only data for their active branch assignments.
 10. AI product onboarding creates a reviewable product draft.
 11. AI customer assistant answers catalog/policy questions using real data.
 
@@ -1603,11 +1579,11 @@ For a 14-day schedule, reduce or defer optional reporting, advanced return flows
 
 The MVP is ready for demonstration when the team can prove these scenarios:
 
-1. A business is created with exactly one active Primary Admin.
-2. The Primary Admin can create an additional Admin, and that Admin cannot create or manage other Admin accounts.
-3. Primary Admin handover requires recipient acceptance and leaves exactly one active Primary Admin.
-4. A business can operate with only its Primary Admin and no Manager or Staff accounts.
-5. Admins and the Primary Admin can perform staff-level operations, including POS sales and barcode scanning, without switching accounts.
+1. A business is created with at least one active Admin; multiple equal-authority Admins are allowed.
+2. Any active Admin can create and manage another Admin membership, but cannot suspend, deactivate, remove, or change their own Admin membership/role through membership-management operations.
+3. Admin membership changes are audited, and concurrent operations cannot leave a business with zero active Admins.
+4. A business can operate with one or more Admins and no Manager or Staff accounts.
+5. Every Admin can perform permitted staff-level operations, including POS sales and barcode scanning, without switching accounts.
 6. A Manager can perform staff-level operations within their assigned branches.
 7. A user can be assigned to multiple branches, and a branch can have multiple Managers and Staff.
 8. Managers/Staff cannot access branch records outside their active assignments.
@@ -1618,12 +1594,11 @@ The MVP is ready for demonstration when the team can prove these scenarios:
 13. Only authorized users with access to the selected branch can process its pickup order.
 14. Branch staff can confirm/reject an order; rejection requires a reason.
 15. Customer can see authorized order status updates.
-16. A branch can request stock from another branch; an authorized source-branch Manager, Admin, or Primary Admin can approve/reject it.
+16. A branch can request stock from another branch; an authorized source-branch Manager, Admin, or Admin can approve/reject it.
 17. Stock transfer dispatch and receipt update the correct branch ledgers.
 18. Online payment status changes only after a verified gateway callback/webhook; offline collection is recorded by an authorized user.
-19. AI product onboarding creates a draft that requires human review by an authorized Admin/Primary Admin.
+19. AI product onboarding creates a draft that requires human review by an authorized Admin.
 20. AI customer assistant does not expose another customer's order or invent product/stock information.
-21. Important privileged actions, account changes, assignments, handovers, payments, and inventory operations are recorded in audit history.
 22. A user with access to multiple branches can switch branch context without gaining access to unassigned branches.
 
 ## 20. Immediate Next Steps After Architecture Approval
@@ -1670,45 +1645,21 @@ Each module owner works on a feature branch and submits Pull Requests. Integrate
 
 The following decisions are resolved for the current architecture baseline. Any later change must be documented and agreed by the team before implementation.
 
-|   # | Decision                                | Approved baseline                                                                                               |
-| --: | --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-|   1 | Primary Admin count                     | Exactly one active Primary Admin per business                                                                   |
-|   2 | Additional Admins                       | Multiple Admins are allowed; only Primary Admin manages Admin memberships                                       |
-|   3 | Primary Admin handover                  | Secure initiation, recipient acceptance, atomic transfer, and audit history                                     |
-|   4 | Admin operational access                | Admins can perform permitted Manager/Staff operations                                                           |
-|   5 | Manager operational access              | Managers can perform permitted Staff operations within assigned branches                                        |
-|   6 | Manager branch assignments              | Many-to-many; one Manager may manage multiple branches                                                          |
-|   7 | Managers per branch                     | Multiple Managers are allowed                                                                                   |
-|   8 | Staff branch assignments                | Many-to-many; one Staff member may work in multiple branches                                                    |
-|   9 | Branch without Manager/Staff            | Allowed; Primary Admin/Admins can operate the branch                                                            |
-|  10 | Branch assignment management            | Admins/Primary Admin manage assignments; Managers may manage/suspend assigned Staff only within delegated scope |
-|  11 | Master catalog changes                  | Admin/Primary Admin approval; Managers submit change requests                                                   |
-|  12 | Stock transfer approval                 | Authorized source-branch Manager, Admin, or Primary Admin                                                       |
-|  13 | Purchase orders                         | Admin/Primary Admin only in MVP                                                                                 |
-|  14 | Online gateway payment verification     | Verified server-side webhook/callback only                                                                      |
-|  15 | Offline payment collection/verification | Authorized Admin/Manager/Staff within the applicable workflow                                                   |
-|  16 | Customer checkout                       | Account required at checkout for MVP                                                                            |
-|  17 | Delivery branch selection               | Automatic eligible-branch selection based on stock and coverage; Admin/Primary Admin override                   |
-|  18 | Refund approval                         | Primary Admin or explicitly authorized Admin for MVP                                                            |
-|  19 | Branch order rejection                  | Authorized branch user; mandatory reason and audit history                                                      |
-|  20 | Permission customization                | Predefined role permission sets in MVP; granular per-user/per-branch overrides deferred                         |
-
-## 22. Final Architecture Principle
-
-StockFlow must behave as **one business with many branches, one shared catalog, branch-specific inventory, one unified order system, and strict role-based access**.
-
-The most important design rules are:
-
-1. Business and branch scoping must be enforced in the backend.
-2. Global catalog data must remain consistent across branches.
-3. Inventory changes must always be recorded through controlled ledger transactions.
-4. Online and POS orders must use the same order and inventory services.
-5. Admins, Managers, and Staff must never bypass permission-controlled procurement, payment, inventory, or privileged account management.
-6. Real-time events must follow committed database changes.
-7. AI must assist users, not make unauthorized business decisions.
-8. The system must support solo businesses as well as multi-branch teams without requiring dummy Manager or Staff accounts.
-9. Branch assignments must be many-to-many and must not rewrite historical transaction ownership.
-10. Primary Admin governance must preserve exactly one active Primary Admin per business.
-11. The MVP must prioritize complete end-to-end workflows over a large number of disconnected screens.
-
-**Success is not measured by how many screens or endpoints are built. It is measured by whether a customer can place an order, the correct branch can process it, inventory remains accurate, and the Primary Admin and authorized business members can control operations securely.**
+| # | Decision | Approved baseline |
+| --: | --- | --- |
+| 1 | Admin governance | One Admin role; multiple Admin memberships are allowed and all Admins have equal authority. |
+| 2 | Admin membership management | Any active Admin may create/manage another Admin; an Admin cannot suspend, deactivate, remove, or change their own Admin membership/role. |
+| 3 | Admin continuity | Every business must retain at least one active Admin; enforce the invariant transactionally and safely under concurrent requests. |
+| 4 | Admin operational access | Admins have business-wide access and can perform permitted Manager/Staff operations. |
+| 5 | Manager operational access | Managers can perform permitted Staff operations within assigned branches. |
+| 6 | Manager branch assignments | Many-to-many; one Manager may manage multiple branches. |
+| 7 | Managers per branch | Multiple Managers are allowed. |
+| 8 | Staff branch assignments | Many-to-many; one Staff member may work in multiple branches. |
+| 9 | Branch without Manager/Staff | Allowed; Admins can operate the branch. |
+| 10 | Branch assignment management | Admins manage assignments; Managers may temporarily suspend assigned Staff only within delegated scope. |
+| 11 | Master catalog changes | Admin approval; Managers submit change requests. |
+| 12 | Stock transfer approval | Authorized source-branch Manager or Admin. |
+| 13 | Purchase orders | Admin only in MVP. |
+| 14 | Online gateway payment verification | Verified server-side webhook/callback only. |
+| 15 | Offline payment collection/verification | Authorized Admin/Manager/Staff within the applicable workflow. |
+| 16 | Customer checkout | Account required at checkout for MVP. |
