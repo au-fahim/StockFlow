@@ -29,6 +29,13 @@ services:
       - { key: JWT_ACCESS_SECRET, generateValue: true }
       - { key: JWT_REFRESH_SECRET, generateValue: true }
       - { key: FRONTEND_URL, sync: false }
+      - { key: SMTP_HOST, sync: false }
+      - { key: SMTP_PORT, sync: false }
+      - { key: SMTP_SECURE, sync: false }
+      - { key: SMTP_REQUIRE_TLS, sync: false }
+      - { key: SMTP_USER, sync: false }
+      - { key: SMTP_PASS, sync: false }
+      - { key: MAIL_FROM, sync: false }
       - { key: AI_BASE_URL, sync: false }
       - { key: AI_API_KEY, sync: false }
       - { key: AI_MODEL, sync: false }
