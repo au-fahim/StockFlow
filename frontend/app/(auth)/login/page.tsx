@@ -3,22 +3,22 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { api } from '@/lib/api';
+import { useAction } from '@/lib/useApi';
 
 export default function Login() {
   const router = useRouter();
 
-  // Demo only: real authentication will connect to the backend /api/auth endpoints.
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    router.push('/dashboard/user');
-  };
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const { run, busy, message } = useAction();
 
-  const handleDemoLogin = () => {
-    setEmail('demo@daisy.com');
-    setPassword('password123');
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    run(async () => {
+      await api('/auth/login', 'POST', { email, password });
+      router.push('/dashboard/user');
+    });
   };
 
   return (
@@ -49,25 +49,12 @@ export default function Login() {
             />
           </div>
 
-          <div className="flex justify-between items-center text-sm">
-            <label className="flex items-center space-x-2">
-              <input type="checkbox" className="rounded text-accent focus:ring-accent" />
-              <span>Remember me</span>
-            </label>
-            <Link href="/contact" className="text-accent hover:underline">Forgot Password?</Link>
-          </div>
+          {message && <p role="alert" className="text-sm text-red-600">{message}</p>}
 
-          <button type="submit" className="btn btn-primary w-full">
+          <button type="submit" className="btn btn-primary w-full" disabled={busy}>
             Sign In
           </button>
         </form>
-
-        <div className="mt-6 text-center">
-           <button type="button" onClick={handleDemoLogin} className="text-sm text-muted hover:text-accent transition-colors underline">
-             Use Demo Credentials
-           </button>
-        </div>
-
 
         <p className="mt-8 text-center text-muted">
           Don&apos;t have an account? <Link href="/register" className="text-accent font-medium hover:underline">Sign Up</Link>

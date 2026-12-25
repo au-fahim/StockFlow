@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
-import DashboardPlaceholder from '@/components/dashboard/DashboardPlaceholder';
+import OrderHistory from '@/components/account/OrderHistory';
 
 export const metadata: Metadata = { title: "My Orders" };
 
 export default function OrdersPage() {
   return (
-    <DashboardPlaceholder title="My Orders" description="Your order history will appear here once accounts are connected." />
+    <div>
+      <h1 className="font-display text-4xl mb-8">My Orders</h1>
+      <OrderHistory />
+    </div>
   );
 }
