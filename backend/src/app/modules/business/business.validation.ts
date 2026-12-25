@@ -39,3 +39,19 @@ export const addBusinessAdminSchema = z
         'Please provide a valid object',
     )
     .strict();
+
+export const memberIdSchema = z.uuid('Member ID must be a valid UUID');
+
+export const businessMemberListQuerySchema = z.object({
+    role: z.enum(['ADMIN', 'MANAGER', 'STAFF']).optional(),
+    status: z.enum(['ACTIVE', 'SUSPENDED', 'DEACTIVATED', 'REMOVED']).optional(),
+    search: z.string().trim().max(100).optional(),
+}).strict();
+
+export const updateAdminMembershipSchema = z.object({
+    role: z.enum(['ADMIN', 'MANAGER', 'STAFF']),
+}).strict();
+
+export const suspensionSchema = z.object({
+    reason: z.string().trim().min(1).max(1000),
+}).strict();

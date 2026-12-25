@@ -31,6 +31,7 @@ model Business {
   customers   CustomerProfile[]
   orders      Order[]
   assignments BranchAssignment[]
+  membershipSuspensions MembershipSuspension[]
   auditLogs   AuditLog[]
 
   @@map("businesses")
@@ -51,6 +52,8 @@ model BusinessMember {
   createdBy             BusinessMember?    @relation("MembershipCreator", fields: [createdById], references: [id], onDelete: SetNull)
   createdMemberships    BusinessMember[]   @relation("MembershipCreator")
   assignments           BranchAssignment[] @relation("AssignedMember")
+  suspendedMemberships  MembershipSuspension[] @relation("SuspendedMemberships")
+  issuedSuspensions     MembershipSuspension[] @relation("MembershipSuspensionIssuer")
   assignedBy            BranchAssignment[] @relation("AssignmentCreator")
   createdProducts       Product[]          @relation("ProductCreator")
   createdOrders         Order[]            @relation("OrderCreator")
@@ -78,6 +81,7 @@ model Branch {
   deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
   business          Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   assignments       BranchAssignment[]
+  membershipSuspensions MembershipSuspension[]
   branchProducts    BranchProduct[]
   inventoryBalances InventoryBalance[]
   preferredBy       CustomerProfile[]  @relation("PreferredBranch")
