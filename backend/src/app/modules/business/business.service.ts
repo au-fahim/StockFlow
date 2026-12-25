@@ -1,4 +1,5 @@
 import httpStatus from 'http-status';
+import type { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
@@ -6,6 +7,8 @@ import { removeUndefined } from '../../utils/removeUndefined';
 import type {
     TAddBusinessAdminPayload,
     TBusinessId,
+    TBusinessMemberListQuery,
+    TUpdateAdminMembershipPayload,
     TUpdateBusinessPayload,
 } from './business.interface';
 
@@ -19,6 +22,43 @@ const getBusiness = async (businessId: TBusinessId) => {
     }
 
     return business;
+};
+
+const lockBusiness = async (tx: Prisma.TransactionClient, businessId: string) => {
+    const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM businesses WHERE id = ${businessId}::uuid FOR UPDATE`;
+    if (!rows.length) throw new AppError(httpStatus.NOT_FOUND, 'Business not found');
+};
+
+const endAssignments = async (tx: Prisma.TransactionClient, memberId: string, at: Date) => {
+    const assignments = await tx.branchAssignment.findMany({ where: { businessMemberId: memberId, status: 'ACTIVE' }, select: { id: true, activeFrom: true } });
+    await Promise.all(assignments.map((assignment) => tx.branchAssignment.update({
+        where: { id: assignment.id },
+        data: { status: 'ENDED', activeTo: assignment.activeFrom > at ? assignment.activeFrom : at },
+    })));
+};
+
+const listMembers = async (businessId: string, query: TBusinessMemberListQuery) =>
+    prisma.businessMember.findMany({
+        where: {
+            businessId,
+            ...(query.role ? { role: query.role } : {}),
+            ...(query.status ? { status: query.status } : {}),
+            ...(query.search ? { user: { OR: [
+                { name: { contains: query.search, mode: 'insensitive' } },
+                { email: { contains: query.search, mode: 'insensitive' } },
+            ] } } : {}),
+        },
+        include: { user: { select: { id: true, name: true, email: true, phone: true } }, assignments: true },
+        orderBy: [{ role: 'asc' }, { joinedAt: 'asc' }],
+    });
+
+const getMember = async (businessId: string, memberId: string) => {
+    const member = await prisma.businessMember.findFirst({
+        where: { id: memberId, businessId },
+        include: { user: { select: { id: true, name: true, email: true, phone: true } }, assignments: true, suspendedMemberships: { orderBy: { createdAt: 'desc' } } },
+    });
+    if (!member) throw new AppError(httpStatus.NOT_FOUND, 'Business member not found');
+    return member;
 };
 
 const updateBusiness = async (
@@ -72,12 +112,13 @@ const addAdmin = async (
     actorMemberId: string,
 ) => {
     return prisma.$transaction(async (tx) => {
+        await lockBusiness(tx, businessId);
         const user = await tx.user.findUnique({
             where: { email: payload.email },
-            select: { id: true, email: true },
+            select: { id: true, email: true, status: true, deletedAt: true },
         });
 
-        if (!user) {
+        if (!user || user.status !== 'ACTIVE' || user.deletedAt) {
             throw new AppError(httpStatus.NOT_FOUND, 'User not found');
         }
 
@@ -112,9 +153,10 @@ const addAdmin = async (
                   },
               });
 
-        await tx.branchAssignment.updateMany({
+        await endAssignments(tx, member.id, now);
+        await tx.membershipSuspension.updateMany({
             where: { businessMemberId: member.id, status: 'ACTIVE' },
-            data: { status: 'ENDED', activeTo: now },
+            data: { status: 'REVOKED', revokedAt: now },
         });
 
         await auditLog(tx, {
@@ -124,15 +166,90 @@ const addAdmin = async (
             action: 'BUSINESS_ADMIN_ADDED',
             entityType: 'BusinessMember',
             entityId: member.id,
-            metadata: { email: user.email, previousRole: existingMember?.role ?? null },
+            metadata: { email: user.email, previousRole: existingMember?.role ?? null, previousStatus: existingMember?.status ?? null },
         });
 
         return member;
     });
 };
 
+const changeAdminRole = async (businessId: string, memberId: string, payload: TUpdateAdminMembershipPayload, actorUserId: string, actorMemberId: string) =>
+    prisma.$transaction(async (tx) => {
+        await lockBusiness(tx, businessId);
+        if (memberId === actorMemberId) throw new AppError(httpStatus.FORBIDDEN, 'You cannot change your own business membership');
+        const member = await tx.businessMember.findFirst({ where: { id: memberId, businessId } });
+        if (!member) throw new AppError(httpStatus.NOT_FOUND, 'Business member not found');
+        if (member.role !== 'ADMIN') throw new AppError(httpStatus.NOT_FOUND, 'Business admin not found');
+        if (member.status !== 'ACTIVE') throw new AppError(httpStatus.CONFLICT, 'Only an active admin membership can be updated');
+        if (member.role === 'ADMIN' && member.status === 'ACTIVE' && payload.role !== 'ADMIN') {
+            const activeAdmins = await tx.businessMember.count({ where: { businessId, role: 'ADMIN', status: 'ACTIVE' } });
+            if (activeAdmins <= 1) throw new AppError(httpStatus.CONFLICT, 'A business must retain at least one active admin');
+        }
+        if (payload.role === 'ADMIN') {
+            await endAssignments(tx, memberId, new Date());
+        }
+        const updated = await tx.businessMember.update({ where: { id: memberId }, data: { role: payload.role } });
+        await auditLog(tx, { businessId, actorUserId, actorMemberId, action: 'BUSINESS_MEMBER_ROLE_CHANGED', entityType: 'BusinessMember', entityId: memberId, metadata: { previousRole: member.role, role: payload.role } });
+        return updated;
+    });
+
+const suspendAdmin = async (businessId: string, memberId: string, reason: string, actorUserId: string, actorMemberId: string) =>
+    prisma.$transaction(async (tx) => {
+        await lockBusiness(tx, businessId);
+        if (memberId === actorMemberId) throw new AppError(httpStatus.FORBIDDEN, 'You cannot suspend your own business membership');
+        const member = await tx.businessMember.findFirst({ where: { id: memberId, businessId, role: 'ADMIN' } });
+        if (!member) throw new AppError(httpStatus.NOT_FOUND, 'Business admin not found');
+        if (member.status !== 'ACTIVE') throw new AppError(httpStatus.CONFLICT, 'Only an active admin can be suspended');
+        const activeAdmins = await tx.businessMember.count({ where: { businessId, role: 'ADMIN', status: 'ACTIVE' } });
+        if (activeAdmins <= 1) throw new AppError(httpStatus.CONFLICT, 'A business must retain at least one active admin');
+        const now = new Date();
+        const updated = await tx.businessMember.update({ where: { id: memberId }, data: { status: 'SUSPENDED' } });
+        await tx.membershipSuspension.create({ data: { businessId, businessMemberId: memberId, reason, suspendedById: actorMemberId } });
+        await endAssignments(tx, memberId, now);
+        await auditLog(tx, { businessId, actorUserId, actorMemberId, action: 'BUSINESS_ADMIN_SUSPENDED', entityType: 'BusinessMember', entityId: memberId, metadata: { reason } });
+        return updated;
+    });
+
+const reactivateAdmin = async (businessId: string, memberId: string, actorUserId: string, actorMemberId: string) =>
+    prisma.$transaction(async (tx) => {
+        await lockBusiness(tx, businessId);
+        const member = await tx.businessMember.findFirst({ where: { id: memberId, businessId, role: 'ADMIN' } });
+        if (!member) throw new AppError(httpStatus.NOT_FOUND, 'Business admin not found');
+        if (member.status !== 'SUSPENDED') throw new AppError(httpStatus.CONFLICT, 'Only a suspended admin can be reactivated');
+        const now = new Date();
+        const updated = await tx.businessMember.update({ where: { id: memberId }, data: { status: 'ACTIVE', deactivatedAt: null } });
+        await tx.membershipSuspension.updateMany({ where: { businessMemberId: memberId, branchId: null, status: 'ACTIVE' }, data: { status: 'REVOKED', revokedAt: now } });
+        await auditLog(tx, { businessId, actorUserId, actorMemberId, action: 'BUSINESS_ADMIN_REACTIVATED', entityType: 'BusinessMember', entityId: memberId });
+        return updated;
+    });
+
+const endAdminMembership = async (businessId: string, memberId: string, status: 'DEACTIVATED' | 'REMOVED', actorUserId: string, actorMemberId: string) =>
+    prisma.$transaction(async (tx) => {
+        await lockBusiness(tx, businessId);
+        if (memberId === actorMemberId) throw new AppError(httpStatus.FORBIDDEN, 'You cannot change your own business membership');
+        const member = await tx.businessMember.findFirst({ where: { id: memberId, businessId, role: 'ADMIN' } });
+        if (!member) throw new AppError(httpStatus.NOT_FOUND, 'Business admin not found');
+        if (member.status === 'ACTIVE') {
+            const activeAdmins = await tx.businessMember.count({ where: { businessId, role: 'ADMIN', status: 'ACTIVE' } });
+            if (activeAdmins <= 1) throw new AppError(httpStatus.CONFLICT, 'A business must retain at least one active admin');
+        }
+        const now = new Date();
+        const updated = await tx.businessMember.update({ where: { id: memberId }, data: { status, deactivatedAt: status === 'DEACTIVATED' ? now : member.deactivatedAt } });
+        await endAssignments(tx, memberId, now);
+        await tx.membershipSuspension.updateMany({ where: { businessMemberId: memberId, status: 'ACTIVE' }, data: { status: 'REVOKED', revokedAt: now } });
+        await auditLog(tx, { businessId, actorUserId, actorMemberId, action: status === 'REMOVED' ? 'BUSINESS_ADMIN_REMOVED' : 'BUSINESS_ADMIN_DEACTIVATED', entityType: 'BusinessMember', entityId: memberId });
+        return updated;
+    });
+
 export const BusinessService = {
     getBusiness,
     updateBusiness,
     addAdmin,
+    listMembers,
+    getMember,
+    changeAdminRole,
+    suspendAdmin,
+    reactivateAdmin,
+    deactivateAdmin: (businessId: string, memberId: string, actorUserId: string, actorMemberId: string) => endAdminMembership(businessId, memberId, 'DEACTIVATED', actorUserId, actorMemberId),
+    removeAdmin: (businessId: string, memberId: string, actorUserId: string, actorMemberId: string) => endAdminMembership(businessId, memberId, 'REMOVED', actorUserId, actorMemberId),
 };
