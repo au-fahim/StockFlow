@@ -106,9 +106,12 @@ const cancelOrder = async (userId: string, orderId: string) => {
     if (!won.count) throw conflict('This order can no longer be cancelled');
     for (const item of [...order.items].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
       await releaseReservation(tx, {
+        businessId: order.businessId,
         branchId: order.branchId,
         variantId: item.variantId,
         quantity: item.quantity,
+        referenceId: order.id,
+        actorId: userId,
       });
     }
     await audit(tx, { userId }, 'ORDER_CANCELLED', 'Order', order);
@@ -318,7 +321,14 @@ const approve = async (auth: IAuthUser, id: string) => {
       amount += line.unitPrice.toNumber() * item.quantity * paidRatio;
       await restock(
         tx,
-        { branchId: order.branchId, variantId: line.variantId, quantity: item.quantity },
+        {
+          businessId: order.businessId,
+          branchId: order.branchId,
+          variantId: line.variantId,
+          quantity: item.quantity,
+          referenceId: id,
+          actorId: auth.userId,
+        },
         item.condition,
       );
     }
