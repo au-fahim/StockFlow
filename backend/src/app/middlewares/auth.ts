@@ -29,7 +29,7 @@ declare global {
 
 const unauthenticated = () => new AppError(status.UNAUTHORIZED, 'Please sign in');
 
-export async function loadAuth(token: string): Promise<IAuthUser> {
+export async function loadAuth(token: string, requestedBusinessId?: string): Promise<IAuthUser> {
   let payload: { sub: string; sid: string };
   try {
     payload = jwt.verify(token, config.jwt_access_secret, { algorithms: ['HS256'] }) as typeof payload;
@@ -41,7 +41,10 @@ export async function loadAuth(token: string): Promise<IAuthUser> {
       where: { id: payload.sub },
       include: {
         memberships: {
-          where: { status: { not: 'REMOVED' } },
+          where: {
+            status: { not: 'REMOVED' },
+            ...(requestedBusinessId ? { businessId: requestedBusinessId } : {}),
+          },
           include: { assignments: { where: { status: 'ACTIVE' } } },
         },
       },
@@ -50,7 +53,7 @@ export async function loadAuth(token: string): Promise<IAuthUser> {
   ]);
   if (user?.status !== 'ACTIVE' || session?.userId !== user.id) throw unauthenticated();
   if (session.revokedAt || session.expiresAt < new Date()) throw unauthenticated();
-  const member = user.memberships[0];
+  const member = user.memberships.find((candidate) => candidate.status === 'ACTIVE');
   // A suspended or deactivated member loses staff access, not their customer account.
   const membership =
     member?.status === 'ACTIVE'

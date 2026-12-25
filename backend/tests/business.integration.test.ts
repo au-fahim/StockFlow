@@ -6,6 +6,7 @@ import bcrypt from 'bcrypt';
 import app from '../src/app';
 import { prisma } from '../src/app/lib/prisma';
 import config from '../src/app/config';
+import { loadAuth, requireMember } from '../src/app/middlewares/auth';
 
 config.environment = 'development';
 
@@ -16,6 +17,26 @@ type ApiResponse = {
 
 let server: ReturnType<typeof app.listen>;
 let baseUrl: string;
+const testPassword = 'StockFlow-Test-Password-123!';
+
+const login = async (email: string) => {
+    const response = await fetch(`${baseUrl.replace('/businesses', '/auth/login')}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password: testPassword }),
+    });
+    assert.equal(response.status, 200);
+    const cookie = response.headers.getSetCookie().find((value) => value.startsWith('accessToken='));
+    await response.arrayBuffer();
+    assert.ok(cookie, 'Login should set an access token cookie');
+    return cookie.split(';', 1)[0];
+};
+
+const readStatus = async (response: Response) => {
+    const { status: responseStatus } = response;
+    await response.arrayBuffer();
+    return responseStatus;
+};
 
 before(async () => {
     server = app.listen(0);
@@ -25,17 +46,16 @@ before(async () => {
 });
 
 after(async () => {
-    await new Promise<void>((resolve, reject) => {
-        server.close((error) => (error ? reject(error) : resolve()));
-    });
+    server.closeAllConnections();
+    server.close();
     await prisma.$disconnect();
 });
 
 test('supports multiple admins and enforces business membership roles', async () => {
-    const passwordHash = await bcrypt.hash(randomUUID(), 10);
+    const passwordHash = await bcrypt.hash(testPassword, 10);
     const adminOne = await prisma.user.upsert({
         where: { email: 'stockflow-admin-one@example.test' },
-        update: { status: 'ACTIVE', deletedAt: null },
+        update: { status: 'ACTIVE', deletedAt: null, passwordHash },
         create: {
             name: 'StockFlow Dev Admin One',
             email: 'stockflow-admin-one@example.test',
@@ -45,7 +65,7 @@ test('supports multiple admins and enforces business membership roles', async ()
     });
     const adminTwo = await prisma.user.upsert({
         where: { email: 'stockflow-admin-two@example.test' },
-        update: { status: 'ACTIVE', deletedAt: null },
+        update: { status: 'ACTIVE', deletedAt: null, passwordHash },
         create: {
             name: 'StockFlow Dev Admin Two',
             email: 'stockflow-admin-two@example.test',
@@ -61,15 +81,25 @@ test('supports multiple admins and enforces business membership roles', async ()
             status: 'ACTIVE',
         },
     });
+    const adminOneCookie = await login(adminOne.email);
+    const adminTwoCookie = await login(adminTwo.email);
+    const nonMemberCookie = await login(nonMember.email);
 
     let businessId: string | undefined;
     try {
-        const createResponse = await fetch(baseUrl, {
+        const legacyIdentity = await fetch(baseUrl, {
             method: 'POST',
             headers: {
                 'content-type': 'application/json',
                 'x-user-id': adminOne.id,
             },
+            body: JSON.stringify({ name: `Legacy identity ${randomUUID()}` }),
+        });
+        assert.equal(await readStatus(legacyIdentity), 401);
+
+        const createResponse = await fetch(baseUrl, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', cookie: adminOneCookie },
             body: JSON.stringify({ name: `Admin rules ${randomUUID()}` }),
         });
         if (createResponse.status !== 201) {
@@ -104,46 +134,55 @@ test('supports multiple admins and enforces business membership roles', async ()
                 assignedById: owner.id,
             },
         });
+        const staffToken = adminTwoCookie.slice('accessToken='.length);
+        const staffAuth = await loadAuth(staffToken, businessId);
+        assert.equal(staffAuth.membership?.role, 'STAFF');
+        assert.deepEqual(staffAuth.membership?.branchIds, [branch.id]);
+        assert.equal(requireMember(staffAuth, ['STAFF'], branch.id).id, staff.id);
+        assert.throws(() => requireMember(staffAuth, ['STAFF'], randomUUID()), /Not allowed for this branch/);
 
         const nonAdminUpdate = await fetch(`${baseUrl}/${businessId}`, {
             method: 'PATCH',
             headers: {
                 'content-type': 'application/json',
-                'x-user-id': adminTwo.id,
+                cookie: adminTwoCookie,
             },
             body: JSON.stringify({ name: 'Unauthorized update' }),
         });
-        assert.equal(nonAdminUpdate.status, 403);
+        assert.equal(await readStatus(nonAdminUpdate), 403);
 
         const nonAdminAddAdmin = await fetch(`${baseUrl}/${businessId}/admins`, {
             method: 'POST',
             headers: {
                 'content-type': 'application/json',
-                'x-user-id': adminTwo.id,
+                cookie: adminTwoCookie,
             },
             body: JSON.stringify({ email: `missing-${randomUUID()}@example.test` }),
         });
-        assert.equal(nonAdminAddAdmin.status, 403);
+        assert.equal(await readStatus(nonAdminAddAdmin), 403);
 
         const nonMemberRead = await fetch(`${baseUrl}/${businessId}`, {
-            headers: { 'x-user-id': nonMember.id },
+            headers: { cookie: nonMemberCookie },
         });
-        assert.equal(nonMemberRead.status, 403);
+        assert.equal(await readStatus(nonMemberRead), 403);
 
         const promoteResponse = await fetch(`${baseUrl}/${businessId}/admins`, {
             method: 'POST',
             headers: {
                 'content-type': 'application/json',
-                'x-user-id': adminOne.id,
+                cookie: adminOneCookie,
             },
             body: JSON.stringify({ email: adminTwo.email }),
         });
-        assert.equal(promoteResponse.status, 201);
+        assert.equal(await readStatus(promoteResponse), 201);
 
         const admins = await prisma.businessMember.findMany({
             where: { businessId, role: 'ADMIN', status: 'ACTIVE' },
         });
         assert.equal(admins.length, 2);
+        const promotedAuth = await loadAuth(staffToken, businessId);
+        assert.equal(promotedAuth.membership?.role, 'ADMIN');
+        assert.deepEqual(promotedAuth.membership?.branchIds, []);
 
         const endedAssignment = await prisma.branchAssignment.findFirstOrThrow({
             where: { businessMemberId: staff.id },
@@ -152,9 +191,9 @@ test('supports multiple admins and enforces business membership roles', async ()
         assert.ok(endedAssignment.activeTo);
 
         const secondAdminRead = await fetch(`${baseUrl}/${businessId}`, {
-            headers: { 'x-user-id': adminTwo.id },
+            headers: { cookie: adminTwoCookie },
         });
-        assert.equal(secondAdminRead.status, 200);
+        assert.equal(await readStatus(secondAdminRead), 200);
 
         const auditEntries = await prisma.auditLog.count({ where: { businessId } });
         assert.equal(auditEntries, 2);
