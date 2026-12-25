@@ -5,6 +5,7 @@ import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
 import app from '../src/app';
 import { prisma } from '../src/app/lib/prisma';
+import { redis } from '../src/app/lib/redis';
 import config from '../src/app/config';
 
 config.environment = 'development';
@@ -99,6 +100,7 @@ after(async () => {
         server.close((error) => (error ? reject(error) : resolve()));
     });
     await prisma.$disconnect();
+    await redis.quit();
 });
 
 test('scopes categories, validates hierarchy, filters results, and soft-deletes safely', async () => {
@@ -129,25 +131,44 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
         const nonMemberAuth = await login(nonMember.email);
         sessionIds.push(adminAuth.sessionId, nonMemberAuth.sessionId);
 
-        const businessOneResponse = await request(
-            '',
-            adminAuth.cookie,
-            'POST',
-            { name: `Category rules one ${randomUUID()}` },
-        );
-        assert.equal(businessOneResponse.status, 201);
-        const businessId = responseId(businessOneResponse.body);
+        // Business provisioning is handled by bootstrap/registration. This test
+        // exercises categories, so create its business fixtures directly instead
+        // of calling the removed public POST /businesses endpoint.
+        const businessOne = await prisma.business.create({
+            data: {
+                name: `Category rules one ${randomUUID()}`,
+                slug: `category-rules-one-${randomUUID()}`,
+            },
+        });
+        const businessId = businessOne.id;
         businessIds.push(businessId);
+        await prisma.businessMember.create({
+            data: {
+                businessId,
+                userId: admin.id,
+                role: 'ADMIN',
+                status: 'ACTIVE',
+                joinedAt: new Date(),
+            },
+        });
 
-        const businessTwoResponse = await request(
-            '',
-            adminAuth.cookie,
-            'POST',
-            { name: `Category rules two ${randomUUID()}` },
-        );
-        assert.equal(businessTwoResponse.status, 201);
-        const otherBusinessId = responseId(businessTwoResponse.body);
+        const businessTwo = await prisma.business.create({
+            data: {
+                name: `Category rules two ${randomUUID()}`,
+                slug: `category-rules-two-${randomUUID()}`,
+            },
+        });
+        const otherBusinessId = businessTwo.id;
         businessIds.push(otherBusinessId);
+        await prisma.businessMember.create({
+            data: {
+                businessId: otherBusinessId,
+                userId: admin.id,
+                role: 'ADMIN',
+                status: 'ACTIVE',
+                joinedAt: new Date(),
+            },
+        });
 
         const unauthenticatedRead = await request(`/${businessId}/categories`, '');
         assert.equal(unauthenticatedRead.status, 401);

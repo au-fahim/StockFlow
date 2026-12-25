@@ -6,6 +6,7 @@ import validateRequest from '../../middlewares/validateRequest';
 import { BranchController } from './branch.controller';
 import { createAssignmentSchema, createBranchSchema, updateAssignmentSchema, updateBranchSchema } from './branch.validation';
 import { InventoryRoutes } from '../inventory/inventory.route';
+import { StockTransferRoutes } from '../stock-transfers/stock-transfer.route';
 
 const router = Router({ mergeParams: true });
 const member = requireBusinessRole('ADMIN', 'MANAGER', 'STAFF');
@@ -28,5 +29,6 @@ router.post('/members/:memberId/suspend', requireAuth, member, BranchController.
 router.post('/members/:memberId/reactivate', requireAuth, member, BranchController.reactivateMember);
 router.get('/members/:memberId/suspensions', requireAuth, member, BranchController.listSuspensions);
 router.use(InventoryRoutes);
+router.use(StockTransferRoutes);
 
 export const BranchRoutes = router;
