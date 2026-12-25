@@ -1,41 +1,34 @@
 import type { RequestHandler } from 'express';
 import httpStatus from 'http-status';
+import type { MembershipRole } from '../../generated/prisma/client';
 import { prisma } from '../lib/prisma';
 import AppError from '../utils/appError';
 import { businessIdSchema } from '../modules/business/business.validation';
 import { catchAsync } from '../utils/catchAsync';
+import { currentUser } from './auth';
 
-type BusinessRole = 'ADMIN' | 'MANAGER' | 'STAFF';
-
-export const requireBusinessRole = (...allowedRoles: BusinessRole[]): RequestHandler =>
-    catchAsync(async (req, res, next) => {
-        const userId = res.locals.userId;
-        if (typeof userId !== 'string') {
-            throw new AppError(httpStatus.UNAUTHORIZED, 'Authentication required');
-        }
-
+export const requireBusinessRole = (...allowedRoles: MembershipRole[]): RequestHandler =>
+    catchAsync(async (req, _res, next) => {
         const parsedBusinessId = businessIdSchema.safeParse(req.params.businessId);
         if (!parsedBusinessId.success) {
             throw new AppError(httpStatus.BAD_REQUEST, 'Business ID must be a valid UUID');
         }
 
+        const user = currentUser(req);
         const member = await prisma.businessMember.findFirst({
             where: {
                 businessId: parsedBusinessId.data,
-                userId,
-                status: 'ACTIVE'
+                userId: user.userId,
+                status: 'ACTIVE',
+                ...(allowedRoles.length > 0 ? { role: { in: allowedRoles } } : {}),
             },
-            select: { id: true, userId: true, role: true },
+            select: { id: true, businessId: true, role: true },
         });
 
         if (!member) {
-            throw new AppError(httpStatus.FORBIDDEN, 'No Business Membership found');
+            throw new AppError(httpStatus.FORBIDDEN, 'Active business membership required');
         }
 
-        if (!allowedRoles.includes(member.role)) {
-            throw new AppError(httpStatus.FORBIDDEN, "You don't have permission to perform this action");
-        }
-
-        res.locals.businessMemberId = member.id;
+        req.businessMember = member;
         next();
     });

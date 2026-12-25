@@ -3,63 +3,11 @@ import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
 import { removeUndefined } from '../../utils/removeUndefined';
-import { slugFromName } from '../../utils/slug';
 import type {
     TAddBusinessAdminPayload,
     TBusinessId,
-    TCreateBusinessPayload,
     TUpdateBusinessPayload,
 } from './business.interface';
-
-const createBusiness = async (payload: TCreateBusinessPayload, actorUserId: string) => {
-    const baseSlug = slugFromName(payload.name);
-
-    if (!baseSlug) {
-        throw new AppError(
-            httpStatus.BAD_REQUEST,
-            'Business name must contain at least one letter or number',
-        );
-    }
-
-    return prisma.$transaction(async (tx) => {
-        let slug = baseSlug;
-        let suffix = 2;
-
-        while (await tx.business.findUnique({ where: { slug }, select: { id: true } })) {
-            slug = `${baseSlug}-${suffix}`;
-            suffix += 1;
-        }
-
-        const business = await tx.business.create({
-            data: {
-                name: payload.name,
-                slug,
-                ...(payload.settings ? { settings: payload.settings } : {}),
-            },
-        });
-        const member = await tx.businessMember.create({
-            data: {
-                businessId: business.id,
-                userId: actorUserId,
-                role: 'ADMIN',
-                status: 'ACTIVE',
-                joinedAt: new Date(),
-            },
-        });
-
-        await auditLog(tx, {
-            businessId: business.id,
-            actorUserId,
-            actorMemberId: member.id,
-            action: 'BUSINESS_CREATED',
-            entityType: 'Business',
-            entityId: business.id,
-            metadata: { name: business.name, slug: business.slug },
-        });
-
-        return business;
-    });
-};
 
 const getBusiness = async (businessId: TBusinessId) => {
     const business = await prisma.business.findUnique({
@@ -184,7 +132,6 @@ const addAdmin = async (
 };
 
 export const BusinessService = {
-    createBusiness,
     getBusiness,
     updateBusiness,
     addAdmin,

@@ -3,12 +3,33 @@ import { requireAuth } from '../../middlewares/auth';
 import { rateLimit } from '../../middlewares/rateLimit';
 import validateRequest from '../../middlewares/validateRequest';
 import { AuthController } from './auth.controller';
-import { changePasswordSchema, loginSchema, registerSchema } from './auth.validation';
+import {
+  changePasswordSchema,
+  loginSchema,
+  registerSchema,
+  resendRegistrationSchema,
+  verifyRegistrationSchema,
+} from './auth.validation';
 
 const router = Router();
 const limit = rateLimit('auth', 30, 900);
+const registerLimit = rateLimit('auth-register', 5, 900);
+const verifyLimit = rateLimit('auth-register-verify', 10, 300);
+const resendLimit = rateLimit('auth-register-resend', 3, 900);
 
-router.post('/register', limit, validateRequest(registerSchema), AuthController.register);
+router.post('/register', registerLimit, validateRequest(registerSchema), AuthController.register);
+router.post(
+  '/register/verify',
+  verifyLimit,
+  validateRequest(verifyRegistrationSchema),
+  AuthController.verifyRegistration,
+);
+router.post(
+  '/register/resend',
+  resendLimit,
+  validateRequest(resendRegistrationSchema),
+  AuthController.resendRegistration,
+);
 router.post('/login', limit, validateRequest(loginSchema), AuthController.login);
 router.post('/refresh', AuthController.refresh);
 router.post('/logout', AuthController.logout);

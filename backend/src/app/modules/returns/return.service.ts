@@ -185,14 +185,19 @@ const create = async (userId: string, payload: z.infer<typeof createReturnSchema
   return row;
 };
 
-/** Staff see their branches; customers see their own requests. */
+/** Staff see authorized businesses/branches; customers see their own requests. */
 const scope = async (auth: IAuthUser) => {
-  const member = auth.membership;
-  if (!member) return { customerId: (await CustomerService.ownProfile(auth.userId)).id };
-  return {
+  const scopes: Prisma.ReturnRequestWhereInput[] = auth.memberships.map((member) => ({
     businessId: member.businessId,
-    ...(member.role === 'ADMIN' ? {} : { branchId: { in: member.branchIds } }),
-  };
+    ...(member.role === 'STAFF' ? { branchId: { in: member.branchIds } } : {}),
+  }));
+  const customer = await prisma.customerProfile.findFirst({
+    where: { userId: auth.userId },
+    select: { id: true },
+  });
+  if (customer) scopes.push({ customerId: customer.id });
+  if (scopes.length === 0) return { id: '00000000-0000-4000-8000-000000000000' };
+  return { OR: scopes };
 };
 
 const list = async (auth: IAuthUser) => {
@@ -203,7 +208,10 @@ const list = async (auth: IAuthUser) => {
     take: 100,
   });
   const orders = await prisma.order.findMany({
-    where: { id: { in: rows.map((r) => r.orderId) } },
+    where: {
+      id: { in: rows.map((r) => r.orderId) },
+      businessId: { in: [...new Set(rows.map((row) => row.businessId))] },
+    },
     include: { items: true },
   });
   return rows.map((r) => {
@@ -229,9 +237,15 @@ const get = async (auth: IAuthUser, id: string) => {
 };
 
 const forStaff = async (auth: IAuthUser, id: string, roles: readonly ('ADMIN' | 'MANAGER' | 'STAFF')[]) => {
-  const row = await prisma.returnRequest.findUnique({ where: { id }, include: { items: true } });
-  if (!row || row.businessId !== auth.membership?.businessId) throw notFound('Return');
-  const member = requireMember(auth, [...roles], row.branchId);
+  const businessIds = auth.memberships
+    .filter((membership) => roles.includes(membership.role))
+    .map((membership) => membership.businessId);
+  const row = await prisma.returnRequest.findFirst({
+    where: { id, businessId: { in: businessIds } },
+    include: { items: true },
+  });
+  if (!row) throw notFound('Return');
+  const member = requireMember(auth, [...roles], row.businessId, row.branchId);
   return { row, member };
 };
 
@@ -258,13 +272,17 @@ const inspect = async (auth: IAuthUser, id: string, payload: z.infer<typeof insp
   }
   await prisma.$transaction(async (tx) => {
     const won = await tx.returnRequest.updateMany({
-      where: { id, status: 'REQUESTED' },
+      where: { id, businessId: row.businessId, status: 'REQUESTED' },
       data: { status: 'INSPECTED', inspectedBy: member.id },
     });
     if (!won.count) throw conflict('This return was already inspected');
     for (const item of row.items) {
       await tx.returnItem.update({
-        where: { id: item.id },
+        where: {
+          id: item.id,
+          returnRequestId: row.id,
+          returnRequest: { businessId: row.businessId },
+        },
         data: { condition: conditions.get(item.orderItemId) ?? null },
       });
     }
@@ -275,22 +293,25 @@ const inspect = async (auth: IAuthUser, id: string, payload: z.infer<typeof insp
 /** Stock comes back only here, after inspection. A pending refund is opened. */
 const approve = async (auth: IAuthUser, id: string) => {
   const { row, member } = await forStaff(auth, id, ['ADMIN', 'MANAGER']);
-  const order = await prisma.order.findUniqueOrThrow({
-    where: { id: row.orderId },
+  const order = await prisma.order.findFirst({
+    where: { id: row.orderId, businessId: row.businessId },
     include: { items: true },
   });
+  if (!order) throw notFound('Order');
   // Share of the order level discount applies to each returned line; delivery is not refunded.
   const paidRatio = order.subtotal.isZero()
     ? 0
     : order.grandTotal.minus(order.deliveryCharge).div(order.subtotal).toNumber();
   await prisma.$transaction(async (tx) => {
     const won = await tx.returnRequest.updateMany({
-      where: { id, status: 'INSPECTED' },
+      where: { id, businessId: row.businessId, status: 'INSPECTED' },
       data: { status: 'APPROVED', decidedBy: member.id },
     });
     if (!won.count) throw conflict('Inspect the return first');
     let amount = 0;
-    const items = await tx.returnItem.findMany({ where: { returnRequestId: id } });
+    const items = await tx.returnItem.findMany({
+      where: { returnRequestId: id, returnRequest: { businessId: row.businessId } },
+    });
     for (const item of items) {
       const line = order.items.find((i) => i.id === item.orderItemId);
       if (!line || !item.condition) throw conflict('Return item is incomplete');
@@ -320,7 +341,7 @@ const reject = async (auth: IAuthUser, id: string, note: string) => {
   const { row, member } = await forStaff(auth, id, ['ADMIN', 'MANAGER']);
   await prisma.$transaction(async (tx) => {
     const won = await tx.returnRequest.updateMany({
-      where: { id, status: { in: ['REQUESTED', 'INSPECTED'] } },
+      where: { id, businessId: row.businessId, status: { in: ['REQUESTED', 'INSPECTED'] } },
       data: { status: 'REJECTED', decidedBy: member.id, note },
     });
     if (!won.count) throw conflict('This return was already decided');
@@ -333,7 +354,7 @@ const complete = async (auth: IAuthUser, id: string) => {
   const { row, member } = await forStaff(auth, id, ['ADMIN', 'MANAGER']);
   await prisma.$transaction(async (tx) => {
     const won = await tx.returnRequest.updateMany({
-      where: { id, status: 'APPROVED' },
+      where: { id, businessId: row.businessId, status: 'APPROVED' },
       data: { status: 'COMPLETED' },
     });
     if (!won.count) throw conflict('Only an approved return can be completed');
@@ -343,13 +364,21 @@ const complete = async (auth: IAuthUser, id: string) => {
 
 /* Refunds: business-wide, so Admins only. */
 const listRefunds = async (auth: IAuthUser) => {
-  const member = requireMember(auth, ['ADMIN']);
+  const businessIds = auth.memberships
+    .filter((membership) => membership.role === 'ADMIN')
+    .map((membership) => membership.businessId);
+  if (businessIds.length === 0) throw new AppError(status.FORBIDDEN, 'Not allowed');
   const rows = await prisma.refund.findMany({
-    where: { businessId: member.businessId },
+    where: { businessId: { in: businessIds } },
     orderBy: { createdAt: 'desc' },
     take: 100,
   });
-  const orders = await prisma.order.findMany({ where: { id: { in: rows.map((r) => r.orderId) } } });
+  const orders = await prisma.order.findMany({
+    where: {
+      id: { in: rows.map((row) => row.orderId) },
+      businessId: { in: businessIds },
+    },
+  });
   return rows.map((r) => ({
     ...r,
     amount: r.amount.toFixed(2),
@@ -363,15 +392,23 @@ const moveRefund = async (
   from: 'PENDING' | 'APPROVED',
   to: 'APPROVED' | 'REJECTED' | 'COMPLETED',
 ) => {
-  const member = requireMember(auth, ['ADMIN']);
+  const businessIds = auth.memberships
+    .filter((membership) => membership.role === 'ADMIN')
+    .map((membership) => membership.businessId);
+  const refund = await prisma.refund.findFirst({
+    where: { id, businessId: { in: businessIds } },
+    select: { businessId: true },
+  });
+  if (!refund) throw notFound('Refund');
+  const member = requireMember(auth, ['ADMIN'], refund.businessId);
   await prisma.$transaction(async (tx) => {
     const won = await tx.refund.updateMany({
-      where: { id, businessId: member.businessId, status: from },
+      where: { id, businessId: refund.businessId, status: from },
       data: { status: to, authorizedBy: member.id },
     });
     if (!won.count) throw conflict(`Refund is not ${from.toLowerCase()}`);
     await audit(tx, { userId: auth.userId, memberId: member.id }, `REFUND_${to}`, 'Refund', {
-      businessId: member.businessId,
+      businessId: refund.businessId,
       id,
     });
   });

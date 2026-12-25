@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../../middlewares/requireAuth';
+import { requireAuth } from '../../middlewares/auth';
 import { requireBusinessRole } from '../../middlewares/requireBusinessRole';
 import validateRequest from '../../middlewares/validateRequest';
 import { CategoryController } from './category.controller';
