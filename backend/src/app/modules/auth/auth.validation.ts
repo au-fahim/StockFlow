@@ -9,8 +9,28 @@ export const registerSchema = z.object({
   password,
   phone: z.string().trim().max(20).optional(),
 });
-export const loginSchema = z.object({ email, password: z.string().min(1).max(72) });
+
+export const verifyRegistrationSchema = z.object({
+  email,
+  otp: z.string().regex(/^\d{6}$/, 'A six-digit verification code is required'),
+});
+
+export const resendRegistrationSchema = z.object({ email });
+
+export const loginSchema = z.object({ email, password });
+
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().max(72),
+  currentPassword: password,
   newPassword: password,
+});
+
+export const pendingRegistrationSchema = z.object({
+  name: z.string(),
+  email,
+  phone: z.string(),
+  passwordHash: z.string(),
+  otpHash: z.string(),
+  attempts: z.coerce.number().int(),
+  lastSentAt: z.coerce.number().int(),
+  requestId: z.string(),
 });
