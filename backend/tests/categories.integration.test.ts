@@ -5,6 +5,7 @@ import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
 import app from '../src/app';
 import { prisma } from '../src/app/lib/prisma';
+import { redis } from '../src/app/lib/redis';
 import config from '../src/app/config';
 
 config.environment = 'development';
@@ -99,6 +100,7 @@ after(async () => {
         server.close((error) => (error ? reject(error) : resolve()));
     });
     await prisma.$disconnect();
+    await redis.quit();
 });
 
 test('scopes categories, validates hierarchy, filters results, and soft-deletes safely', async () => {

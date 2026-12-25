@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../src/app';
 import { prisma } from '../src/app/lib/prisma';
+import { redis } from '../src/app/lib/redis';
 
 const mailer = vi.hoisted(() => ({ otp: '' }));
 vi.mock('../src/app/utils/mailer', () => ({
@@ -41,7 +42,10 @@ beforeAll(async () => {
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(',')} CASCADE`);
   execSync('npx tsx scripts/demoSeed.ts', { env: process.env });
 }, 60_000);
-afterAll(() => prisma.$disconnect());
+afterAll(async () => {
+  await prisma.$disconnect();
+  await redis.quit();
+});
 
 describe('auth and sessions', () => {
   it('requires email verification before account creation and keeps login password-based', async () => {
