@@ -22,6 +22,7 @@
     "setup": "npm run db:deploy && npm run db:generate",
     "postinstall": "prisma generate",
     "test": "vitest run",
+    "dev:pay": "tsx scripts/mock-pay.ts",
     "db:seed:demo": "tsx scripts/demoSeed.ts"
   },
   "dependencies": {
@@ -50,6 +51,7 @@
     "@types/pg": "^8.15.5",
     "@types/supertest": "^7.2.1",
     "prisma": "^7.0.0",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "tsx": "^4.20.5",
     "typescript": "^5.9.3",

@@ -10,7 +10,7 @@ Use a simple, group-based branching model:
 | Branch      | Purpose                             |
 | ----------- | ----------------------------------- |
 | `main`      | Stable, approved code               |
-| `develop`   | Integration branch for ongoing work |
+| `development` | Integration branch for ongoing work |
 | `feature/*` | A related group of features/tasks   |
 | `fix/*`     | Bug fixes                           |
 | `hotfix/*`  | Urgent fixes to stable code         |
@@ -35,17 +35,17 @@ Use lowercase kebab-case. Keep branch names short and meaningful.
 
 When several developers work on the same feature:
 
-- Create one feature-group branch from `develop`.
+- Create one feature-group branch from `development`.
 - If developers need independent work, create temporary `task/*` branches from that feature branch.
 - Open PRs from task branches into the feature-group branch.
 - Review and test the combined feature.
-- Open one PR from the feature-group branch into `develop`.
+- Open one PR from the feature-group branch into `development`.
 - Delete merged temporary branches.
 
 Example:
 
 ```text
-develop
+development
   └── feature/frontend-product-management
         ├── task/product-list
         ├── task/product-form
@@ -57,7 +57,7 @@ For a small task handled by one developer, work directly on the relevant feature
 ## 3. Standard Workflow
 
 1. Create or select a GitHub Issue with clear scope and acceptance criteria.
-2. Start from the latest `develop` branch.
+2. Start from the latest `development` branch.
 3. Create or switch to the appropriate feature/fix branch.
 4. Make focused changes and run relevant tests.
 5. Review your own changes before committing.
@@ -68,8 +68,8 @@ For a small task handled by one developer, work directly on the relevant feature
 Example:
 
 ```bash
-git switch develop
-git pull origin develop
+git switch development
+git pull origin development
 git switch -c feature/frontend-product-management
 
 # Make changes and run relevant checks
@@ -112,7 +112,7 @@ Keep messages specific and concise. Avoid `update`, `changes`, `work`, or `final
 
 Every PR must:
 
-- Target the correct branch: task → feature branch; feature branch → `develop`; release → `main`.
+- Target the correct branch: task → feature branch; feature branch → `development`; release → `main`.
 - Link the relevant Issue (e.g. `Closes #12` when the PR completes it).
 - Explain what changed and why.
 - List relevant tests/checks and known limitations.
@@ -124,9 +124,9 @@ Do not merge your own PR unless the Team Leader has explicitly approved an excep
 
 ## 6. Release and Merge Rules
 
-- Merge completed and tested feature work into `develop` through PRs.
+- Merge completed and tested feature work into `development` through PRs.
 - Keep `main` stable; merge into it only after integration testing and team approval.
-- Do not commit directly to `main` or `develop`.
+- Do not commit directly to `main` or `development`.
 - Do not force-push shared branches or rewrite shared history.
 - Delete merged feature/task branches when they are no longer needed.
 

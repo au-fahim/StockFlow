@@ -1,0 +1,53 @@
+enum PaymentMethod {
+  CASH
+  COD
+  PAY_AT_PICKUP
+  ONLINE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUND_PENDING
+  REFUNDED
+}
+
+model Payment {
+  id               String          @id @default(uuid()) @db.Uuid
+  businessId       String          @map("business_id") @db.Uuid
+  orderId          String          @map("order_id") @db.Uuid
+  method           PaymentMethod
+  amount           Decimal         @db.Decimal(12, 2)
+  status           PaymentStatus   @default(PENDING)
+  gatewayProvider  String?         @map("gateway_provider")
+  gatewayReference String?         @unique @map("gateway_reference")
+  idempotencyKey   String          @unique @map("idempotency_key")
+  recordedById     String?         @map("recorded_by_id") @db.Uuid
+  paidAt           DateTime?       @map("paid_at") @db.Timestamptz(6)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  business         Business        @relation("PaymentBusiness", fields: [businessId], references: [id], onDelete: Restrict)
+  order            Order           @relation("PaymentOrder", fields: [orderId], references: [id], onDelete: Restrict)
+  recordedBy       BusinessMember? @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+  paymentEvents    PaymentEvent[]  @relation("PaymentEventPayment")
+  refunds          Refund[]
+
+  @@index([orderId])
+  @@index([recordedById])
+  @@index([businessId, status])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id                String    @id @default(uuid()) @db.Uuid
+  paymentId         String    @map("payment_id") @db.Uuid
+  providerEventId   String    @unique @map("provider_event_id")
+  eventType         String    @map("event_type")
+  payloadSafe       Json?     @map("payload_safe")
+  signatureVerified Boolean   @map("signature_verified")
+  processedAt       DateTime? @map("processed_at") @db.Timestamptz(6)
+  payment           Payment   @relation("PaymentEventPayment", fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@map("payment_events")
+}

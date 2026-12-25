@@ -15,3 +15,170 @@ model InventoryBalance {
   @@index([variantId])
   @@map("inventory_balances")
 }
+
+enum InventoryMovementType {
+  RECEIPT
+  POS_SALE
+  ONLINE_SALE
+  RESERVE
+  RELEASE
+  TRANSFER_OUT
+  TRANSFER_IN
+  RETURN
+  ADJUSTMENT
+}
+
+enum StockReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+  EXPIRED
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum StockTransferStatus {
+  REQUESTED
+  APPROVED
+  DISPATCHED
+  RECEIVED
+  REJECTED
+  CANCELLED
+  PARTIALLY_RECEIVED
+  DISCREPANCY
+}
+
+model InventoryLedgerEntry {
+  id             String                @id @default(uuid()) @db.Uuid
+  businessId     String                @map("business_id") @db.Uuid
+  branchId       String                @map("branch_id") @db.Uuid
+  variantId      String                @map("variant_id") @db.Uuid
+  movementType   InventoryMovementType @map("movement_type")
+  quantityDelta  Int                   @map("quantity_delta")
+  balanceAfter   Int                   @map("balance_after")
+  availableAfter Int                   @map("available_after")
+  referenceType  String                @map("reference_type")
+  referenceId    String                @map("reference_id") @db.Uuid
+  actorMemberId  String?               @map("actor_member_id") @db.Uuid
+  reason         String?
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  business       Business              @relation("InventoryLedgerEntryBusiness", fields: [businessId], references: [id], onDelete: Restrict)
+  branch         Branch                @relation("InventoryLedgerEntryBranch", fields: [branchId], references: [id], onDelete: Restrict)
+  variant        ProductVariant        @relation("InventoryLedgerEntryVariant", fields: [variantId], references: [id], onDelete: Restrict)
+  actorMember    BusinessMember?       @relation("InventoryLedgerEntryActorMember", fields: [actorMemberId], references: [id], onDelete: Restrict)
+
+  @@index([variantId])
+  @@index([actorMemberId])
+  @@index([businessId, createdAt])
+  @@index([branchId, variantId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("inventory_ledger_entries")
+}
+
+model StockReservation {
+  id        String                 @id @default(uuid()) @db.Uuid
+  orderId   String                 @map("order_id") @db.Uuid
+  branchId  String                 @map("branch_id") @db.Uuid
+  variantId String                 @map("variant_id") @db.Uuid
+  quantity  Int
+  status    StockReservationStatus @default(ACTIVE)
+  expiresAt DateTime               @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  order     Order                  @relation("StockReservationOrder", fields: [orderId], references: [id], onDelete: Restrict)
+  branch    Branch                 @relation("StockReservationBranch", fields: [branchId], references: [id], onDelete: Restrict)
+  variant   ProductVariant         @relation("StockReservationVariant", fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, variantId])
+  @@index([variantId])
+  @@index([branchId, variantId, status])
+  @@index([status, expiresAt])
+  @@map("stock_reservations")
+}
+
+model StockAdjustmentRequest {
+  id             String          @id @default(uuid()) @db.Uuid
+  businessId     String          @map("business_id") @db.Uuid
+  branchId       String          @map("branch_id") @db.Uuid
+  variantId      String          @map("variant_id") @db.Uuid
+  requestedDelta Int             @map("requested_delta")
+  reason         String
+  requestedById  String          @map("requested_by_id") @db.Uuid
+  approvedById   String?         @map("approved_by_id") @db.Uuid
+  status         RequestStatus   @default(PENDING)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  decidedAt      DateTime?       @map("decided_at") @db.Timestamptz(6)
+  business       Business        @relation("StockAdjustmentRequestBusiness", fields: [businessId], references: [id], onDelete: Restrict)
+  branch         Branch          @relation("StockAdjustmentRequestBranch", fields: [branchId], references: [id], onDelete: Restrict)
+  variant        ProductVariant  @relation("StockAdjustmentRequestVariant", fields: [variantId], references: [id], onDelete: Restrict)
+  requestedBy    BusinessMember  @relation("StockAdjustmentRequestRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  approvedBy     BusinessMember? @relation("StockAdjustmentRequestApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+
+  @@index([businessId])
+  @@index([variantId])
+  @@index([requestedById])
+  @@index([approvedById])
+  @@index([branchId, status, createdAt])
+  @@map("stock_adjustment_requests")
+}
+
+model StockTransfer {
+  id                            String               @id @default(uuid()) @db.Uuid
+  businessId                    String               @map("business_id") @db.Uuid
+  sourceBranchId                String               @map("source_branch_id") @db.Uuid
+  destinationBranchId           String               @map("destination_branch_id") @db.Uuid
+  requestedById                 String               @map("requested_by_id") @db.Uuid
+  approvedById                  String?              @map("approved_by_id") @db.Uuid
+  status                        StockTransferStatus  @default(REQUESTED)
+  rejectionReason               String?              @map("rejection_reason")
+  createdAt                     DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  business                      Business             @relation("StockTransferBusiness", fields: [businessId], references: [id], onDelete: Restrict)
+  sourceBranch                  Branch               @relation("StockTransferSourceBranch", fields: [sourceBranchId], references: [id], onDelete: Restrict)
+  destinationBranch             Branch               @relation("StockTransferDestinationBranch", fields: [destinationBranchId], references: [id], onDelete: Restrict)
+  requestedBy                   BusinessMember       @relation("StockTransferRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  approvedBy                    BusinessMember?      @relation("StockTransferApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+  stockTransferItemAsTransfers  StockTransferItem[]  @relation("StockTransferItemTransfer")
+  stockTransferEventAsTransfers StockTransferEvent[] @relation("StockTransferEventTransfer")
+
+  @@index([requestedById])
+  @@index([approvedById])
+  @@index([businessId, status])
+  @@index([sourceBranchId, status, createdAt])
+  @@index([destinationBranchId, status, createdAt])
+  @@map("stock_transfers")
+}
+
+model StockTransferItem {
+  id            String         @id @default(uuid()) @db.Uuid
+  transferId    String         @map("transfer_id") @db.Uuid
+  variantId     String         @map("variant_id") @db.Uuid
+  requestedQty  Int            @map("requested_qty")
+  approvedQty   Int?           @map("approved_qty")
+  dispatchedQty Int?           @map("dispatched_qty")
+  receivedQty   Int?           @map("received_qty")
+  transfer      StockTransfer  @relation("StockTransferItemTransfer", fields: [transferId], references: [id], onDelete: Restrict)
+  variant       ProductVariant @relation("StockTransferItemVariant", fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([transferId, variantId])
+  @@index([variantId])
+  @@map("stock_transfer_items")
+}
+
+model StockTransferEvent {
+  id            String         @id @default(uuid()) @db.Uuid
+  transferId    String         @map("transfer_id") @db.Uuid
+  actorMemberId String         @map("actor_member_id") @db.Uuid
+  eventType     String         @map("event_type")
+  reason        String?
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  transfer      StockTransfer  @relation("StockTransferEventTransfer", fields: [transferId], references: [id], onDelete: Restrict)
+  actorMember   BusinessMember @relation("StockTransferEventActorMember", fields: [actorMemberId], references: [id], onDelete: Restrict)
+
+  @@index([actorMemberId])
+  @@index([transferId, createdAt])
+  @@map("stock_transfer_events")
+}

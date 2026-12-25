@@ -128,7 +128,8 @@ model Refund {
   businessId      String       @map("business_id") @db.Uuid
   orderId         String       @map("order_id") @db.Uuid
   returnRequestId String?      @unique @map("return_request_id") @db.Uuid
-  paymentId       String?      @map("payment_id") @db.Uuid // set once the payment module exists
+  paymentId       String?      @map("payment_id") @db.Uuid
+  payment         Payment?     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
   amount          Decimal      @db.Decimal(12, 2)
   reason          String
   status          RefundStatus @default(PENDING)
@@ -136,5 +137,6 @@ model Refund {
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([orderId])
+  @@index([paymentId])
   @@map("refunds")
 }

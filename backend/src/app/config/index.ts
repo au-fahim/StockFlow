@@ -22,5 +22,11 @@ export default {
     jwt_refresh_secret: secret('JWT_REFRESH_SECRET'),
     // Which business the public storefront belongs to. Empty = the first business.
     store_slug: env.STORE_BUSINESS_SLUG,
+    payment: {
+        stripe_secret_key: env.STRIPE_SECRET_KEY,
+        stripe_webhook_secret: env.STRIPE_WEBHOOK_SECRET,
+        // Local test payments without a Stripe account. Ignored in production.
+        mock_secret: env.ENVIRONMENT === 'production' ? undefined : env.PAYMENT_MOCK_SECRET,
+    },
     ai: { base_url: env.AI_BASE_URL, api_key: env.AI_API_KEY, model: env.AI_MODEL },
 }

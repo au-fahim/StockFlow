@@ -1,14 +1,14 @@
 import status from 'http-status';
 import type z from 'zod';
-import { invalidateCatalog } from '../../lib/cache';
 import { prisma } from '../../lib/prisma';
-import type { Prisma } from '../../../generated/prisma/client';
+import { Prisma } from '../../../generated/prisma/client';
 import { type IAuthUser, requireMember } from '../../middlewares/auth';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
 import { CustomerService } from '../customers/customer.service';
+import { InventoryService } from '../inventory/inventory.service';
 import { NotificationService } from '../notifications/notification.service';
-import { releaseReservation, restock } from './return.stock';
+import { OrderService } from '../orders/order.service';
 import type { createReturnSchema, inspectSchema } from './return.validation';
 
 export const DEFAULT_RETURN_DAYS = 30; // same as site.returnWindowDays on the storefront
@@ -92,28 +92,8 @@ const myOrders = async (userId: string) => {
 };
 
 const cancelOrder = async (userId: string, orderId: string) => {
-  const customer = await CustomerService.ownProfile(userId);
-  const order = await prisma.order.findFirst({
-    where: { id: orderId, customerId: customer.id },
-    include: { items: true },
-  });
-  if (!order) throw notFound('Order');
-  await prisma.$transaction(async (tx) => {
-    const won = await tx.order.updateMany({
-      where: { id: order.id, orderStatus: 'PENDING_BRANCH_CONFIRMATION' },
-      data: { orderStatus: 'CANCELLED' },
-    });
-    if (!won.count) throw conflict('This order can no longer be cancelled');
-    for (const item of [...order.items].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
-      await releaseReservation(tx, {
-        branchId: order.branchId,
-        variantId: item.variantId,
-        quantity: item.quantity,
-      });
-    }
-    await audit(tx, { userId }, 'ORDER_CANCELLED', 'Order', order);
-  });
-  await invalidateCatalog();
+  // Status, stock, payment and audit are handled by the order service.
+  const order = await OrderService.cancelAsCustomer(userId, orderId);
   await NotificationService.notify(
     await NotificationService.branchUserIds(order.businessId, order.branchId),
     {
@@ -279,40 +259,71 @@ const approve = async (auth: IAuthUser, id: string) => {
     where: { id: row.orderId },
     include: { items: true },
   });
-  // Share of the order level discount applies to each returned line; delivery is not refunded.
-  const paidRatio = order.subtotal.isZero()
-    ? 0
-    : order.grandTotal.minus(order.deliveryCharge).div(order.subtotal).toNumber();
+  const net = (i: (typeof order.items)[number]) => i.unitPrice.mul(i.quantity).sub(i.discount);
+  const netTotal = order.items.reduce((sum, i) => sum.add(net(i)), new Prisma.Decimal(0));
+  // Offers belong to a line; an order discount is shared over all lines. Delivery is not refunded.
+  const paidRatio = netTotal.isZero()
+    ? netTotal
+    : order.grandTotal.sub(order.deliveryCharge).div(netTotal);
   await prisma.$transaction(async (tx) => {
     const won = await tx.returnRequest.updateMany({
       where: { id, status: 'INSPECTED' },
       data: { status: 'APPROVED', decidedBy: member.id },
     });
     if (!won.count) throw conflict('Inspect the return first');
-    let amount = 0;
+    let amount = new Prisma.Decimal(0);
     const items = await tx.returnItem.findMany({ where: { returnRequestId: id } });
     for (const item of items) {
       const line = order.items.find((i) => i.id === item.orderItemId);
       if (!line || !item.condition) throw conflict('Return item is incomplete');
-      amount += line.unitPrice.toNumber() * item.quantity * paidRatio;
-      await restock(
+      amount = amount.add(net(line).mul(paidRatio).mul(item.quantity).div(line.quantity));
+      await InventoryService.receive(
         tx,
-        { branchId: order.branchId, variantId: line.variantId, quantity: item.quantity },
+        {
+          businessId: order.businessId,
+          branchId: order.branchId,
+          referenceType: 'ReturnRequest',
+          referenceId: id,
+          actorMemberId: member.id,
+          reason: row.reason,
+        },
+        [{ variantId: line.variantId, quantity: item.quantity }],
+        'RETURN',
         item.condition,
       );
     }
-    await tx.refund.create({
-      data: {
-        businessId: order.businessId,
-        orderId: order.id,
-        returnRequestId: id,
-        amount: amount.toFixed(2),
-        reason: row.reason,
-      },
-    });
+    // Lock the payment, so two returns at once cannot refund more than was paid.
+    await tx.$queryRaw`SELECT 1 FROM "payments" WHERE "order_id" = ${order.id}::uuid FOR UPDATE`;
+    const payment = await tx.payment.findFirst({ where: { orderId: order.id, status: 'PAID' } });
+    // Nothing was paid (for example COD that is still due): there is nothing to refund.
+    let refundable = new Prisma.Decimal(0);
+    if (payment) {
+      const earlier = await tx.refund.aggregate({
+        where: { paymentId: payment.id, status: { notIn: ['REJECTED', 'FAILED'] } },
+        _sum: { amount: true },
+      });
+      const left = payment.amount.sub(earlier._sum.amount ?? 0);
+      refundable = Prisma.Decimal.min(amount.toDecimalPlaces(2), left);
+    }
+    if (payment && refundable.gt(0)) {
+      await tx.refund.create({
+        data: {
+          businessId: order.businessId,
+          orderId: order.id,
+          returnRequestId: id,
+          paymentId: payment.id,
+          amount: refundable,
+          reason: row.reason,
+        },
+      });
+    }
     await audit(tx, { userId: auth.userId, memberId: member.id }, 'RETURN_APPROVED', 'ReturnRequest', row);
   });
-  await invalidateCatalog();
+  await InventoryService.stockChanged(
+    order.businessId,
+    order.branchId,
+    order.items.map((i) => i.variantId),
+  );
   await tellCustomer(row, 'Return approved', `Your return for order ${order.orderNumber} was approved`);
 };
 
@@ -357,6 +368,28 @@ const listRefunds = async (auth: IAuthUser) => {
   }));
 };
 
+/** Keeps the payment in step with its refunds. */
+const settlePayment = async (tx: Prisma.TransactionClient, refundId: string, to: string) => {
+  const { paymentId } = await tx.refund.findUniqueOrThrow({ where: { id: refundId } });
+  if (!paymentId || to === 'APPROVED') return;
+  await tx.$queryRaw`SELECT 1 FROM "payments" WHERE "id" = ${paymentId}::uuid FOR UPDATE`;
+  const payment = await tx.payment.findUniqueOrThrow({
+    where: { id: paymentId },
+    include: { refunds: { where: { status: 'COMPLETED' } } },
+  });
+  if (to === 'REJECTED') {
+    await tx.payment.updateMany({
+      where: { id: paymentId, status: 'REFUND_PENDING' },
+      data: { status: 'PAID' },
+    });
+    return;
+  }
+  const refunded = payment.refunds.reduce((sum, r) => sum.add(r.amount), new Prisma.Decimal(0));
+  if (refunded.gte(payment.amount)) {
+    await tx.payment.update({ where: { id: paymentId }, data: { status: 'REFUNDED' } });
+  }
+};
+
 const moveRefund = async (
   auth: IAuthUser,
   id: string,
@@ -370,6 +403,7 @@ const moveRefund = async (
       data: { status: to, authorizedBy: member.id },
     });
     if (!won.count) throw conflict(`Refund is not ${from.toLowerCase()}`);
+    await settlePayment(tx, id, to);
     await audit(tx, { userId: auth.userId, memberId: member.id }, `REFUND_${to}`, 'Refund', {
       businessId: member.businessId,
       id,

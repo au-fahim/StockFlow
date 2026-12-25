@@ -1,17 +1,19 @@
 model CustomerProfile {
-  id                String            @id @default(uuid()) @db.Uuid
-  businessId        String            @map("business_id") @db.Uuid
-  userId            String            @map("user_id") @db.Uuid
-  name              String
-  phone             String?
-  preferredBranchId String?           @map("preferred_branch_id") @db.Uuid
-  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  business          Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  user              User              @relation(fields: [userId], references: [id], onDelete: Restrict)
-  preferredBranch   Branch?           @relation("PreferredBranch", fields: [preferredBranchId], references: [id], onDelete: SetNull)
-  addresses         CustomerAddress[]
-  orders            Order[]
+  id                 String            @id @default(uuid()) @db.Uuid
+  businessId         String            @map("business_id") @db.Uuid
+  userId             String            @map("user_id") @db.Uuid
+  name               String
+  phone              String?
+  preferredBranchId  String?           @map("preferred_branch_id") @db.Uuid
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  business           Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user               User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  preferredBranch    Branch?           @relation("PreferredBranch", fields: [preferredBranchId], references: [id], onDelete: SetNull)
+  addresses          CustomerAddress[]
+  orders             Order[]
+  cartAsCustomers    Cart[]            @relation("CartCustomer")
+  wishlistAsCustomer Wishlist?         @relation("WishlistCustomer")
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -21,19 +23,82 @@ model CustomerProfile {
 }
 
 model CustomerAddress {
-  id            String          @id @default(uuid()) @db.Uuid
-  customerId    String          @map("customer_id") @db.Uuid
-  label         String?
-  recipientName String          @map("recipient_name")
-  phone         String
-  line1         String
-  line2         String?
-  city          String
-  region        String?
-  postalCode    String?         @map("postal_code")
-  isDefault     Boolean         @default(false) @map("is_default")
-  customer      CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  id                    String          @id @default(uuid()) @db.Uuid
+  customerId            String          @map("customer_id") @db.Uuid
+  label                 String?
+  recipientName         String          @map("recipient_name")
+  phone                 String
+  line1                 String
+  line2                 String?
+  city                  String
+  region                String?
+  postalCode            String?         @map("postal_code")
+  isDefault             Boolean         @default(false) @map("is_default")
+  customer              CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  fulfillmentAsAddresss Fulfillment[]   @relation("FulfillmentAddress")
 
   @@index([customerId])
   @@map("customer_addresses")
+}
+
+enum CartStatus {
+  ACTIVE
+  CHECKED_OUT
+  ABANDONED
+}
+
+model Cart {
+  id         String          @id @default(uuid()) @db.Uuid
+  businessId String          @map("business_id") @db.Uuid
+  customerId String          @map("customer_id") @db.Uuid
+  status     CartStatus      @default(ACTIVE)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  business   Business        @relation("CartBusiness", fields: [businessId], references: [id], onDelete: Cascade)
+  customer   CustomerProfile @relation("CartCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]      @relation("CartItemCart")
+
+  @@index([businessId])
+  @@index([customerId])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String         @id @default(uuid()) @db.Uuid
+  cartId    String         @map("cart_id") @db.Uuid
+  variantId String         @map("variant_id") @db.Uuid
+  quantity  Int
+  addedAt   DateTime       @default(now()) @map("added_at") @db.Timestamptz(6)
+  cart      Cart           @relation("CartItemCart", fields: [cartId], references: [id], onDelete: Cascade)
+  variant   ProductVariant @relation("CartItemVariant", fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, variantId])
+  @@index([variantId])
+  @@map("cart_items")
+}
+
+model Wishlist {
+  id            String          @id @default(uuid()) @db.Uuid
+  businessId    String          @map("business_id") @db.Uuid
+  customerId    String          @unique @map("customer_id") @db.Uuid
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  business      Business        @relation("WishlistBusiness", fields: [businessId], references: [id], onDelete: Cascade)
+  customer      CustomerProfile @relation("WishlistCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  wishlistItems WishlistItem[]  @relation("WishlistItemWishlist")
+
+  @@index([businessId])
+  @@map("wishlists")
+}
+
+model WishlistItem {
+  id         String         @id @default(uuid()) @db.Uuid
+  wishlistId String         @map("wishlist_id") @db.Uuid
+  variantId  String         @map("variant_id") @db.Uuid
+  addedAt    DateTime       @default(now()) @map("added_at") @db.Timestamptz(6)
+  wishlist   Wishlist       @relation("WishlistItemWishlist", fields: [wishlistId], references: [id], onDelete: Cascade)
+  variant    ProductVariant @relation("WishlistItemVariant", fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([wishlistId, variantId])
+  @@index([variantId])
+  @@map("wishlist_items")
 }

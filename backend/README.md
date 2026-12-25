@@ -65,7 +65,12 @@ Review the generated SQL and add database-only checks or partial indexes by hand
 - Business creation must atomically create the creator as an active administrator. Only active members can read a business, and only active administrators can update it or add administrators.
 - Every business write must record an audit log in the same transaction.
 - Any future API that removes or demotes a member must preserve at least one active administrator for the business.
-- Enforce at most one active manager per branch; allow many staff members per branch.
+- Allow several managers and staff members per branch, and several branches per person.
 - Keep a guest cart in browser `localStorage`.
 
-Authentication is not implemented yet. Until it is, business routes use a temporary development-only `x-user-id` identity shim; it rejects requests outside `ENVIRONMENT=development` and must be replaced with real authentication before deployment.
+## Access, stock and orders
+
+- Users sign in with cookies. The `x-user-id` header still works on the business and category routes, only when `ENVIRONMENT=development`.
+- Permission sets are in `src/app/config/permissions.ts`. Check access with `requireBranchPermission` or `requireBusinessPermission` from `src/app/lib/access.ts`.
+- Only `InventoryService` changes stock, and only `OrderService.createOrder` creates orders. See [docs/commerce-modules.md](../docs/commerce-modules.md).
+- `npm test` **empties** the database in `TEST_DATABASE_URL` (default `stockflow_test`).

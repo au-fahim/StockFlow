@@ -12,6 +12,11 @@ import { CustomerRoutes } from './app/modules/customers/customer.route';
 import { NotificationRoutes } from './app/modules/notifications/notification.route';
 import { MyOrderRoutes, RefundRoutes, ReturnRoutes } from './app/modules/returns/return.route';
 import { AssistantRoutes } from './app/modules/assistant/assistant.route';
+import { CheckoutRoutes } from './app/modules/checkout/checkout.route';
+import { InventoryRoutes } from './app/modules/inventory/inventory.route';
+import { OrderRoutes } from './app/modules/orders/order.route';
+import { PaymentRoutes, PaymentWebhookRoutes } from './app/modules/payments/payment.route';
+import { BranchPosRoutes, PosRoutes } from './app/modules/pos/pos.route';
 
 const app = express();
 
@@ -24,6 +29,7 @@ app.use(
 
 app.set('trust proxy', 1);
 app.use(cookieParser());
+app.use('/api/v1/payments/webhook', PaymentWebhookRoutes);
 app.use(originGuard);
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -53,6 +59,12 @@ app.use('/api/v1/notifications', NotificationRoutes);
 app.use('/api/v1/returns', ReturnRoutes);
 app.use('/api/v1/refunds', RefundRoutes);
 app.use('/api/v1/ai', AssistantRoutes);
+app.use('/api/v1/branches/:branchId/pos', BranchPosRoutes);
+app.use('/api/v1/branches/:branchId', InventoryRoutes);
+app.use('/api/v1/pos', PosRoutes);
+app.use('/api/v1/checkout', CheckoutRoutes);
+app.use('/api/v1/orders', OrderRoutes);
+app.use('/api/v1/payments', PaymentRoutes);
 
 
 app.use(errorHandler)

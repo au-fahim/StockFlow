@@ -561,10 +561,10 @@ Do not return the stored code in ordinary order responses. Hash it at rest, expi
 
 ```json
 {
-  "method": "BANK_TRANSFER",
-  "reference": "TRANSFER-REFERENCE",
+  "method": "COD",
+  "reference": "COURIER-RECEIPT-1042",
   "amount": 1950,
-  "note": "Transfer evidence checked"
+  "note": "Cash received from courier"
 }
 ```
 
@@ -650,29 +650,31 @@ BusinessRole: ADMIN | MANAGER | STAFF
 MembershipStatus: ACTIVE | SUSPENDED | DEACTIVATED | REMOVED
 AssignmentStatus: ACTIVE | ENDED
 
-ProductStatus: DRAFT | ACTIVE | INACTIVE | ARCHIVED
-OfferStatus: DRAFT | SCHEDULED | ACTIVE | EXPIRED | INACTIVE
-CatalogChangeRequestStatus: PENDING | APPROVED | REJECTED | CANCELLED
+ProductStatus: DRAFT | PUBLISHED | ARCHIVED
+OfferStatus: DRAFT | ACTIVE | INACTIVE
+CatalogChangeRequestStatus: PENDING | APPROVED | REJECTED
 
 InventoryMovementType:
-  PURCHASE_RECEIPT | POS_SALE | ORDER_RESERVATION | RESERVATION_RELEASE
-  | TRANSFER_DISPATCH | TRANSFER_RECEIPT | RETURN_RESTOCK | STOCK_ADJUSTMENT
-StockAdjustmentStatus: PENDING | APPROVED | REJECTED | CANCELLED
+  RECEIPT | POS_SALE | ONLINE_SALE | RESERVE | RELEASE
+  | TRANSFER_OUT | TRANSFER_IN | RETURN | ADJUSTMENT
+StockAdjustmentStatus: PENDING | APPROVED | REJECTED
 StockTransferStatus:
   REQUESTED | APPROVED | REJECTED | DISPATCHED | PARTIALLY_RECEIVED
   | RECEIVED | DISCREPANCY | CANCELLED
 
 OrderSource: ONLINE | POS
-FulfillmentType: DELIVERY | PICKUP
+FulfillmentType: DELIVERY | PICKUP | IN_STORE
 OrderStatus:
   PENDING_BRANCH_CONFIRMATION | CONFIRMED | PROCESSING | READY_FOR_PICKUP
   | OUT_FOR_DELIVERY | COMPLETED | REJECTED | CANCELLED | EXPIRED | DELIVERY_FAILED
 
-PaymentMethod: CASH | COD | PAY_AT_PICKUP | ONLINE_GATEWAY | BANK_TRANSFER
+PaymentMethod: CASH | COD | PAY_AT_PICKUP | ONLINE
 PaymentStatus: PENDING | PAID | FAILED | REFUND_PENDING | REFUNDED
-ReturnStatus: REQUESTED | APPROVED | REJECTED | INSPECTED | COMPLETED | CANCELLED
+ReturnStatus: REQUESTED | INSPECTED | APPROVED | REJECTED | COMPLETED | CANCELLED
 RefundStatus: PENDING | APPROVED | REJECTED | PROCESSING | COMPLETED | FAILED
 ```
+
+These names match the Prisma schema. Provider-specific states must map to domain states; provider payloads cannot directly set arbitrary application statuses.
 
 ---
 
@@ -959,6 +961,11 @@ The architecture does not specify every provider/field-level detail. Confirm:
 8. Offline bank-transfer evidence upload and dual approval requirements.
 9. Business settings and branch service-area representation.
 10. Whether session listing/revocation and health/version endpoints are MVP requirements.
+
+### Decided so far
+
+- Sessions: JWT access and refresh tokens in HttpOnly cookies, with sessions stored in PostgreSQL. Password reset is left out of the MVP.
+- Orders, POS, checkout, payments and pickup: see [commerce-modules.md](commerce-modules.md).
 
 These open decisions do not permit omission of workflows already established in System Architecture v2.0.
 

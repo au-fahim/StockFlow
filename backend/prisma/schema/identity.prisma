@@ -1,61 +1,99 @@
 model User {
-  id           String            @id @default(uuid()) @db.Uuid
-  name         String
-  email        String            @unique
-  phone        String?
-  passwordHash String            @map("password_hash")
-  status       UserStatus
-  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?         @map("deleted_at") @db.Timestamptz(6)
-  memberships  BusinessMember[]
-  customers    CustomerProfile[]
-  auditLogs    AuditLog[]        @relation("AuditLogActorUser")
+  id                             String               @id @default(uuid()) @db.Uuid
+  name                           String
+  email                          String               @unique
+  phone                          String?
+  passwordHash                   String               @map("password_hash")
+  status                         UserStatus
+  createdAt                      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                      DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  memberships                    BusinessMember[]
+  customers                      CustomerProfile[]
+  auditLogs                      AuditLog[]           @relation("AuditLogActorUser")
+  orderStatusHistoryAsActorUsers OrderStatusHistory[] @relation("OrderStatusHistoryActorUser")
 
   @@map("users")
 }
 
 model Business {
-  id          String             @id @default(uuid()) @db.Uuid
-  name        String
-  slug        String             @unique
-  status      BusinessStatus     @default(ACTIVE)
-  settings    Json?
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  members     BusinessMember[]
-  branches    Branch[]
-  categories  Category[]
-  products    Product[]
-  variants    ProductVariant[]
-  customers   CustomerProfile[]
-  orders      Order[]
-  assignments BranchAssignment[]
-  auditLogs   AuditLog[]
+  id                      String                   @id @default(uuid()) @db.Uuid
+  name                    String
+  slug                    String                   @unique
+  status                  BusinessStatus           @default(ACTIVE)
+  settings                Json?
+  orderSeq                Int                      @default(1000) @map("order_seq")
+  createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  members                 BusinessMember[]
+  branches                Branch[]
+  categories              Category[]
+  products                Product[]
+  variants                ProductVariant[]
+  customers               CustomerProfile[]
+  orders                  Order[]
+  assignments             BranchAssignment[]
+  auditLogs               AuditLog[]
+  inventoryLedgerEntrys   InventoryLedgerEntry[]   @relation("InventoryLedgerEntryBusiness")
+  stockAdjustmentRequests StockAdjustmentRequest[] @relation("StockAdjustmentRequestBusiness")
+  stockTransfers          StockTransfer[]          @relation("StockTransferBusiness")
+  carts                   Cart[]                   @relation("CartBusiness")
+  wishlists               Wishlist[]               @relation("WishlistBusiness")
+  posSessions             PosSession[]             @relation("PosSessionBusiness")
+  payments                Payment[]                @relation("PaymentBusiness")
+  suppliers               Supplier[]               @relation("SupplierBusiness")
+  purchaseOrders          PurchaseOrder[]          @relation("PurchaseOrderBusiness")
+  goodsReceipts           GoodsReceipt[]           @relation("GoodsReceiptBusiness")
+  offers                  Offer[]                  @relation("OfferBusiness")
+  catalogChangeRequests   CatalogChangeRequest[]   @relation("CatalogChangeRequestBusiness")
+  aiJobs                  AiJob[]                  @relation("AiJobBusiness")
+  productDrafts           ProductDraft[]           @relation("ProductDraftBusiness")
 
   @@map("businesses")
 }
 
 model BusinessMember {
-  id                    String             @id @default(uuid()) @db.Uuid
-  businessId            String             @map("business_id") @db.Uuid
-  userId                String             @map("user_id") @db.Uuid
-  role                  MembershipRole
-  status                MembershipStatus
-  createdById           String?            @map("created_by_id") @db.Uuid
-  joinedAt              DateTime           @map("joined_at") @db.Timestamptz(6)
-  deactivatedAt         DateTime?          @map("deactivated_at") @db.Timestamptz(6)
-  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  business              Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  user                  User               @relation(fields: [userId], references: [id], onDelete: Restrict)
-  createdBy             BusinessMember?    @relation("MembershipCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdMemberships    BusinessMember[]   @relation("MembershipCreator")
-  assignments           BranchAssignment[] @relation("AssignedMember")
-  assignedBy            BranchAssignment[] @relation("AssignmentCreator")
-  createdProducts       Product[]          @relation("ProductCreator")
-  createdOrders         Order[]            @relation("OrderCreator")
-  updatedBranchProducts BranchProduct[]    @relation("BranchProductUpdater")
-  auditLogs             AuditLog[]         @relation("AuditLogActorMember")
+  id                                   String                   @id @default(uuid()) @db.Uuid
+  businessId                           String                   @map("business_id") @db.Uuid
+  userId                               String                   @map("user_id") @db.Uuid
+  role                                 MembershipRole
+  status                               MembershipStatus
+  createdById                          String?                  @map("created_by_id") @db.Uuid
+  joinedAt                             DateTime                 @map("joined_at") @db.Timestamptz(6)
+  deactivatedAt                        DateTime?                @map("deactivated_at") @db.Timestamptz(6)
+  updatedAt                            DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  business                             Business                 @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user                                 User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdBy                            BusinessMember?          @relation("MembershipCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdMemberships                   BusinessMember[]         @relation("MembershipCreator")
+  assignments                          BranchAssignment[]       @relation("AssignedMember")
+  assignedBy                           BranchAssignment[]       @relation("AssignmentCreator")
+  createdProducts                      Product[]                @relation("ProductCreator")
+  createdOrders                        Order[]                  @relation("OrderCreator")
+  updatedBranchProducts                BranchProduct[]          @relation("BranchProductUpdater")
+  auditLogs                            AuditLog[]               @relation("AuditLogActorMember")
+  inventoryLedgerEntryAsActorMembers   InventoryLedgerEntry[]   @relation("InventoryLedgerEntryActorMember")
+  stockAdjustmentRequestAsRequestedBys StockAdjustmentRequest[] @relation("StockAdjustmentRequestRequestedBy")
+  stockAdjustmentRequestAsApprovedBys  StockAdjustmentRequest[] @relation("StockAdjustmentRequestApprovedBy")
+  stockTransferAsRequestedBys          StockTransfer[]          @relation("StockTransferRequestedBy")
+  stockTransferAsApprovedBys           StockTransfer[]          @relation("StockTransferApprovedBy")
+  stockTransferEventAsActorMembers     StockTransferEvent[]     @relation("StockTransferEventActorMember")
+  orderStatusHistoryAsActorMembers     OrderStatusHistory[]     @relation("OrderStatusHistoryActorMember")
+  orderVerificationAsVerifiedBys       OrderVerification[]      @relation("OrderVerificationVerifiedBy")
+  pickupVerificationAsVerifiedBys      PickupVerification[]     @relation("PickupVerificationVerifiedBy")
+  posSessionAsOpenedBys                PosSession[]             @relation("PosSessionOpenedBy")
+  paymentAsRecordedBys                 Payment[]                @relation("PaymentRecordedBy")
+  purchaseOrderAsCreatedBys            PurchaseOrder[]          @relation("PurchaseOrderCreatedBy")
+  purchaseOrderAsApprovedBys           PurchaseOrder[]          @relation("PurchaseOrderApprovedBy")
+  goodsReceiptAsReceivedBys            GoodsReceipt[]           @relation("GoodsReceiptReceivedBy")
+  offerAsCreatedBys                    Offer[]                  @relation("OfferCreatedBy")
+  catalogChangeRequestAsRequestedBys   CatalogChangeRequest[]   @relation("CatalogChangeRequestRequestedBy")
+  catalogChangeRequestAsReviewedBys    CatalogChangeRequest[]   @relation("CatalogChangeRequestReviewedBy")
+  membershipSuspensions                MembershipSuspension[]   @relation("MembershipSuspensionBusinessMember")
+  membershipSuspensionAsSuspendedBys   MembershipSuspension[]   @relation("MembershipSuspensionSuspendedBy")
+  aiJobAsRequestedBys                  AiJob[]                  @relation("AiJobRequestedBy")
+  productDraftAsCreatedBys             ProductDraft[]           @relation("ProductDraftCreatedBy")
+  productDraftAsReviewedBys            ProductDraft[]           @relation("ProductDraftReviewedBy")
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -65,24 +103,36 @@ model BusinessMember {
 }
 
 model Branch {
-  id                String             @id @default(uuid()) @db.Uuid
-  businessId        String             @map("business_id") @db.Uuid
-  name              String
-  code              String
-  address           String?
-  phone             String?
-  deliveryCoverage  Json?              @map("delivery_coverage")
-  status            BranchStatus       @default(ACTIVE)
-  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
-  business          Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  assignments       BranchAssignment[]
-  branchProducts    BranchProduct[]
-  inventoryBalances InventoryBalance[]
-  preferredBy       CustomerProfile[]  @relation("PreferredBranch")
-  orders            Order[]
-  auditLogs         AuditLog[]
+  id                                String                   @id @default(uuid()) @db.Uuid
+  businessId                        String                   @map("business_id") @db.Uuid
+  name                              String
+  code                              String
+  address                           String?
+  phone                             String?
+  deliveryCoverage                  Json?                    @map("delivery_coverage")
+  status                            BranchStatus             @default(ACTIVE)
+  createdAt                         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt                         DateTime?                @map("deleted_at") @db.Timestamptz(6)
+  business                          Business                 @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  assignments                       BranchAssignment[]
+  branchProducts                    BranchProduct[]
+  inventoryBalances                 InventoryBalance[]
+  preferredBy                       CustomerProfile[]        @relation("PreferredBranch")
+  orders                            Order[]
+  auditLogs                         AuditLog[]
+  inventoryLedgerEntrys             InventoryLedgerEntry[]   @relation("InventoryLedgerEntryBranch")
+  stockReservations                 StockReservation[]       @relation("StockReservationBranch")
+  stockAdjustmentRequests           StockAdjustmentRequest[] @relation("StockAdjustmentRequestBranch")
+  stockTransferAsSourceBranchs      StockTransfer[]          @relation("StockTransferSourceBranch")
+  stockTransferAsDestinationBranchs StockTransfer[]          @relation("StockTransferDestinationBranch")
+  fulfillments                      Fulfillment[]            @relation("FulfillmentBranch")
+  posSessions                       PosSession[]             @relation("PosSessionBranch")
+  purchaseOrderAsDestinationBranchs PurchaseOrder[]          @relation("PurchaseOrderDestinationBranch")
+  goodsReceipts                     GoodsReceipt[]           @relation("GoodsReceiptBranch")
+  offers                            Offer[]                  @relation("OfferBranch")
+  catalogChangeRequests             CatalogChangeRequest[]   @relation("CatalogChangeRequestBranch")
+  membershipSuspensions             MembershipSuspension[]   @relation("MembershipSuspensionBranch")
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -112,24 +162,59 @@ model BranchAssignment {
 }
 
 model AuditLog {
-  id           String         @id @default(uuid()) @db.Uuid
-  businessId   String         @map("business_id") @db.Uuid
-  branchId     String?        @map("branch_id") @db.Uuid
-  actorUserId  String?        @map("actor_user_id") @db.Uuid
-  actorMemberId String?       @map("actor_member_id") @db.Uuid
-  action       String
-  entityType   String         @map("entity_type")
-  entityId     String         @map("entity_id")
-  metadata     Json?
-  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  business     Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  branch       Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  actorUser    User?          @relation("AuditLogActorUser", fields: [actorUserId], references: [id], onDelete: SetNull)
-  actorMember  BusinessMember? @relation("AuditLogActorMember", fields: [actorMemberId], references: [id], onDelete: SetNull)
+  id            String          @id @default(uuid()) @db.Uuid
+  businessId    String          @map("business_id") @db.Uuid
+  branchId      String?         @map("branch_id") @db.Uuid
+  actorUserId   String?         @map("actor_user_id") @db.Uuid
+  actorMemberId String?         @map("actor_member_id") @db.Uuid
+  action        String
+  entityType    String          @map("entity_type")
+  entityId      String          @map("entity_id")
+  metadata      Json?
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  business      Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch        Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  actorUser     User?           @relation("AuditLogActorUser", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorMember   BusinessMember? @relation("AuditLogActorMember", fields: [actorMemberId], references: [id], onDelete: SetNull)
 
   @@index([businessId])
   @@index([branchId])
   @@index([actorUserId])
   @@index([actorMemberId])
   @@map("audit_logs")
+}
+
+enum SuspensionStatus {
+  ACTIVE
+  EXPIRED
+  LIFTED
+}
+
+model MembershipSuspension {
+  id               String           @id @default(uuid()) @db.Uuid
+  businessMemberId String           @map("business_member_id") @db.Uuid
+  branchId         String?          @map("branch_id") @db.Uuid
+  suspendedById    String           @map("suspended_by_id") @db.Uuid
+  reason           String
+  startsAt         DateTime         @map("starts_at") @db.Timestamptz(6)
+  endsAt           DateTime?        @map("ends_at") @db.Timestamptz(6)
+  status           SuspensionStatus @default(ACTIVE)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  businessMember   BusinessMember   @relation("MembershipSuspensionBusinessMember", fields: [businessMemberId], references: [id], onDelete: Cascade)
+  branch           Branch?          @relation("MembershipSuspensionBranch", fields: [branchId], references: [id], onDelete: Cascade)
+  suspendedBy      BusinessMember   @relation("MembershipSuspensionSuspendedBy", fields: [suspendedById], references: [id], onDelete: Restrict)
+
+  @@index([businessMemberId])
+  @@index([branchId])
+  @@index([suspendedById])
+  @@index([status, endsAt])
+  @@map("membership_suspensions")
+}
+
+model RolePermission {
+  role          MembershipRole
+  permissionKey String         @map("permission_key")
+
+  @@id([role, permissionKey])
+  @@map("role_permissions")
 }

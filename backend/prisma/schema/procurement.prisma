@@ -1,0 +1,119 @@
+enum SupplierStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  APPROVED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum GoodsReceiptStatus {
+  OPEN
+  ACCEPTED
+  DISCREPANCY
+}
+
+model Supplier {
+  id             String          @id @default(uuid()) @db.Uuid
+  businessId     String          @map("business_id") @db.Uuid
+  name           String
+  contactName    String?         @map("contact_name")
+  email          String?
+  phone          String?
+  address        String?
+  status         SupplierStatus  @default(ACTIVE)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  business       Business        @relation("SupplierBusiness", fields: [businessId], references: [id], onDelete: Restrict)
+  purchaseOrders PurchaseOrder[] @relation("PurchaseOrderSupplier")
+
+  @@index([businessId, status])
+  @@map("suppliers")
+}
+
+model PurchaseOrder {
+  id                  String              @id @default(uuid()) @db.Uuid
+  businessId          String              @map("business_id") @db.Uuid
+  supplierId          String              @map("supplier_id") @db.Uuid
+  destinationBranchId String              @map("destination_branch_id") @db.Uuid
+  poNumber            String              @map("po_number")
+  createdById         String              @map("created_by_id") @db.Uuid
+  approvedById        String?             @map("approved_by_id") @db.Uuid
+  status              PurchaseOrderStatus @default(DRAFT)
+  expectedDate        DateTime?           @map("expected_date") @db.Timestamptz(6)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  business            Business            @relation("PurchaseOrderBusiness", fields: [businessId], references: [id], onDelete: Restrict)
+  supplier            Supplier            @relation("PurchaseOrderSupplier", fields: [supplierId], references: [id], onDelete: Restrict)
+  destinationBranch   Branch              @relation("PurchaseOrderDestinationBranch", fields: [destinationBranchId], references: [id], onDelete: Restrict)
+  createdBy           BusinessMember      @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy          BusinessMember?     @relation("PurchaseOrderApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+  purchaseOrderItems  PurchaseOrderItem[] @relation("PurchaseOrderItemPurchaseOrder")
+  goodsReceipts       GoodsReceipt[]      @relation("GoodsReceiptPurchaseOrder")
+
+  @@unique([businessId, poNumber])
+  @@index([supplierId])
+  @@index([destinationBranchId])
+  @@index([createdById])
+  @@index([approvedById])
+  @@index([businessId, status])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id                String             @id @default(uuid()) @db.Uuid
+  purchaseOrderId   String             @map("purchase_order_id") @db.Uuid
+  variantId         String             @map("variant_id") @db.Uuid
+  quantity          Int
+  unitCost          Decimal            @map("unit_cost") @db.Decimal(12, 2)
+  purchaseOrder     PurchaseOrder      @relation("PurchaseOrderItemPurchaseOrder", fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  variant           ProductVariant     @relation("PurchaseOrderItemVariant", fields: [variantId], references: [id], onDelete: Restrict)
+  goodsReceiptItems GoodsReceiptItem[] @relation("GoodsReceiptItemPurchaseOrderItem")
+
+  @@index([purchaseOrderId])
+  @@index([variantId])
+  @@map("purchase_order_items")
+}
+
+model GoodsReceipt {
+  id                String             @id @default(uuid()) @db.Uuid
+  businessId        String             @map("business_id") @db.Uuid
+  purchaseOrderId   String             @map("purchase_order_id") @db.Uuid
+  branchId          String             @map("branch_id") @db.Uuid
+  receivedById      String             @map("received_by_id") @db.Uuid
+  status            GoodsReceiptStatus @default(OPEN)
+  notes             String?
+  receivedAt        DateTime           @default(now()) @map("received_at") @db.Timestamptz(6)
+  business          Business           @relation("GoodsReceiptBusiness", fields: [businessId], references: [id], onDelete: Restrict)
+  purchaseOrder     PurchaseOrder      @relation("GoodsReceiptPurchaseOrder", fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  branch            Branch             @relation("GoodsReceiptBranch", fields: [branchId], references: [id], onDelete: Restrict)
+  receivedBy        BusinessMember     @relation("GoodsReceiptReceivedBy", fields: [receivedById], references: [id], onDelete: Restrict)
+  goodsReceiptItems GoodsReceiptItem[] @relation("GoodsReceiptItemGoodsReceipt")
+
+  @@index([businessId])
+  @@index([purchaseOrderId])
+  @@index([branchId])
+  @@index([receivedById])
+  @@map("goods_receipts")
+}
+
+model GoodsReceiptItem {
+  id                  String            @id @default(uuid()) @db.Uuid
+  goodsReceiptId      String            @map("goods_receipt_id") @db.Uuid
+  purchaseOrderItemId String            @map("purchase_order_item_id") @db.Uuid
+  variantId           String            @map("variant_id") @db.Uuid
+  expectedQty         Int               @map("expected_qty")
+  receivedQty         Int               @map("received_qty")
+  acceptedQty         Int               @map("accepted_qty")
+  discrepancyNote     String?           @map("discrepancy_note")
+  goodsReceipt        GoodsReceipt      @relation("GoodsReceiptItemGoodsReceipt", fields: [goodsReceiptId], references: [id], onDelete: Restrict)
+  purchaseOrderItem   PurchaseOrderItem @relation("GoodsReceiptItemPurchaseOrderItem", fields: [purchaseOrderItemId], references: [id], onDelete: Restrict)
+  variant             ProductVariant    @relation("GoodsReceiptItemVariant", fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([goodsReceiptId])
+  @@index([purchaseOrderItemId])
+  @@index([variantId])
+  @@map("goods_receipt_items")
+}

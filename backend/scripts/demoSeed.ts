@@ -1,6 +1,9 @@
-// Demo data for local testing and the demo environment. SF-003 (team seed) can replace it.
+// Demo data for local testing and the demo environment. Running it again changes nothing.
 import bcrypt from 'bcrypt';
+import { ROLE_PERMISSIONS } from '../src/app/config/permissions';
 import { prisma } from '../src/app/lib/prisma';
+import { InventoryService } from '../src/app/modules/inventory/inventory.service';
+import type { MembershipRole } from '../src/generated/prisma/client';
 
 async function main() {
   if (await prisma.business.findFirst()) return console.log('Already seeded');
@@ -34,50 +37,129 @@ async function main() {
   const customer = await prisma.customerProfile.create({
     data: { businessId: business.id, userId: customerUser.id, name: customerUser.name },
   });
+  const cashierUser = await user('Cashier', 'cashier@demo.com');
+  const cashier = await prisma.businessMember.create({
+    data: { businessId: business.id, userId: cashierUser.id, role: 'STAFF', status: 'ACTIVE', joinedAt: new Date() },
+  });
+  await prisma.branchAssignment.create({
+    data: {
+      businessId: business.id, businessMemberId: cashier.id, branchId: branch.id,
+      status: 'ACTIVE', activeFrom: new Date(), assignedById: admin.id,
+    },
+  });
+  const otherBranches = await Promise.all(
+    [['Gulshan', 'GUL', 'Dhaka'], ['Chattogram', 'CTG', 'Chattogram']].map(([name, code, city]) =>
+      prisma.branch.create({
+        data: {
+          businessId: business.id, name: name!, code: code!, deliveryCoverage: { cities: [city!] },
+        },
+      }),
+    ),
+  );
+  await prisma.rolePermission.createMany({
+    data: Object.entries(ROLE_PERMISSIONS).flatMap(([role, keys]) =>
+      keys.map((permissionKey) => ({ role: role as MembershipRole, permissionKey })),
+    ),
+    skipDuplicates: true,
+  });
+
   const category = await prisma.category.create({
     data: { businessId: business.id, name: 'Women', slug: 'women', status: 'ACTIVE' },
   });
+  const addProduct = (index: number, name: string, price: number, variants: string[]) =>
+    prisma.product.create({
+      data: {
+        businessId: business.id, categoryId: category.id, name,
+        slug: name.toLowerCase().replaceAll(' ', '-'), sku: `DEMO-${index}`,
+        status: 'PUBLISHED', createdById: admin.id,
+        variants: {
+          create: variants.map((variantName, n) => ({
+            businessId: business.id, variantName, basePrice: price, status: 'ACTIVE' as const,
+            barcode: `890${String(index).padStart(6, '0')}${String(n).padStart(4, '0')}`,
+          })),
+        },
+      },
+      include: { variants: true },
+    });
+  // Opening stock goes through the inventory service, so the ledger explains every unit.
+  const openingStock = (branchId: string, variantIds: string[], quantity: number) =>
+    prisma.$transaction((tx) =>
+      InventoryService.receive(
+        tx,
+        {
+          businessId: business.id, branchId, referenceType: 'OpeningStock',
+          referenceId: branchId, actorMemberId: admin.id, reason: 'Opening stock',
+        },
+        variantIds.map((variantId) => ({ variantId, quantity })),
+        'RECEIPT',
+      ),
+    );
+
   const orders = [
     { name: 'Linen Dress', price: 2400, status: 'PENDING_BRANCH_CONFIRMATION' as const },
     { name: 'Silk Scarf', price: 900, status: 'COMPLETED' as const },
   ];
   for (const [index, o] of orders.entries()) {
-    const product = await prisma.product.create({
-      data: {
-        businessId: business.id, categoryId: category.id, name: o.name,
-        slug: o.name.toLowerCase().replaceAll(' ', '-'), sku: `DEMO-${index}`,
-        status: 'PUBLISHED', createdById: admin.id,
-      },
-    });
-    const variant = await prisma.productVariant.create({
-      data: {
-        businessId: business.id, productId: product.id, variantName: 'Standard',
-        basePrice: o.price, status: 'ACTIVE',
-      },
-    });
-    await prisma.inventoryBalance.create({
-      data: {
-        branchId: branch.id, variantId: variant.id, quantityOnHand: 20,
-        quantityReserved: o.status === 'COMPLETED' ? 0 : 1,
-      },
-    });
-    await prisma.order.create({
+    const product = await addProduct(index, o.name, o.price, ['Standard']);
+    const variant = product.variants[0]!;
+    await openingStock(branch.id, [variant.id], 20);
+    const done = o.status === 'COMPLETED';
+    const order = await prisma.order.create({
       data: {
         businessId: business.id, branchId: branch.id, customerId: customer.id,
         orderNumber: `ORD-${1001 + index}`, source: 'ONLINE', fulfillmentType: 'PICKUP',
         orderStatus: o.status, subtotal: o.price, grandTotal: o.price,
         idempotencyKey: `demo-${index}`, placedAt: new Date(),
-        completedAt: o.status === 'COMPLETED' ? new Date() : null,
+        completedAt: done ? new Date() : null,
         items: {
           create: {
             variantId: variant.id, productNameSnapshot: o.name, skuSnapshot: `DEMO-${index}`,
-            variantSnapshot: {}, unitPrice: o.price, quantity: 1,
+            variantSnapshot: { name: 'Standard' }, unitPrice: o.price, quantity: 1,
+          },
+        },
+        orderStatusHistorys: { create: { newStatus: o.status } },
+        fulfillment: {
+          create: { branchId: branch.id, type: 'PICKUP', status: done ? 'COMPLETED' : 'PENDING' },
+        },
+        payments: {
+          create: {
+            businessId: business.id, method: 'PAY_AT_PICKUP', amount: o.price,
+            idempotencyKey: `demo-${index}:1`,
+            ...(done ? { status: 'PAID', paidAt: new Date(), recordedById: admin.id } : {}),
           },
         },
       },
     });
+    if (!done) {
+      const tomorrow = new Date(Date.now() + 86_400_000);
+      await prisma.$transaction((tx) =>
+        InventoryService.reserveForOrder(tx, order, [{ variantId: variant.id, quantity: 1 }], tomorrow),
+      );
+    }
   }
-  console.log('Seeded. Accounts: owner@demo.com, staff@demo.com, customer@demo.com');
+  await prisma.business.update({ where: { id: business.id }, data: { orderSeq: 1002 } });
+
+  const names = [
+    'Cotton Shirt', 'Denim Jacket', 'Wool Coat', 'Pleated Skirt', 'Wide Trousers', 'Knit Sweater',
+    'Canvas Tote', 'Leather Belt', 'Printed Blouse', 'Maxi Dress', 'Slim Jeans', 'Jersey Top',
+    'Rain Jacket', 'Lounge Set', 'Ankle Boots', 'Running Shoes', 'Sun Hat', 'Evening Clutch',
+  ];
+  const stocked: string[] = [];
+  for (const [n, name] of names.entries()) {
+    const product = await addProduct(n + 2, name, 600 + n * 150, ['Small', 'Large']);
+    stocked.push(...product.variants.map((v) => v.id));
+  }
+  for (const b of [branch, ...otherBranches]) await openingStock(b.id, stocked, 25);
+  await prisma.inventoryBalance.updateMany({ data: { lowStockThreshold: 5 } });
+  console.log('Seeded. Accounts: owner@demo.com, staff@demo.com (manager), cashier@demo.com (staff), customer@demo.com');
 }
 
-main().finally(() => prisma.$disconnect());
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+    process.exit();
+  });

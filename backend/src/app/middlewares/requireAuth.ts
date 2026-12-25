@@ -5,11 +5,17 @@ import { z } from 'zod';
 import AppError from '../utils/appError';
 import { catchAsync } from '../utils/catchAsync';
 import config from '../config';
+import { loadAuth } from './auth';
 
 const userIdSchema = z.uuid();
 
 export const requireAuth: RequestHandler = catchAsync(async (req, res, next) => {
-    // TODO: Replace this development-only shim with validated authentication before deployment.
+    // Signed-in users. The x-user-id header below is only a development shortcut.
+    if (req.cookies?.accessToken) {
+        req.auth = await loadAuth(req.cookies.accessToken);
+        res.locals.userId = req.auth.userId;
+        return next();
+    }
     if (config.environment !== 'development') {
         throw new AppError(httpStatus.UNAUTHORIZED, 'Authentication required');
     }

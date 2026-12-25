@@ -36,20 +36,34 @@ export async function loadAuth(token: string): Promise<IAuthUser> {
   } catch {
     throw unauthenticated();
   }
+  return loadSession(payload.sub, payload.sid);
+}
+
+/** Current access of a session, read from the database. */
+export async function loadSession(userId: string, sessionId: string): Promise<IAuthUser> {
+  const now = new Date();
   const [user, session] = await Promise.all([
     prisma.user.findUnique({
-      where: { id: payload.sub },
+      where: { id: userId },
       include: {
         memberships: {
           where: { status: { not: 'REMOVED' } },
-          include: { assignments: { where: { status: 'ACTIVE' } } },
+          include: {
+            assignments: {
+              where: {
+                status: 'ACTIVE',
+                activeFrom: { lte: now },
+                OR: [{ activeTo: null }, { activeTo: { gt: now } }],
+              },
+            },
+          },
         },
       },
     }),
-    prisma.session.findUnique({ where: { id: payload.sid } }),
+    prisma.session.findUnique({ where: { id: sessionId } }),
   ]);
   if (user?.status !== 'ACTIVE' || session?.userId !== user.id) throw unauthenticated();
-  if (session.revokedAt || session.expiresAt < new Date()) throw unauthenticated();
+  if (session.revokedAt || session.expiresAt < now) throw unauthenticated();
   const member = user.memberships[0];
   // A suspended or deactivated member loses staff access, not their customer account.
   const membership =

@@ -1,0 +1,62 @@
+enum AiJobType {
+  PRODUCT_ONBOARDING
+}
+
+enum AiJobStatus {
+  QUEUED
+  SUCCEEDED
+  FAILED
+}
+
+enum DraftReviewStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model AiJob {
+  id            String         @id @default(uuid()) @db.Uuid
+  businessId    String         @map("business_id") @db.Uuid
+  requestedById String         @map("requested_by_id") @db.Uuid
+  jobType       AiJobType      @map("job_type")
+  status        AiJobStatus    @default(QUEUED)
+  provider      String
+  model         String
+  inputImageUrl String?        @map("input_image_url")
+  errorMessage  String?        @map("error_message")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  business      Business       @relation("AiJobBusiness", fields: [businessId], references: [id], onDelete: Restrict)
+  requestedBy   BusinessMember @relation("AiJobRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  productDrafts ProductDraft[] @relation("ProductDraftAiJob")
+
+  @@index([businessId])
+  @@index([requestedById])
+  @@map("ai_jobs")
+}
+
+model ProductDraft {
+  id                 String            @id @default(uuid()) @db.Uuid
+  businessId         String            @map("business_id") @db.Uuid
+  aiJobId            String?           @map("ai_job_id") @db.Uuid
+  createdById        String            @map("created_by_id") @db.Uuid
+  reviewedById       String?           @map("reviewed_by_id") @db.Uuid
+  publishedProductId String?           @unique @map("published_product_id") @db.Uuid
+  sourceImage        String?           @map("source_image")
+  generatedFields    Json              @map("generated_fields")
+  editedFields       Json?             @map("edited_fields")
+  reviewStatus       DraftReviewStatus @default(DRAFT) @map("review_status")
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  reviewedAt         DateTime?         @map("reviewed_at") @db.Timestamptz(6)
+  business           Business          @relation("ProductDraftBusiness", fields: [businessId], references: [id], onDelete: Restrict)
+  aiJob              AiJob?            @relation("ProductDraftAiJob", fields: [aiJobId], references: [id], onDelete: Restrict)
+  createdBy          BusinessMember    @relation("ProductDraftCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewedBy         BusinessMember?   @relation("ProductDraftReviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict)
+  publishedProduct   Product?          @relation("ProductDraftPublishedProduct", fields: [publishedProductId], references: [id], onDelete: Restrict)
+
+  @@index([aiJobId])
+  @@index([createdById])
+  @@index([reviewedById])
+  @@index([businessId, reviewStatus])
+  @@map("product_drafts")
+}
