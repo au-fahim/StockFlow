@@ -63,6 +63,8 @@ model ProductVariant {
   images            ProductImage[]
   inventoryBalances InventoryBalance[]
   orderItems        OrderItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+  goodsReceiptItems GoodsReceiptItem[]
 
   @@unique([businessId, barcode])
   @@index([businessId])
