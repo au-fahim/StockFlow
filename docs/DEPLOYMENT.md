@@ -1,5 +1,7 @@
 # Deployment runbook (Render)
 
+Local Docker Compose intentionally runs PostgreSQL, Redis, and development-only Mailpit. The API and Next.js frontend run on the host during development; this repository does not define application Docker images. The Render blueprint deploys the API and web app as managed Node services.
+
 1. Merge into `development`.
 2. Render > New > Blueprint > choose the repository (`render.yaml`).
 3. Fill the empty values:
