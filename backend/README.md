@@ -80,6 +80,7 @@ Review the generated SQL and add database-only checks or partial indexes by hand
 - Private APIs use the access-token cookie and validate its backing, unrevoked session. Customer profile/address operations are scoped to the authenticated user; business operations also require an active membership and the appropriate role.
 - `POST /api/v1/auth/register` only starts registration. `POST /api/v1/auth/register/verify` verifies the email code, creates the user/customer/session in one database transaction, and sets the normal login cookies. `POST /api/v1/auth/register/resend` sends a replacement code when registration is pending.
 - Pending registrations use a single Redis hash at `pending-registration:<normalized-email>` with a five-minute TTL. It contains the bcrypt password hash and a domain-separated OTP HMAC derived from `JWT_REFRESH_SECRET`, never the plaintext password or OTP. Verification uses atomic Redis `DEL` for one-time consumption; five incorrect attempts are allowed and resends have a 60-second cooldown. The frontend tracks resend count for UX, while `/auth/register/resend` is rate limited to three requests per 15 minutes per IP.
+- `POST /api/v1/auth/forgot-password` accepts an email and returns `202 Accepted` with a generic response whether or not an active account exists, so it does not disclose registered addresses. For existing active accounts it stores `pending-password-reset:<normalized-email>` in Redis (five-minute TTL, domain-separated OTP HMAC, five attempts, 60-second cooldown) and emails a six-digit code. `POST /api/v1/auth/reset-password` takes `email`, `otp`, and `newPassword`, atomically consumes the code, hashes the new password with bcrypt, and revokes all active sessions for that user; the user then signs in again. Both endpoints reuse the same password-update transaction as `/auth/change-password`.
 - SMTP delivery uses Nodemailer and the `SMTP_*` / `MAIL_FROM` environment settings below. Registration fails closed when Redis is unavailable; pending state is removed if email delivery fails.
 - Access tokens last 15 minutes. Refresh sessions expire seven days after creation and are not extended by rotation. Redis records the immediately previous refresh-token hash for a 30-second concurrency grace period: a stale token in that window receives `409` without revoking the session; reuse after the window revokes it. Clients should retry with the latest refresh cookie.
 - Public endpoints are limited to registration initiation/verification/resend, login, refresh/logout (validated by the refresh cookie), health/readiness checks, and the guest storefront assistant. The guest assistant exposes only public catalog/policy data; private conversation history and order information require authentication and are user-scoped.
@@ -91,7 +92,7 @@ The branch, product, inventory, order, staff, and user route modules are current
 
 ### What Mailpit is
 
-[Mailpit](https://mailpit.axllent.org/) is a local SMTP server with a web inbox. It captures outgoing emails instead of delivering them, so every developer can test registration OTPs without personal email credentials, API keys, or a real SMTP provider. It is development-only: `docker-compose.yml` binds it to `127.0.0.1:1025` (SMTP) and `127.0.0.1:8025` (web UI), and it is never started in production.
+[Mailpit](https://mailpit.axllent.org/) is a local SMTP server with a web inbox. It captures outgoing emails instead of delivering them, so every developer can test registration and password-reset OTPs without personal email credentials, API keys, or a real SMTP provider. It is development-only: `docker-compose.yml` binds it to `127.0.0.1:1025` (SMTP) and `127.0.0.1:8025` (web UI), and it is never started in production.
 
 ### Start local infrastructure
 
@@ -163,6 +164,23 @@ Redis and PostgreSQL use the same rule: `localhost:5433` and `localhost:6379` fr
 
    Success returns `200 OK` with `accessToken` (15 minutes) and `refreshToken` (fixed seven days) cookies, identical to login. `POST /api/v1/auth/register/resend` issues a new code after a 60-second cooldown; it resets failed attempts and invalidates the previous code. The endpoint is rate limited to three requests per 15 minutes per IP, and the frontend can count resends for UX. Five incorrect codes lock the pending registration.
 5. Log in normally without any OTP: `POST /api/v1/auth/login` with `{"email":"dev@example.test","password":"Test-Password-123!"}`.
+6. To test password reset for that account, request a code (also returns `202 Accepted` for unknown addresses):
+
+   ```powershell
+   curl -X POST http://localhost:5000/api/v1/auth/forgot-password `
+     -H "Content-Type: application/json" `
+     -d '{"email":"dev@example.test"}'
+   ```
+
+   Open `http://localhost:8025` for the "Reset your StockFlow password" email, then submit the six-digit code with the new password:
+
+   ```powershell
+   curl -X POST http://localhost:5000/api/v1/auth/reset-password `
+     -H "Content-Type: application/json" `
+     -d '{"email":"dev@example.test","otp":"123456","newPassword":"New-Password-456!"}'
+   ```
+
+   All existing sessions for that user are revoked, so sign in again at `/api/v1/auth/login` with the new password. Requesting another code within 60 seconds returns `202` without sending an email (to avoid revealing whether the account exists); five wrong codes lock the pending reset.
 
 ### Switch to a real SMTP provider in staging/production
 

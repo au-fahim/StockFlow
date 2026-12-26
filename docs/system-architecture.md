@@ -461,6 +461,9 @@ The original 12 features are retained as the core product capabilities. The foll
 - Validate all AI output with Zod.
 - Limit image size, file type, and API usage.
 - Keep provider API keys on the server.
+- For the MVP, accept a bounded text description and/or a public HTTPS image URL; file upload/media storage is not part of this backend implementation.
+- Keep AI jobs, drafts, and category suggestions scoped to the configured StockFlow business. Only an Admin can approve or reject a submitted draft.
+- Admin approval must supply the final SKU and variant pricing; AI does not create prices, SKUs, or inventory.
 
 **Key data:** `AIJob`, `ProductDraft`, `AIUsageLog`.
 
@@ -575,8 +578,10 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 
 - Guest users may browse.
 - For the MVP, require customer sign-in before checkout to simplify secure order history and support.
-- Cart content does not reserve stock.
-- Cart prices are indicative; server recalculates them at checkout.
+- Each customer has one cart per business. Cart content does not reserve stock.
+- Cart prices and availability are indicative; server recalculates them at checkout.
+- Successful checkout creates an active stock reservation without a time-based expiry. Cancellation, rejection, or delivery failure releases it; completion consumes it.
+- Delivery fees use business-wide or branch-specific area policies. Branch-specific matches override business-wide matches; within a scope, postal code, city, region, then all-area rules are tried. For overlapping schedules of the same area, the latest-starting active policy wins. Managers can manage policies only for their assigned branches.
 - Customer can access only their own cart and wishlist.
 - Unpublished, inactive, or branch-disabled products cannot be ordered.
 
@@ -593,7 +598,7 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 3. For pickup, selects a branch.
 4. For delivery, provides address; system suggests an eligible branch based on stock and service area.
 5. Server recalculates price, discount, delivery charge, and total.
-6. Server validates available stock and creates a temporary stock reservation.
+6. Server validates available stock and creates an active stock reservation without a time-based expiry.
 7. Creates order with source `ONLINE`.
 8. Creates payment record or payment request according to selected method.
 9. Order is shown to the responsible branch.
@@ -759,6 +764,8 @@ Capture actor, business, branch (if relevant), action, entity type, entity ID, t
 
 Audit logs are append-only and cannot be deleted by managers or staff.
 
+Reports are read-only and date-filterable. Admins see business-wide metrics and branch comparisons; Managers see only active assigned branches. Inventory reports expose available quantity and low-stock status, while product performance uses completed orders only.
+
 **Key data:** `AuditLog`, `ReportSnapshot` (optional), `DashboardMetricCache` (optional).
 
 ### Module 13 — AI Customer Support & Shopping Assistant
@@ -779,6 +786,7 @@ Audit logs are append-only and cannot be deleted by managers or staff.
 
 - Use real database data as context; do not let the model invent prices, stock, delivery promises, or policies.
 - AI cannot directly create, cancel, or modify orders, payments, or stock.
+- Treat user messages and conversation history as untrusted input, enforce bounded response/history sizes, and use only the authenticated customer’s own order records.
 - Customer order queries must verify user ownership on the server.
 - Do not expose another customer's information.
 - Validate output and log token usage/ errors.

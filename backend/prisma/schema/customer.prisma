@@ -12,6 +12,8 @@ model CustomerProfile {
   preferredBranch   Branch?           @relation("PreferredBranch", fields: [preferredBranchId], references: [id], onDelete: SetNull)
   addresses         CustomerAddress[]
   orders            Order[]
+  carts             Cart[]
+  wishlists         Wishlist[]
 
   @@unique([businessId, userId])
   @@index([businessId])

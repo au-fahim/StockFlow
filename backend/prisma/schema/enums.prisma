@@ -49,6 +49,19 @@ enum ProductVariantStatus {
   INACTIVE
 }
 
+enum AiJobStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum ProductDraftStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
 enum BranchProductStatus {
   ACTIVE
   INACTIVE
@@ -76,4 +89,11 @@ enum OrderStatus {
   CANCELLED
   EXPIRED
   DELIVERY_FAILED
+}
+
+enum DeliveryAreaType {
+  ALL
+  REGION
+  CITY
+  POSTAL_CODE
 }

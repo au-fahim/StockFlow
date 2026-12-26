@@ -61,7 +61,7 @@ async function main() {
         quantityReserved: o.status === 'COMPLETED' ? 0 : 1,
       },
     });
-    await prisma.order.create({
+    const order = await prisma.order.create({
       data: {
         businessId: business.id, branchId: branch.id, customerId: customer.id,
         orderNumber: `ORD-${1001 + index}`, source: 'ONLINE', fulfillmentType: 'PICKUP',
@@ -76,6 +76,21 @@ async function main() {
         },
       },
     });
+    if (o.status === 'COMPLETED') {
+      await prisma.payment.create({
+        data: {
+          businessId: business.id,
+          orderId: order.id,
+          method: 'PAY_AT_PICKUP',
+          status: 'PAID',
+          amount: o.price,
+          idempotencyKey: `demo-payment-${index}`,
+          collectedByMemberId: admin.id,
+          verifiedByMemberId: admin.id,
+          paidAt: new Date(),
+        },
+      });
+    }
   }
   console.log('Seeded. Accounts: owner@demo.com, staff@demo.com, customer@demo.com');
 }

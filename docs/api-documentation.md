@@ -203,14 +203,14 @@ SKU, barcode, and product slug are unique within a business. Master identity, ca
 | ------ | -------------------------------------------- | ---------------------------------- | ---------------------------------- |
 | POST   | `/ai/product-onboarding`                     | Authorized business member         | Generate product suggestions/draft |
 | GET    | `/ai/product-onboarding/:jobId`              | Requester/authorized Admin         | Get job result/status              |
-| GET    | `/product-drafts`                            | Admin; requester own | List drafts                        |
-| GET    | `/product-drafts/:draftId`                   | Authorized business member         | Get draft                          |
-| PATCH  | `/product-drafts/:draftId`                   | Draft owner/authorized Admin       | Edit draft                         |
+| GET    | `/product-drafts`                            | Admin/Manager; other members see own | List drafts                     |
+| GET    | `/product-drafts/:draftId`                   | Draft owner/Admin                  | Get draft                          |
+| PATCH  | `/product-drafts/:draftId`                   | Draft owner/Admin                  | Edit draft                         |
 | POST   | `/product-drafts/:draftId/submit-for-review` | Draft owner                        | Submit for review                  |
-| POST   | `/product-drafts/:draftId/approve`           | Admin                | Approve and create/publish product |
-| POST   | `/product-drafts/:draftId/reject`            | Admin                | Reject with reason                 |
+| POST   | `/product-drafts/:draftId/approve`           | Admin                              | Approve and create/publish product |
+| POST   | `/product-drafts/:draftId/reject`            | Admin                              | Reject with reason                 |
 
-AI output is never automatically published. Validate output with Zod. Unknown product specifications remain unknown/null. Validate uploaded file size/type and keep provider keys server-side.
+Onboarding accepts bounded `text`, optional public HTTPS `imageUrl`, optional business `categoryId`, and brand/model hints. It does not upload image files. AI output is validated with Zod and saved as a draft; unknown product specifications remain unknown/null. Approval requires an Admin to provide the final SKU and one or more priced variants. Provider keys stay server-side. Product jobs and drafts are scoped to the configured single business; members may only access their own drafts, while Admins can review business drafts.
 
 ### 3.6 Inventory and adjustments
 
@@ -276,14 +276,27 @@ POS orders use source `POS`, require branch and employee actor, and use shared O
 | POST   | `/wishlist/items`                                           | Customer | Add wishlist item          |
 | DELETE | `/wishlist/items/:itemId`                                   | Customer | Remove wishlist item       |
 
-Guests may browse; MVP checkout requires sign-in. Cart does not reserve stock. Checkout recalculates all prices, offers, and availability. Customers can access only their own cart/wishlist. Unpublished, inactive, or branch-disabled products cannot be ordered.
+Delivery policies match an exact city, region, or postal code, or an `ALL` fallback. Branch matches take precedence over business-wide matches; within a scope, postal code takes precedence over city, region, then `ALL`. For overlapping schedules of the same area, the latest-starting active policy wins, allowing a temporary zero-fee promotion to override the normal fee. Policies with the same scope, area, and start time cannot overlap. Admins can manage business-wide and branch policies. Assigned Managers can manage branch policies only for branches they manage.
+
+| Method | Endpoint | Access | Purpose |
+| ------ | -------- | ------ | ------- |
+| GET | `/businesses/:businessId/delivery-policies` | Admin | List business and branch policies |
+| POST | `/businesses/:businessId/delivery-policies` | Admin | Create business-wide or branch policy |
+| PATCH | `/businesses/:businessId/delivery-policies/:policyId` | Admin | Update a policy |
+| DELETE | `/businesses/:businessId/delivery-policies/:policyId` | Admin | Deactivate a policy |
+| GET | `/businesses/:businessId/branches/:branchId/delivery-policies` | Admin/assigned Manager | List branch policies |
+| POST | `/businesses/:businessId/branches/:branchId/delivery-policies` | Admin/assigned Manager | Create branch policy |
+| PATCH | `/businesses/:businessId/branches/:branchId/delivery-policies/:policyId` | Admin/assigned Manager | Update branch policy |
+| DELETE | `/businesses/:businessId/branches/:branchId/delivery-policies/:policyId` | Admin/assigned Manager | Deactivate branch policy |
+
+Guests may browse; MVP checkout requires sign-in. Each customer has one cart and one wishlist per business. Cart changes do not reserve stock; availability and prices are read from current branch inventory. Checkout recalculates prices and availability, then creates an active stock reservation with no time-based expiry. Cancellation, rejection, or delivery failure releases it; order completion consumes it. Customers can access only their own cart/wishlist. Unpublished, inactive, or branch-disabled products cannot be ordered.
 
 ### 3.10 Checkout and unified orders
 
 | Method | Endpoint                                   | Access                                              | Purpose                                |
 | ------ | ------------------------------------------ | --------------------------------------------------- | -------------------------------------- |
 | POST   | `/checkout/quote`                          | Customer                                            | Validate cart/calculate quote          |
-| POST   | `/checkout`                                | Customer                                            | Create order and temporary reservation |
+| POST   | `/checkout`                                | Customer                                            | Create order and active stock reservation |
 | POST   | `/orders`                                  | Internal domain workflow; not a bypass route        | Create through validated Order Service |
 | GET    | `/orders`                                  | Admin; scoped Manager/Staff           | List permitted orders                  |
 | GET    | `/orders/:orderId`                         | Authorized business/branch member                   | Get order                              |
@@ -370,6 +383,8 @@ Only Admin create and authorize POs in MVP. Managers/Staff record physical quant
 Return eligibility follows business policy. Do not restock before inspection. Inspection determines sellable/damaged treatment. Refund approval is Admin or explicitly authorized Admin for MVP. Preserve original order/payment/ledger records.
 
 ### 3.14 Reports and audit
+
+These endpoints are mounted under `/api/v1/businesses/:businessId`. Date filters use inclusive UTC calendar dates; when omitted, reports cover the last 30 UTC calendar days. Admins can query business-wide data or filter one branch. Managers are limited to active assigned branches. Inventory is paginated and supports `lowStockOnly=true`; audit logs are paginated and can be filtered by date, branch, action, entity type, and actor.
 
 | Method | Endpoint                    | Access                                                     | Purpose             |
 | ------ | --------------------------- | ---------------------------------------------------------- | ------------------- |
@@ -533,7 +548,7 @@ Delivery:
 }
 ```
 
-The server reads the authenticated customer's cart, recalculates price/discount/fees, validates stock, selects or validates the fulfillment branch, creates the order, and reserves stock transactionally.
+The server reads the authenticated customer's cart, recalculates price/discount/fees, validates stock, selects or validates the fulfillment branch, resolves delivery fees against active delivery policies, snapshots delivery address details, and creates the order and non-expiring stock reservation transactionally. The reservation is released on cancellation, rejection, or delivery failure and consumed when the order completes.
 
 ### 4.7 Reject order
 
@@ -582,13 +597,15 @@ Provider-specific payload. The handler must verify signature (using raw body if 
 
 ```json
 {
-  "inputText": "Black wireless headphones with charging case",
+  "text": "Black wireless headphones with charging case",
   "categoryId": "category_uuid",
-  "imageAssetId": "validated_media_asset_id"
+  "brandHint": "Example brand",
+  "modelHint": "Model hint",
+  "imageUrl": "https://images.example.com/headphones.jpg"
 }
 ```
 
-Return a job/draft reference and suggestions; do not publish automatically.
+`text` or `imageUrl` is required. The image URL must use HTTPS and cannot target local/private IP literals. Return a job/draft reference and suggestions; do not publish automatically. The Admin approval request supplies `sku`, `variants` (`variantName`, `basePrice`, optional attributes/barcode/costPrice), and optional review note.
 
 ### 4.12 AI customer assistant
 
@@ -709,7 +726,7 @@ RefundStatus: PENDING | APPROVED | REJECTED | PROCESSING | COMPLETED | FAILED
 - Balance update and ledger insert occur in one transaction.
 - Use row locks or atomic conditional updates for concurrent operations.
 - Available stock cannot be negative.
-- Reservation is idempotent and has expiry/release handling.
+- Checkout is idempotent. Stock reservations do not expire by time; order transitions release or consume them.
 - Returned stock is not sellable before inspection.
 - Ledger entries are append-only.
 
@@ -953,8 +970,8 @@ The architecture does not specify every provider/field-level detail. Confirm:
 2. Currency, tax, delivery-fee, and discount calculation rules.
 3. Product/variant attribute schema and image upload lifecycle.
 4. Password reset/email verification provider.
-5. One active cart per customer/business or multiple carts.
-6. Stock reservation expiry and order expiry policy.
+5. One cart per customer/business; cart is reused after successful checkout.
+6. Checkout stock reservations have no time-based expiry; order transitions release or consume them.
 7. Return eligibility windows and approval authority by return type.
 8. Offline bank-transfer evidence upload and dual approval requirements.
 9. Business settings and branch service-area representation.

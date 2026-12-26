@@ -11,6 +11,7 @@ model Category {
   parent     Category?      @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children   Category[]     @relation("CategoryHierarchy")
   products   Product[]
+  aiSuggestedDrafts ProductDraft[] @relation("ProductDraftSuggestedCategory")
 
   @@unique([businessId, slug])
   @@index([businessId])
@@ -37,6 +38,7 @@ model Product {
   variants       ProductVariant[]
   images         ProductImage[]
   branchProducts BranchProduct[]
+  aiDraftSources ProductDraft[] @relation("ProductDraftCreatedProduct")
 
   @@unique([businessId, slug])
   @@unique([businessId, sku])
@@ -66,6 +68,8 @@ model ProductVariant {
   purchaseOrderItems PurchaseOrderItem[]
   goodsReceiptItems GoodsReceiptItem[]
   stockReservations StockReservation[]
+  cartItems         CartItem[]
+  wishlistItems     WishlistItem[]
 
   @@unique([businessId, barcode])
   @@index([businessId])

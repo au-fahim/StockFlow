@@ -11,6 +11,8 @@ model User {
   memberships  BusinessMember[]
   customers    CustomerProfile[]
   auditLogs    AuditLog[]        @relation("AuditLogActorUser")
+  requestedAiJobs AiJob[] @relation("AiJobRequester")
+  requestedProductDrafts ProductDraft[] @relation("ProductDraftRequester")
 
   @@map("users")
 }
@@ -37,6 +39,11 @@ model Business {
   purchaseOrders PurchaseOrder[]
   goodsReceipts GoodsReceipt[]
   payments Payment[]
+  carts Cart[]
+  wishlists Wishlist[]
+  deliveryPolicies DeliveryPolicy[]
+  aiJobs AiJob[]
+  productDrafts ProductDraft[]
 
   @@map("businesses")
 }
@@ -69,6 +76,9 @@ model BusinessMember {
   approvedGoodsReceipts GoodsReceipt[]     @relation("GoodsReceiptApprover")
   collectedPayments Payment[]              @relation("PaymentCollector")
   verifiedPayments Payment[]               @relation("PaymentVerifier")
+  createdDeliveryPolicies DeliveryPolicy[] @relation("DeliveryPolicyCreator")
+  updatedDeliveryPolicies DeliveryPolicy[] @relation("DeliveryPolicyUpdater")
+  reviewedProductDrafts ProductDraft[] @relation("ProductDraftReviewer")
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -100,6 +110,8 @@ model Branch {
   purchaseOrders    PurchaseOrder[]
   goodsReceipts     GoodsReceipt[]
   stockReservations StockReservation[]
+  carts Cart[]
+  deliveryPolicies DeliveryPolicy[]
 
   @@unique([businessId, code])
   @@index([businessId])

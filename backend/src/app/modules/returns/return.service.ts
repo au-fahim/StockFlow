@@ -2,7 +2,7 @@ import status from 'http-status';
 import type z from 'zod';
 import { invalidateCatalog } from '../../lib/cache';
 import { prisma } from '../../lib/prisma';
-import type { Prisma } from '../../../generated/prisma/client';
+import { Prisma } from '../../../generated/prisma/client';
 import { type IAuthUser, requireMember } from '../../middlewares/auth';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
@@ -332,15 +332,32 @@ const approve = async (auth: IAuthUser, id: string) => {
         item.condition,
       );
     }
-    await tx.refund.create({
+    const refundAmount = new Prisma.Decimal(amount.toFixed(2));
+    await tx.$queryRaw`SELECT id FROM payments WHERE order_id = ${order.id}::uuid AND status IN ('PAID', 'REFUND_PENDING') FOR UPDATE`;
+    const payments = await tx.payment.findMany({
+      where: { orderId: order.id, status: { in: ['PAID', 'REFUND_PENDING'] } },
+      include: { refunds: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    const eligiblePayment = payments.find((payment) => {
+      const reserved = payment.refunds
+        .filter((refund) => !['REJECTED', 'FAILED'].includes(refund.status))
+        .reduce((sum, refund) => sum.plus(refund.amount), new Prisma.Decimal(0));
+      return payment.amount.minus(reserved).gte(refundAmount);
+    });
+    if (!eligiblePayment) throw conflict('No captured payment has enough refundable balance');
+    const refund = await tx.refund.create({
       data: {
         businessId: order.businessId,
         orderId: order.id,
+        paymentId: eligiblePayment.id,
         returnRequestId: id,
-        amount: amount.toFixed(2),
+        amount: refundAmount,
         reason: row.reason,
       },
     });
+    await tx.payment.update({ where: { id: eligiblePayment.id }, data: { status: 'REFUND_PENDING' } });
+    await audit(tx, { userId: auth.userId, memberId: member.id }, 'REFUND_CREATED', 'Refund', { businessId: order.businessId, branchId: order.branchId, id: refund.id });
     await audit(tx, { userId: auth.userId, memberId: member.id }, 'RETURN_APPROVED', 'ReturnRequest', row);
   });
   await invalidateCatalog();
@@ -396,6 +413,35 @@ const listRefunds = async (auth: IAuthUser) => {
   }));
 };
 
+const getRefund = async (auth: IAuthUser, id: string) => {
+  const businessIds = auth.memberships.filter((membership) => membership.role === 'ADMIN').map((membership) => membership.businessId);
+  if (businessIds.length === 0) throw new AppError(status.FORBIDDEN, 'Not allowed');
+  const refund = await prisma.refund.findFirst({ where: { id, businessId: { in: businessIds } }, include: { payment: true } });
+  if (!refund) throw notFound('Refund');
+  return { ...refund, amount: refund.amount.toFixed(2), paymentAmount: refund.payment?.amount.toFixed(2) ?? null };
+};
+
+const createRefund = async (auth: IAuthUser, paymentId: string, amountInput: number, reason: string) => {
+  const payment = await prisma.payment.findUnique({ where: { id: paymentId }, include: { refunds: true } });
+  if (!payment) throw notFound('Payment');
+  const member = requireMember(auth, ['ADMIN'], payment.businessId);
+  if (!['PAID', 'REFUND_PENDING'].includes(payment.status)) throw conflict('Refund requires a captured payment');
+  const amount = new Prisma.Decimal(amountInput.toFixed(2));
+  const alreadyAllocated = payment.refunds.filter((refund) => !['REJECTED', 'FAILED'].includes(refund.status)).reduce((sum, refund) => sum.plus(refund.amount), new Prisma.Decimal(0));
+  if (amount.lte(0) || amount.gt(payment.amount.minus(alreadyAllocated))) throw conflict('Refund amount exceeds the remaining captured payment');
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM payments WHERE id = ${paymentId}::uuid FOR UPDATE`;
+    if (!locked.length) throw notFound('Payment');
+    const fresh = await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, include: { refunds: true } });
+    const reserved = fresh.refunds.filter((refund) => !['REJECTED', 'FAILED'].includes(refund.status)).reduce((sum, refund) => sum.plus(refund.amount), new Prisma.Decimal(0));
+    if (!['PAID', 'REFUND_PENDING'].includes(fresh.status) || amount.gt(fresh.amount.minus(reserved))) throw conflict('Payment no longer has enough refundable balance');
+    const refund = await tx.refund.create({ data: { businessId: fresh.businessId, orderId: fresh.orderId, paymentId, amount, reason } });
+    await tx.payment.update({ where: { id: paymentId }, data: { status: 'REFUND_PENDING' } });
+    await audit(tx, { userId: auth.userId, memberId: member.id }, 'REFUND_CREATED', 'Refund', { businessId: fresh.businessId, id: refund.id });
+    return { ...refund, amount: refund.amount.toFixed(2) };
+  });
+};
+
 const moveRefund = async (
   auth: IAuthUser,
   id: string,
@@ -407,16 +453,27 @@ const moveRefund = async (
     .map((membership) => membership.businessId);
   const refund = await prisma.refund.findFirst({
     where: { id, businessId: { in: businessIds } },
-    select: { businessId: true },
+    include: { payment: true },
   });
   if (!refund) throw notFound('Refund');
   const member = requireMember(auth, ['ADMIN'], refund.businessId);
   await prisma.$transaction(async (tx) => {
+    if (to === 'COMPLETED' && refund.payment?.method === 'ONLINE') {
+      throw conflict('Gateway refunds are unavailable until a payment provider is approved');
+    }
+    await tx.$queryRaw`SELECT id FROM refunds WHERE id = ${id}::uuid AND business_id = ${refund.businessId}::uuid FOR UPDATE`;
     const won = await tx.refund.updateMany({
       where: { id, businessId: refund.businessId, status: from },
       data: { status: to, authorizedBy: member.id },
     });
     if (!won.count) throw conflict(`Refund is not ${from.toLowerCase()}`);
+    if (refund.paymentId) {
+      const payments = await tx.refund.findMany({ where: { paymentId: refund.paymentId }, select: { status: true, amount: true } });
+      const completedAmount = payments.filter((item) => item.status === 'COMPLETED').reduce((sum, item) => sum.plus(item.amount), new Prisma.Decimal(0));
+      const hasOpenRefund = payments.some((item) => ['PENDING', 'APPROVED', 'PROCESSING'].includes(item.status));
+      const payment = await tx.payment.findUniqueOrThrow({ where: { id: refund.paymentId }, select: { amount: true } });
+      await tx.payment.update({ where: { id: refund.paymentId }, data: { status: completedAmount.gte(payment.amount) ? 'REFUNDED' : hasOpenRefund ? 'REFUND_PENDING' : 'PAID' } });
+    }
     await audit(tx, { userId: auth.userId, memberId: member.id }, `REFUND_${to}`, 'Refund', {
       businessId: refund.businessId,
       id,
@@ -435,5 +492,7 @@ export const ReturnService = {
   reject,
   complete,
   listRefunds,
+  getRefund,
+  createRefund,
   moveRefund,
 };
