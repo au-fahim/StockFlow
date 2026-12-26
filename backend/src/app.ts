@@ -13,6 +13,7 @@ import { NotificationRoutes } from './app/modules/notifications/notification.rou
 import { MyOrderRoutes, RefundRoutes, ReturnRoutes } from './app/modules/returns/return.route';
 import { AssistantRoutes } from './app/modules/assistant/assistant.route';
 import { BranchRoutes } from './app/modules/branches/branch.route';
+import { PaymentRoutes } from './app/modules/payments/payment.route';
 
 const app = express();
 
@@ -55,6 +56,7 @@ app.use('/api/v1/notifications', NotificationRoutes);
 app.use('/api/v1/returns', ReturnRoutes);
 app.use('/api/v1/refunds', RefundRoutes);
 app.use('/api/v1/ai', AssistantRoutes);
+app.use('/api/v1', PaymentRoutes);
 
 
 app.use(errorHandler)
