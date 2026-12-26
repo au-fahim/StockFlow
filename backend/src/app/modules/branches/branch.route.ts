@@ -7,6 +7,7 @@ import { BranchController } from './branch.controller';
 import { createAssignmentSchema, createBranchSchema, updateAssignmentSchema, updateBranchSchema } from './branch.validation';
 import { InventoryRoutes } from '../inventory/inventory.route';
 import { StockTransferRoutes } from '../stock-transfers/stock-transfer.route';
+import { ProcurementRoutes } from '../procurement/procurement.route';
 
 const router = Router({ mergeParams: true });
 const member = requireBusinessRole('ADMIN', 'MANAGER', 'STAFF');
@@ -30,5 +31,6 @@ router.post('/members/:memberId/reactivate', requireAuth, member, BranchControll
 router.get('/members/:memberId/suspensions', requireAuth, member, BranchController.listSuspensions);
 router.use(InventoryRoutes);
 router.use(StockTransferRoutes);
+router.use(ProcurementRoutes);
 
 export const BranchRoutes = router;
