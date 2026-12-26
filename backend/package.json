@@ -16,6 +16,8 @@
     "test:business": "node --import tsx --test tests/business.integration.test.ts",
     "test:categories": "node --import tsx --test tests/categories.integration.test.ts",
     "test:procurement": "node --import tsx --test tests/procurement.integration.test.ts",
+    "test:orders-pos": "node --import tsx --test tests/orders-pos.integration.test.ts",
+    "test:orders-pos": "node --import tsx --test tests/orders-pos.integration.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

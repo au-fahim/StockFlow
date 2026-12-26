@@ -21,6 +21,9 @@ model Order {
   branch            Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
   createdByMember   BusinessMember?  @relation("OrderCreator", fields: [createdByMemberId], references: [id], onDelete: Restrict)
   items             OrderItem[]
+  statusHistory     OrderStatusHistory[]
+  reservations      StockReservation[]
+  payments          Payment[]
 
   @@unique([businessId, orderNumber])
   @@index([businessId])

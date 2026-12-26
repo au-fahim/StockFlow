@@ -8,6 +8,7 @@ import { createAssignmentSchema, createBranchSchema, updateAssignmentSchema, upd
 import { InventoryRoutes } from '../inventory/inventory.route';
 import { StockTransferRoutes } from '../stock-transfers/stock-transfer.route';
 import { ProcurementRoutes } from '../procurement/procurement.route';
+import { OrderRoutes } from '../orders/order.route';
 
 const router = Router({ mergeParams: true });
 const member = requireBusinessRole('ADMIN', 'MANAGER', 'STAFF');
@@ -32,5 +33,6 @@ router.get('/members/:memberId/suspensions', requireAuth, member, BranchControll
 router.use(InventoryRoutes);
 router.use(StockTransferRoutes);
 router.use(ProcurementRoutes);
+router.use(OrderRoutes);
 
 export const BranchRoutes = router;
