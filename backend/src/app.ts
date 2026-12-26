@@ -17,6 +17,7 @@ import { PaymentRoutes } from './app/modules/payments/payment.route';
 import { StorefrontRoutes } from './app/modules/storefront/storefront.route';
 import { CommerceRoutes } from './app/modules/commerce/commerce.route';
 import { BusinessDeliveryPolicyRoutes } from './app/modules/delivery-policies/delivery-policy.route';
+import { OperationsRoutes } from './app/modules/operations/operations.route';
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.get('/ready', (_req, res) => {
 app.use(["/api/v1/business", "/api/v1/businesses"], BusinessRoutes);
 app.use('/api/v1/businesses/:businessId/categories', CategoryRoutes);
 app.use('/api/v1/businesses/:businessId/delivery-policies', BusinessDeliveryPolicyRoutes);
+app.use('/api/v1/businesses/:businessId', OperationsRoutes);
 app.use('/api/v1/businesses/:businessId', BranchRoutes);
 app.use('/api/v1/auth', AuthRoutes);
 app.use('/api/v1/me/orders', MyOrderRoutes);

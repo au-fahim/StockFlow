@@ -761,6 +761,8 @@ Capture actor, business, branch (if relevant), action, entity type, entity ID, t
 
 Audit logs are append-only and cannot be deleted by managers or staff.
 
+Reports are read-only and date-filterable. Admins see business-wide metrics and branch comparisons; Managers see only active assigned branches. Inventory reports expose available quantity and low-stock status, while product performance uses completed orders only.
+
 **Key data:** `AuditLog`, `ReportSnapshot` (optional), `DashboardMetricCache` (optional).
 
 ### Module 13 — AI Customer Support & Shopping Assistant
