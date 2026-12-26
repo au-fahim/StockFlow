@@ -276,7 +276,7 @@ POS orders use source `POS`, require branch and employee actor, and use shared O
 | POST   | `/wishlist/items`                                           | Customer | Add wishlist item          |
 | DELETE | `/wishlist/items/:itemId`                                   | Customer | Remove wishlist item       |
 
-Delivery policies match an exact city, region, or postal code, or an `ALL` fallback. Branch matches take precedence over business-wide matches; within a scope, postal code takes precedence over city, region, then `ALL`. A zero fee with a start/end window represents a free-delivery promotion. Overlapping active schedules for the same scope and area are rejected. Admins can manage business-wide and branch policies. Assigned Managers can manage branch policies only for branches they manage.
+Delivery policies match an exact city, region, or postal code, or an `ALL` fallback. Branch matches take precedence over business-wide matches; within a scope, postal code takes precedence over city, region, then `ALL`. For overlapping schedules of the same area, the latest-starting active policy wins, allowing a temporary zero-fee promotion to override the normal fee. Policies with the same scope, area, and start time cannot overlap. Admins can manage business-wide and branch policies. Assigned Managers can manage branch policies only for branches they manage.
 
 | Method | Endpoint | Access | Purpose |
 | ------ | -------- | ------ | ------- |

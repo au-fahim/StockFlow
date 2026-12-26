@@ -34,7 +34,9 @@ const checkOverlap = async (tx: Tx, input: { businessId: string; branchId: strin
     where: { businessId: input.businessId, branchId: input.branchId, areaType: input.areaType, areaValue: input.areaValue, isActive: true, ...(excludeId ? { id: { not: excludeId } } : {}) },
     select: { startsAt: true, endsAt: true },
   });
-  if (sameKey.some((existing) => intervalsOverlap(existing, input))) throw conflict('An active policy for this area already overlaps that time range');
+  if (sameKey.some((existing) => intervalsOverlap(existing, input) && existing.startsAt?.getTime() === input.startsAt?.getTime())) {
+    throw conflict('An active policy for this area already has an overlapping schedule with the same start time');
+  }
 };
 
 const policyOutput = (policy: { fee: { toFixed(digits: number): string } } & Record<string, unknown>) => ({ ...policy, fee: policy.fee.toFixed(2) });
@@ -105,7 +107,9 @@ const resolveDeliveryFee = async (businessId: string, branchId: string, address:
     return Boolean(address.postalCode) && normalize(address.postalCode ?? '') === target;
   });
   const specificity: Record<DeliveryAreaType, number> = { ALL: 0, REGION: 1, CITY: 2, POSTAL_CODE: 3 };
-  candidates.sort((left, right) => Number(right.branchId === branchId) - Number(left.branchId === branchId) || specificity[right.areaType] - specificity[left.areaType]);
+  candidates.sort((left, right) => Number(right.branchId === branchId) - Number(left.branchId === branchId)
+    || specificity[right.areaType] - specificity[left.areaType]
+    || (right.startsAt?.getTime() ?? Number.NEGATIVE_INFINITY) - (left.startsAt?.getTime() ?? Number.NEGATIVE_INFINITY));
   const policy = candidates[0];
   if (!policy) throw new AppError(httpStatus.BAD_REQUEST, 'Delivery is not available for this address');
   return { policyId: policy.id, name: policy.name, fee: policy.fee };

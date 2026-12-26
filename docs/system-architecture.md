@@ -578,7 +578,7 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 - Each customer has one cart per business. Cart content does not reserve stock.
 - Cart prices and availability are indicative; server recalculates them at checkout.
 - Successful checkout creates an active stock reservation without a time-based expiry. Cancellation, rejection, or delivery failure releases it; completion consumes it.
-- Delivery fees use business-wide or branch-specific area policies. Branch-specific matches override business-wide matches; within a scope, postal code, city, region, then all-area rules are tried. Managers can manage policies only for their assigned branches.
+- Delivery fees use business-wide or branch-specific area policies. Branch-specific matches override business-wide matches; within a scope, postal code, city, region, then all-area rules are tried. For overlapping schedules of the same area, the latest-starting active policy wins. Managers can manage policies only for their assigned branches.
 - Customer can access only their own cart and wishlist.
 - Unpublished, inactive, or branch-disabled products cannot be ordered.
 
