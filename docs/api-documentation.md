@@ -384,6 +384,8 @@ Return eligibility follows business policy. Do not restock before inspection. In
 
 ### 3.14 Reports and audit
 
+These endpoints are mounted under `/api/v1/businesses/:businessId`. Date filters use inclusive UTC calendar dates; when omitted, reports cover the last 30 UTC calendar days. Admins can query business-wide data or filter one branch. Managers are limited to active assigned branches. Inventory is paginated and supports `lowStockOnly=true`; audit logs are paginated and can be filtered by date, branch, action, entity type, and actor.
+
 | Method | Endpoint                    | Access                                                     | Purpose             |
 | ------ | --------------------------- | ---------------------------------------------------------- | ------------------- |
 | GET    | `/reports/business-summary` | Admin                                        | Business KPIs       |
