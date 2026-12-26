@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
-import DashboardPlaceholder from '@/components/dashboard/DashboardPlaceholder';
+import InventoryReportsClient from '@/components/admin/InventoryReportsClient';
 
-export const metadata: Metadata = { title: "Analytics" };
+export const metadata: Metadata = { title: 'Inventory Reports & CSV' };
 
 export default function AdminAnalyticsPage() {
-  return (
-    <DashboardPlaceholder title="Analytics" description="Sales and traffic reports will appear here." cta={{ href: "/dashboard/admin", label: "Back to overview" }} />
-  );
+  return <InventoryReportsClient />;
 }
