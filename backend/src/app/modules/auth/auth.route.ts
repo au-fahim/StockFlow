@@ -5,9 +5,11 @@ import validateRequest from '../../middlewares/validateRequest';
 import { AuthController } from './auth.controller';
 import {
   changePasswordSchema,
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
   resendRegistrationSchema,
+  resetPasswordSchema,
   verifyRegistrationSchema,
 } from './auth.validation';
 
@@ -16,6 +18,8 @@ const limit = rateLimit('auth', 30, 900);
 const registerLimit = rateLimit('auth-register', 5, 900);
 const verifyLimit = rateLimit('auth-register-verify', 10, 300);
 const resendLimit = rateLimit('auth-register-resend', 3, 900);
+const forgotPasswordLimit = rateLimit('auth-password-reset', 5, 900);
+const resetPasswordLimit = rateLimit('auth-password-reset-verify', 10, 300);
 
 router.post('/register', registerLimit, validateRequest(registerSchema), AuthController.register);
 router.post(
@@ -29,6 +33,18 @@ router.post(
   resendLimit,
   validateRequest(resendRegistrationSchema),
   AuthController.resendRegistration,
+);
+router.post(
+  '/forgot-password',
+  forgotPasswordLimit,
+  validateRequest(forgotPasswordSchema),
+  AuthController.forgotPassword,
+);
+router.post(
+  '/reset-password',
+  resetPasswordLimit,
+  validateRequest(resetPasswordSchema),
+  AuthController.resetPassword,
 );
 router.post('/login', limit, validateRequest(loginSchema), AuthController.login);
 router.post('/refresh', AuthController.refresh);

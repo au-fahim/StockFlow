@@ -42,3 +42,13 @@ export const sendRegistrationOtp = async (email: string, otp: string) => {
     html: `<p>Your StockFlow verification code is <strong>${otp}</strong>.</p><p>This code expires in 5 minutes. If you did not request it, you can ignore this email.</p>`,
   });
 };
+
+export const sendPasswordResetOtp = async (email: string, otp: string) => {
+  await getTransporter().sendMail({
+    from: config.smtp.from,
+    to: email,
+    subject: 'Reset your StockFlow password',
+    text: `Your StockFlow password reset code is ${otp}. It expires in 5 minutes. If you did not request it, you can ignore this email.`,
+    html: `<p>Your StockFlow password reset code is <strong>${otp}</strong>.</p><p>This code expires in 5 minutes. If you did not request it, you can ignore this email.</p>`,
+  });
+};

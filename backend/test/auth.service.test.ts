@@ -15,11 +15,13 @@ const mocks = vi.hoisted(() => ({
   redisGet: vi.fn(),
   userFindUnique: vi.fn(),
   userCreate: vi.fn(),
+  userUpdate: vi.fn(),
   sessionFindUnique: vi.fn(),
   sessionUpdateMany: vi.fn(),
   sessionCreate: vi.fn(),
   transaction: vi.fn(),
   sendRegistrationOtp: vi.fn(),
+  sendPasswordResetOtp: vi.fn(),
   storeBusiness: vi.fn(),
 }));
 
@@ -39,7 +41,7 @@ vi.mock('../src/app/lib/redis', () => ({
 }));
 vi.mock('../src/app/lib/prisma', () => ({
   prisma: {
-    user: { findUnique: mocks.userFindUnique },
+    user: { findUnique: mocks.userFindUnique, create: mocks.userCreate, update: mocks.userUpdate },
     session: {
       findUnique: mocks.sessionFindUnique,
       updateMany: mocks.sessionUpdateMany,
@@ -49,6 +51,7 @@ vi.mock('../src/app/lib/prisma', () => ({
 }));
 vi.mock('../src/app/utils/mailer', () => ({
   sendRegistrationOtp: mocks.sendRegistrationOtp,
+  sendPasswordResetOtp: mocks.sendPasswordResetOtp,
 }));
 vi.mock('../src/app/utils/store', () => ({
   storeBusiness: mocks.storeBusiness,
@@ -78,7 +81,13 @@ const otpSecret = createHmac('sha256', config.jwt_refresh_secret)
   .digest();
 const otpHash = (email: string, otp: string) =>
   createHmac('sha256', otpSecret).update(`registration-otp:v1:${email}:${otp}`).digest('hex');
+const resetOtpSecret = createHmac('sha256', config.jwt_refresh_secret)
+  .update('stockflow:password-reset-hmac-key:v1')
+  .digest();
+const resetOtpHash = (email: string, otp: string) =>
+  createHmac('sha256', resetOtpSecret).update(`password-reset-otp:v1:${email}:${otp}`).digest('hex');
 const pendingKey = (email: string) => `pending-registration:${email}`;
+const resetKey = (email: string) => `pending-password-reset:${email}`;
 
 const transactionClient = {
   user: { findUnique: mocks.userFindUnique, create: mocks.userCreate },
@@ -163,6 +172,7 @@ const activeSession = (tokenHash: string, expiresAt = new Date(Date.now() + 86_4
 });
 
 const lastSentOtp = () => mocks.sendRegistrationOtp.mock.lastCall?.[1] as string;
+const lastSentResetOtp = () => mocks.sendPasswordResetOtp.mock.lastCall?.[1] as string;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -179,11 +189,14 @@ beforeEach(() => {
   mocks.sessionUpdateMany.mockResolvedValue({ count: 1 });
   mocks.sessionCreate.mockResolvedValue({ id: sessionId });
   mocks.transaction.mockImplementation(
-    async (callback: (tx: typeof transactionClient) => Promise<unknown>) =>
-      callback(transactionClient),
+    async (arg: Array<unknown> | ((tx: typeof transactionClient) => Promise<unknown>)) =>
+      Array.isArray(arg) ? Promise.all(arg) : arg(transactionClient),
   );
   mocks.sendRegistrationOtp.mockReset();
   mocks.sendRegistrationOtp.mockResolvedValue(undefined);
+  mocks.sendPasswordResetOtp.mockReset();
+  mocks.sendPasswordResetOtp.mockResolvedValue(undefined);
+  mocks.userUpdate.mockResolvedValue({ id: userId });
   mocks.storeBusiness.mockResolvedValue({ id: businessId });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -448,6 +461,144 @@ describe('registration OTP', () => {
     expect(mocks.sendRegistrationOtp).not.toHaveBeenCalled();
     expect(mocks.hgetall).not.toHaveBeenCalled();
     expect(mocks.transaction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('password reset OTP', () => {
+  const activeUser = {
+    id: userId,
+    email: 'reset@example.test',
+    passwordHash: 'old-hash',
+    status: 'ACTIVE',
+    deletedAt: null,
+  };
+
+  it('emails a six-digit code only for an active account and stores an expiring HMAC record', async () => {
+    mocks.userFindUnique.mockResolvedValue(activeUser);
+    const email = 'Reset@Example.test';
+    await AuthService.forgotPassword({ email });
+
+    expect(mocks.userFindUnique).toHaveBeenCalledWith({ where: { email: email.toLowerCase() } });
+    expect(mocks.sendPasswordResetOtp).toHaveBeenCalledTimes(1);
+    expect(mocks.sendPasswordResetOtp.mock.firstCall?.[0]).toBe(email.toLowerCase());
+    expect(mocks.sendRegistrationOtp).not.toHaveBeenCalled();
+
+    const deliveredOtp = lastSentResetOtp();
+    expect(deliveredOtp).toMatch(/^\d{6}$/);
+    expect(expireCalls).toEqual([[resetKey(email.toLowerCase()), REGISTRATION_OTP_SECONDS]]);
+    expect(live(resetKey(email.toLowerCase()))?.fields).toMatchObject({
+      userId,
+      email: email.toLowerCase(),
+      otpHash: resetOtpHash(email.toLowerCase(), deliveredOtp),
+      attempts: '0',
+      lastSentAt: String(now),
+    });
+    expect(JSON.stringify(live(resetKey(email.toLowerCase()))?.fields)).not.toContain(deliveredOtp);
+    expect(JSON.stringify(live(resetKey(email.toLowerCase()))?.fields)).not.toContain(password);
+  });
+
+  it('sends no email for unknown, deleted, or inactive accounts', async () => {
+    mocks.userFindUnique.mockResolvedValueOnce(null);
+    await AuthService.forgotPassword({ email: 'missing@example.test' });
+
+    mocks.userFindUnique.mockResolvedValueOnce({ ...activeUser, deletedAt: new Date() });
+    await AuthService.forgotPassword({ email: 'deleted@example.test' });
+
+    mocks.userFindUnique.mockResolvedValueOnce({ ...activeUser, status: 'SUSPENDED' });
+    await AuthService.forgotPassword({ email: 'inactive@example.test' });
+
+    expect(mocks.sendPasswordResetOtp).not.toHaveBeenCalled();
+    expect(mocks.hgetall).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it('updates the password with bcrypt and revokes all sessions after correct verification', async () => {
+    mocks.userFindUnique.mockResolvedValue(activeUser);
+    const email = 'reset@example.test';
+    await AuthService.forgotPassword({ email });
+    const deliveredOtp = lastSentResetOtp();
+
+    await AuthService.resetPassword({ email, otp: deliveredOtp, newPassword: password });
+
+    expect(live(resetKey(email))).toBeUndefined();
+    expect(mocks.userUpdate).toHaveBeenCalledWith({
+      where: { id: userId },
+      data: { passwordHash: expect.any(String) },
+    });
+    const storedHash = (mocks.userUpdate.mock.calls[0]?.[0] as { data: { passwordHash: string } })
+      .data.passwordHash;
+    expect(await bcrypt.compare(password, storedHash)).toBe(true);
+    expect(storedHash).not.toBe(password);
+    expect(mocks.sessionUpdateMany).toHaveBeenCalledWith({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+  });
+
+  it('rejects incorrect codes, expired codes, and locks out after five failed attempts', async () => {
+    mocks.userFindUnique.mockResolvedValue(activeUser);
+    const email = 'wrong-reset@example.test';
+    await AuthService.forgotPassword({ email });
+    const deliveredOtp = lastSentResetOtp();
+
+    for (let attempt = 1; attempt < REGISTRATION_OTP_MAX_ATTEMPTS; attempt += 1) {
+      await expect(
+        AuthService.resetPassword({ email, otp: '000000', newPassword: password }),
+      ).rejects.toMatchObject({ code: 400 });
+      expect(live(resetKey(email))?.fields.attempts).toBe(String(attempt));
+    }
+    await expect(
+      AuthService.resetPassword({ email, otp: '000000', newPassword: password }),
+    ).rejects.toMatchObject({ code: 429 });
+    await expect(
+      AuthService.resetPassword({ email, otp: deliveredOtp, newPassword: password }),
+    ).rejects.toMatchObject({ code: 429 });
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+
+    mocks.userFindUnique.mockResolvedValue(activeUser);
+    const expiredEmail = 'expired-reset@example.test';
+    await AuthService.forgotPassword({ email: expiredEmail });
+    const expiredOtp = lastSentResetOtp();
+    now += REGISTRATION_OTP_SECONDS * 1000 + 1;
+    await expect(
+      AuthService.resetPassword({ email: expiredEmail, otp: expiredOtp, newPassword: password }),
+    ).rejects.toMatchObject({ code: 400 });
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+  });
+
+  it('enforces the cooldown silently on repeat requests and cleans up on email delivery failure', async () => {
+    mocks.userFindUnique.mockResolvedValue(activeUser);
+    const email = 'cooldown-reset@example.test';
+    await AuthService.forgotPassword({ email });
+    const firstOtp = lastSentResetOtp();
+
+    await expect(AuthService.forgotPassword({ email })).resolves.toBeUndefined();
+    expect(mocks.sendPasswordResetOtp).toHaveBeenCalledTimes(1);
+
+    now += REGISTRATION_OTP_RESEND_COOLDOWN_SECONDS * 1000;
+    mocks.sendPasswordResetOtp.mockRejectedValueOnce(new Error('SMTP unavailable'));
+    await expect(AuthService.forgotPassword({ email })).rejects.toThrow('SMTP unavailable');
+    expect(live(resetKey(email))).toBeUndefined();
+    await expect(
+      AuthService.resetPassword({ email, otp: firstOtp, newPassword: password }),
+    ).rejects.toMatchObject({ code: 400 });
+  });
+
+  it('allows only one of two concurrent resets with the same code', async () => {
+    mocks.userFindUnique.mockResolvedValue(activeUser);
+    const email = 'concurrent-reset@example.test';
+    await AuthService.forgotPassword({ email });
+    const deliveredOtp = lastSentResetOtp();
+
+    const [first, second] = await Promise.allSettled([
+      AuthService.resetPassword({ email, otp: deliveredOtp, newPassword: password }),
+      AuthService.resetPassword({ email, otp: deliveredOtp, newPassword: password }),
+    ]);
+
+    expect([first.status, second.status].filter((status) => status === 'fulfilled')).toHaveLength(1);
+    expect([first.status, second.status].filter((status) => status === 'rejected')).toHaveLength(1);
+    expect(mocks.userUpdate).toHaveBeenCalledTimes(1);
+    expect(live(resetKey(email))).toBeUndefined();
   });
 });
 
