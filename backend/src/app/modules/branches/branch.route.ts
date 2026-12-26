@@ -9,6 +9,7 @@ import { InventoryRoutes } from '../inventory/inventory.route';
 import { StockTransferRoutes } from '../stock-transfers/stock-transfer.route';
 import { ProcurementRoutes } from '../procurement/procurement.route';
 import { OrderRoutes } from '../orders/order.route';
+import { BranchDeliveryPolicyRoutes } from '../delivery-policies/delivery-policy.route';
 
 const router = Router({ mergeParams: true });
 const member = requireBusinessRole('ADMIN', 'MANAGER', 'STAFF');
@@ -34,5 +35,6 @@ router.use(InventoryRoutes);
 router.use(StockTransferRoutes);
 router.use(ProcurementRoutes);
 router.use(OrderRoutes);
+router.use(BranchDeliveryPolicyRoutes);
 
 export const BranchRoutes = router;

@@ -283,6 +283,19 @@ const releaseActiveReservations = async (tx: Tx, orderId: string, actor: Actor) 
   }
 };
 
+const consumeActiveReservations = async (tx: Tx, orderId: string, actor: Actor) => {
+  const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { businessId: true } });
+  const reservations = await tx.stockReservation.findMany({ where: { orderId, status: 'ACTIVE' }, orderBy: [{ variantId: 'asc' }, { id: 'asc' }] });
+  for (const reservation of reservations) {
+    await tx.inventoryBalance.update({
+      where: { branchId_variantId: { branchId: reservation.branchId, variantId: reservation.variantId } },
+      data: { quantityOnHand: { decrement: reservation.quantity }, quantityReserved: { decrement: reservation.quantity } },
+    });
+    await tx.stockReservation.update({ where: { id: reservation.id }, data: { status: 'CONSUMED', consumedAt: new Date() } });
+    await tx.inventoryLedgerEntry.create({ data: { businessId: order.businessId, branchId: reservation.branchId, variantId: reservation.variantId, movementType: 'ORDER_RESERVATION', quantityDelta: -reservation.quantity, referenceType: 'Order', referenceId: orderId, actorId: actor.userId } });
+  }
+};
+
 const transitionOrder = async (businessId: string, orderId: string, actor: Actor, status: OrderStatus, reason?: string) => prisma.$transaction(async (tx) => {
   const order = await getOrderForUpdate(tx, businessId, orderId);
   await assertBranchAccess(tx, businessId, order.branchId, actor);
@@ -297,7 +310,8 @@ const transitionOrder = async (businessId: string, orderId: string, actor: Actor
   if ((status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') && !reason?.trim()) throw new AppError(httpStatus.BAD_REQUEST, 'A reason is required for this order transition');
   if (status === 'READY_FOR_PICKUP' && order.fulfillmentType !== 'PICKUP') throw conflict('Only pickup orders can be marked ready for pickup');
   if (status === 'OUT_FOR_DELIVERY' && order.fulfillmentType !== 'DELIVERY') throw conflict('Only delivery orders can be marked out for delivery');
-  if (status === 'REJECTED' || status === 'CANCELLED') await releaseActiveReservations(tx, order.id, actor);
+  if (status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') await releaseActiveReservations(tx, order.id, actor);
+  if (status === 'COMPLETED') await consumeActiveReservations(tx, order.id, actor);
   if (status === 'CANCELLED' || status === 'REJECTED') {
     const paidPayment = order.payments.find((payment) => payment.status === 'PAID');
     if (paidPayment) {
