@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "StockFlow — Complete API Documentation Inventory",
-    "description": "Requests are generated from every method/path row in docs/api-documentation.md section 3. This is the documented API contract inventory; inclusion does not guarantee that a route is implemented or mounted. Replace {} bodies with the request payload described in the API documentation.",
+    "description": "Includes all method/path entries from docs/api-documentation.md section 3. Inclusion represents the documented contract and does not assert that an endpoint is implemented or mounted. Replace placeholder JSON bodies with the documented payload.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -21,13 +21,13 @@
             ],
             "url": "{{baseUrl}}/auth/register",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -44,13 +44,13 @@
             ],
             "url": "{{baseUrl}}/auth/login",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -67,13 +67,13 @@
             ],
             "url": "{{baseUrl}}/auth/logout",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -90,13 +90,13 @@
             ],
             "url": "{{baseUrl}}/auth/refresh",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -122,13 +122,13 @@
             ],
             "url": "{{baseUrl}}/auth/forgot-password",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -145,13 +145,13 @@
             ],
             "url": "{{baseUrl}}/auth/reset-password",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -168,13 +168,13 @@
             ],
             "url": "{{baseUrl}}/auth/change-password",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -223,13 +223,13 @@
             ],
             "url": "{{baseUrl}}/business",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -255,13 +255,13 @@
             ],
             "url": "{{baseUrl}}/business/admins",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -287,13 +287,13 @@
             ],
             "url": "{{baseUrl}}/business/admins/{{memberId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -310,13 +310,13 @@
             ],
             "url": "{{baseUrl}}/business/admins/{{memberId}}/suspend",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -333,13 +333,13 @@
             ],
             "url": "{{baseUrl}}/business/admins/{{memberId}}/reactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -356,13 +356,13 @@
             ],
             "url": "{{baseUrl}}/business/admins/{{memberId}}/deactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -402,13 +402,13 @@
             ],
             "url": "{{baseUrl}}/branches",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -434,13 +434,13 @@
             ],
             "url": "{{baseUrl}}/branches/{{branchId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -457,13 +457,13 @@
             ],
             "url": "{{baseUrl}}/branches/{{branchId}}/deactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -480,13 +480,13 @@
             ],
             "url": "{{baseUrl}}/branches/{{branchId}}/reactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -512,13 +512,13 @@
             ],
             "url": "{{baseUrl}}/branches/{{branchId}}/assignments",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -544,13 +544,13 @@
             ],
             "url": "{{baseUrl}}/branch-assignments/{{assignmentId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -567,13 +567,13 @@
             ],
             "url": "{{baseUrl}}/branch-assignments/{{assignmentId}}/end",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -599,13 +599,13 @@
             ],
             "url": "{{baseUrl}}/members/{{memberId}}/suspend",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -622,13 +622,13 @@
             ],
             "url": "{{baseUrl}}/members/{{memberId}}/reactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -668,13 +668,13 @@
             ],
             "url": "{{baseUrl}}/categories",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -700,13 +700,13 @@
             ],
             "url": "{{baseUrl}}/categories/{{categoryId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -741,13 +741,13 @@
             ],
             "url": "{{baseUrl}}/products",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -773,13 +773,13 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -814,13 +814,13 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}/variants",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -846,13 +846,13 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}/variants/{{variantId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -878,13 +878,13 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}/images",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -901,13 +901,13 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}/images/{{imageId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -951,13 +951,13 @@
             ],
             "url": "{{baseUrl}}/branches/{{branchId}}/products/{{productId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -983,13 +983,13 @@
             ],
             "url": "{{baseUrl}}/offers",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1015,13 +1015,13 @@
             ],
             "url": "{{baseUrl}}/offers/{{offerId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1038,13 +1038,13 @@
             ],
             "url": "{{baseUrl}}/offers/{{offerId}}/activate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1061,13 +1061,13 @@
             ],
             "url": "{{baseUrl}}/offers/{{offerId}}/deactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1084,13 +1084,13 @@
             ],
             "url": "{{baseUrl}}/catalog-change-requests",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1125,13 +1125,13 @@
             ],
             "url": "{{baseUrl}}/catalog-change-requests/{{requestId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1148,13 +1148,13 @@
             ],
             "url": "{{baseUrl}}/catalog-change-requests/{{requestId}}/reject",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -1176,13 +1176,13 @@
             ],
             "url": "{{baseUrl}}/ai/product-onboarding",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1226,13 +1226,13 @@
             ],
             "url": "{{baseUrl}}/product-drafts/{{draftId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1249,13 +1249,13 @@
             ],
             "url": "{{baseUrl}}/product-drafts/{{draftId}}/submit-for-review",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1272,13 +1272,13 @@
             ],
             "url": "{{baseUrl}}/product-drafts/{{draftId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1295,13 +1295,13 @@
             ],
             "url": "{{baseUrl}}/product-drafts/{{draftId}}/reject",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -1359,13 +1359,13 @@
             ],
             "url": "{{baseUrl}}/stock-adjustment-requests",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1400,13 +1400,13 @@
             ],
             "url": "{{baseUrl}}/stock-adjustment-requests/{{requestId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1423,13 +1423,13 @@
             ],
             "url": "{{baseUrl}}/stock-adjustment-requests/{{requestId}}/reject",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -1451,13 +1451,13 @@
             ],
             "url": "{{baseUrl}}/stock-transfers",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1492,13 +1492,13 @@
             ],
             "url": "{{baseUrl}}/stock-transfers/{{transferId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1515,13 +1515,13 @@
             ],
             "url": "{{baseUrl}}/stock-transfers/{{transferId}}/reject",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1538,13 +1538,13 @@
             ],
             "url": "{{baseUrl}}/stock-transfers/{{transferId}}/cancel",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1561,13 +1561,13 @@
             ],
             "url": "{{baseUrl}}/stock-transfers/{{transferId}}/dispatch",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1584,13 +1584,13 @@
             ],
             "url": "{{baseUrl}}/stock-transfers/{{transferId}}/receive",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1607,13 +1607,13 @@
             ],
             "url": "{{baseUrl}}/stock-transfers/{{transferId}}/report-discrepancy",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -1653,13 +1653,13 @@
             ],
             "url": "{{baseUrl}}/branches/{{branchId}}/pos/cart-validation",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1676,13 +1676,13 @@
             ],
             "url": "{{baseUrl}}/pos/orders",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1785,13 +1785,13 @@
             ],
             "url": "{{baseUrl}}/cart/items",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1808,13 +1808,13 @@
             ],
             "url": "{{baseUrl}}/cart/items/{{itemId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1858,13 +1858,13 @@
             ],
             "url": "{{baseUrl}}/wishlist/items",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1899,13 +1899,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/delivery-policies",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1922,13 +1922,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/delivery-policies/{{policyId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1963,13 +1963,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/delivery-policies",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1986,13 +1986,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/delivery-policies/{{policyId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2023,13 +2023,13 @@
             ],
             "url": "{{baseUrl}}/checkout/quote",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2046,13 +2046,13 @@
             ],
             "url": "{{baseUrl}}/checkout",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2069,13 +2069,13 @@
             ],
             "url": "{{baseUrl}}/orders",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2128,13 +2128,13 @@
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/confirm",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2151,13 +2151,13 @@
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/reject",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2174,13 +2174,13 @@
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/cancel",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2197,13 +2197,13 @@
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/status",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2229,13 +2229,13 @@
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/verify-pickup",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2252,13 +2252,13 @@
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/mark-delivered",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2275,13 +2275,13 @@
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/record-delivery-failure",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2307,13 +2307,13 @@
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/fulfillment",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2330,13 +2330,13 @@
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/pickup-code/resend",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -2358,13 +2358,13 @@
             ],
             "url": "{{baseUrl}}/payments/create-intent",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2399,13 +2399,13 @@
             ],
             "url": "{{baseUrl}}/payments/webhook/{{provider}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2422,13 +2422,13 @@
             ],
             "url": "{{baseUrl}}/payments/{{paymentId}}/record-cash",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2445,13 +2445,13 @@
             ],
             "url": "{{baseUrl}}/payments/{{paymentId}}/verify-offline",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2468,13 +2468,13 @@
             ],
             "url": "{{baseUrl}}/payments/{{paymentId}}/reconcile",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2491,13 +2491,13 @@
             ],
             "url": "{{baseUrl}}/refunds",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2532,13 +2532,13 @@
             ],
             "url": "{{baseUrl}}/refunds/{{refundId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2555,13 +2555,13 @@
             ],
             "url": "{{baseUrl}}/refunds/{{refundId}}/reject",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2578,13 +2578,13 @@
             ],
             "url": "{{baseUrl}}/refunds/{{refundId}}/process",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -2615,13 +2615,13 @@
             ],
             "url": "{{baseUrl}}/suppliers",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2647,13 +2647,13 @@
             ],
             "url": "{{baseUrl}}/suppliers/{{supplierId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2670,13 +2670,13 @@
             ],
             "url": "{{baseUrl}}/suppliers/{{supplierId}}/deactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2702,13 +2702,13 @@
             ],
             "url": "{{baseUrl}}/purchase-orders",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2734,13 +2734,13 @@
             ],
             "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2757,13 +2757,13 @@
             ],
             "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2780,13 +2780,13 @@
             ],
             "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}/cancel",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2803,13 +2803,13 @@
             ],
             "url": "{{baseUrl}}/goods-receipts",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2844,13 +2844,13 @@
             ],
             "url": "{{baseUrl}}/goods-receipts/{{receiptId}}/submit",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2867,13 +2867,13 @@
             ],
             "url": "{{baseUrl}}/goods-receipts/{{receiptId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2890,13 +2890,13 @@
             ],
             "url": "{{baseUrl}}/goods-receipts/{{receiptId}}/report-discrepancy",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -2927,13 +2927,13 @@
             ],
             "url": "{{baseUrl}}/me/profile",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2959,13 +2959,13 @@
             ],
             "url": "{{baseUrl}}/me/addresses",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2991,13 +2991,13 @@
             ],
             "url": "{{baseUrl}}/me/addresses/{{addressId}}",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3023,13 +3023,13 @@
             ],
             "url": "{{baseUrl}}/me/addresses/{{addressId}}/set-default",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3046,13 +3046,13 @@
             ],
             "url": "{{baseUrl}}/returns",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3087,13 +3087,13 @@
             ],
             "url": "{{baseUrl}}/returns/{{returnId}}/inspect",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3110,13 +3110,13 @@
             ],
             "url": "{{baseUrl}}/returns/{{returnId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3133,13 +3133,13 @@
             ],
             "url": "{{baseUrl}}/returns/{{returnId}}/reject",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3156,13 +3156,13 @@
             ],
             "url": "{{baseUrl}}/returns/{{returnId}}/complete",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -3288,13 +3288,13 @@
             ],
             "url": "{{baseUrl}}/notifications/{{notificationId}}/read",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3311,13 +3311,13 @@
             ],
             "url": "{{baseUrl}}/notifications/read-all",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3348,13 +3348,13 @@
             ],
             "url": "{{baseUrl}}/ai/customer-assistant",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3389,13 +3389,13 @@
             ],
             "url": "{{baseUrl}}/ai/conversations/{{conversationId}}/messages",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
