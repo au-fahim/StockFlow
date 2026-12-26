@@ -49,6 +49,19 @@ enum ProductVariantStatus {
   INACTIVE
 }
 
+enum AiJobStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum ProductDraftStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
 enum BranchProductStatus {
   ACTIVE
   INACTIVE

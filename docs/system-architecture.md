@@ -461,6 +461,9 @@ The original 12 features are retained as the core product capabilities. The foll
 - Validate all AI output with Zod.
 - Limit image size, file type, and API usage.
 - Keep provider API keys on the server.
+- For the MVP, accept a bounded text description and/or a public HTTPS image URL; file upload/media storage is not part of this backend implementation.
+- Keep AI jobs, drafts, and category suggestions scoped to the configured StockFlow business. Only an Admin can approve or reject a submitted draft.
+- Admin approval must supply the final SKU and variant pricing; AI does not create prices, SKUs, or inventory.
 
 **Key data:** `AIJob`, `ProductDraft`, `AIUsageLog`.
 
@@ -783,6 +786,7 @@ Reports are read-only and date-filterable. Admins see business-wide metrics and 
 
 - Use real database data as context; do not let the model invent prices, stock, delivery promises, or policies.
 - AI cannot directly create, cancel, or modify orders, payments, or stock.
+- Treat user messages and conversation history as untrusted input, enforce bounded response/history sizes, and use only the authenticated customer’s own order records.
 - Customer order queries must verify user ownership on the server.
 - Do not expose another customer's information.
 - Validate output and log token usage/ errors.
