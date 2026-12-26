@@ -1,0 +1,80 @@
+{
+  "info": {
+    "name": "StockFlow — Essential API",
+    "description": "Essential smoke-test requests for the current StockFlow development API. Authentication uses the accessToken and refreshToken cookies returned by login; keep Postman's cookie jar enabled. Set IDs after creating or listing resources. Local base URL defaults to http://localhost:5000/api/v1.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "host", "value": "http://localhost:5000" },
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "email", "value": "" },
+    { "key": "password", "value": "" },
+    { "key": "businessId", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "businessSlug", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "variantId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "itemId", "value": "" },
+    { "key": "draftId", "value": "" },
+    { "key": "jobId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        { "name": "Liveness", "request": { "method": "GET", "url": "{{host}}/health" } },
+        { "name": "Readiness", "request": { "method": "GET", "url": "{{host}}/ready" } }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        { "name": "Register (sends OTP)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Example Customer\",\n  \"email\": \"customer@example.com\",\n  \"password\": \"ChangeMe123!\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" } },
+        { "name": "Verify registration", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@example.com\",\n  \"otp\": \"123456\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register/verify" } },
+        { "name": "Login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" } },
+        { "name": "Current user", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" } },
+        { "name": "Logout", "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" } }
+      ]
+    },
+    {
+      "name": "Business and Branches",
+      "item": [
+        { "name": "Get business", "request": { "method": "GET", "url": "{{baseUrl}}/businesses/{{businessId}}" } },
+        { "name": "List branches", "request": { "method": "GET", "url": "{{baseUrl}}/businesses/{{businessId}}/branches" } },
+        { "name": "Create branch", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Main Branch\",\n  \"code\": \"MAIN\",\n  \"address\": \"Dhaka\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/businesses/{{businessId}}/branches" } },
+        { "name": "Get branch inventory", "request": { "method": "GET", "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/inventory" } },
+        { "name": "List branch POS products", "request": { "method": "GET", "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/pos/products" } }
+      ]
+    },
+    {
+      "name": "Storefront and Checkout",
+      "item": [
+        { "name": "Get storefront", "request": { "method": "GET", "url": "{{baseUrl}}/storefront/{{businessSlug}}" } },
+        { "name": "List storefront products", "request": { "method": "GET", "url": "{{baseUrl}}/storefront/{{businessSlug}}/products" } },
+        { "name": "Get cart", "request": { "method": "GET", "url": "{{baseUrl}}/cart" } },
+        { "name": "Add cart item", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"variantId\": \"{{variantId}}\",\n  \"quantity\": 1,\n  \"branchId\": \"{{branchId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/cart/items" } },
+        { "name": "Checkout quote", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"fulfillmentType\": \"PICKUP\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/checkout/quote" } },
+        { "name": "Checkout", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"fulfillmentType\": \"PICKUP\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/checkout" } }
+      ]
+    },
+    {
+      "name": "Orders and Returns",
+      "item": [
+        { "name": "List my orders", "request": { "method": "GET", "url": "{{baseUrl}}/me/orders" } },
+        { "name": "Get my order", "request": { "method": "GET", "url": "{{baseUrl}}/me/orders/{{orderId}}" } },
+        { "name": "Request return", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"reason\": \"Item arrived damaged\",\n  \"items\": [{ \"orderItemId\": \"{{itemId}}\", \"quantity\": 1 }]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/returns" } },
+        { "name": "List returns", "request": { "method": "GET", "url": "{{baseUrl}}/returns" } }
+      ]
+    },
+    {
+      "name": "AI",
+      "item": [
+        { "name": "Customer assistant", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"message\": \"What products are available?\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/ai/customer-assistant" } },
+        { "name": "Create product onboarding draft", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"text\": \"Describe the product here\",\n  \"categoryId\": \"{{categoryId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/ai/product-onboarding" } },
+        { "name": "Get onboarding job", "request": { "method": "GET", "url": "{{baseUrl}}/ai/product-onboarding/{{jobId}}" } },
+        { "name": "Get product draft", "request": { "method": "GET", "url": "{{baseUrl}}/product-drafts/{{draftId}}" } }
+      ]
+    }
+  ]
+}
