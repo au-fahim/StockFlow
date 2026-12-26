@@ -38,7 +38,6 @@ jobs:
       - run: npm run test:categories
       - run: npm run test:procurement
       - run: npm run test:orders-pos
-      - run: npm run test:orders-pos
       - run: npm test
   frontend:
     runs-on: ubuntu-latest
@@ -49,3 +48,9 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci
       - run: npm run build
+  docker-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate local service configuration
+        run: docker compose config --quiet
