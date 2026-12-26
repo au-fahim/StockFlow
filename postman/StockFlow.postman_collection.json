@@ -1,80 +1,3588 @@
 {
   "info": {
-    "name": "StockFlow — Essential API",
-    "description": "Essential smoke-test requests for the current StockFlow development API. Authentication uses the accessToken and refreshToken cookies returned by login; keep Postman's cookie jar enabled. Set IDs after creating or listing resources. Local base URL defaults to http://localhost:5000/api/v1.",
+    "name": "StockFlow — Complete API Documentation Inventory",
+    "description": "Requests are generated from every method/path row in docs/api-documentation.md section 3. This is the documented API contract inventory; inclusion does not guarantee that a route is implemented or mounted. Replace {} bodies with the request payload described in the API documentation.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "variable": [
-    { "key": "host", "value": "http://localhost:5000" },
-    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
-    { "key": "email", "value": "" },
-    { "key": "password", "value": "" },
-    { "key": "businessId", "value": "" },
-    { "key": "branchId", "value": "" },
-    { "key": "businessSlug", "value": "" },
-    { "key": "categoryId", "value": "" },
-    { "key": "variantId", "value": "" },
-    { "key": "orderId", "value": "" },
-    { "key": "itemId", "value": "" },
-    { "key": "draftId", "value": "" },
-    { "key": "jobId", "value": "" }
-  ],
   "item": [
     {
-      "name": "Health",
+      "name": "3.1 Authentication and sessions",
       "item": [
-        { "name": "Liveness", "request": { "method": "GET", "url": "{{host}}/health" } },
-        { "name": "Readiness", "request": { "method": "GET", "url": "{{host}}/ready" } }
+        {
+          "name": "POST /auth/register",
+          "request": {
+            "method": "POST",
+            "description": "Access: Public\nPurpose: Register user; cannot self-assign business role",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/login",
+          "request": {
+            "method": "POST",
+            "description": "Access: Public\nPurpose: Authenticate and establish session",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/logout",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authenticated\nPurpose: Revoke current session",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/refresh",
+          "request": {
+            "method": "POST",
+            "description": "Access: Refresh session\nPurpose: Rotate/refresh credentials",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/refresh",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /auth/me",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authenticated\nPurpose: Current user and memberships",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "POST /auth/forgot-password",
+          "request": {
+            "method": "POST",
+            "description": "Access: Public\nPurpose: Request password reset",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/forgot-password",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/reset-password",
+          "request": {
+            "method": "POST",
+            "description": "Access: Reset token\nPurpose: Set new password",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/reset-password",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/change-password",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authenticated\nPurpose: Change own password",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/change-password",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /auth/sessions",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authenticated\nPurpose: List own sessions, if supported",
+            "header": [],
+            "url": "{{baseUrl}}/auth/sessions"
+          }
+        },
+        {
+          "name": "DELETE /auth/sessions/:sessionId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Session owner\nPurpose: Revoke own session",
+            "header": [],
+            "url": "{{baseUrl}}/auth/sessions/{{sessionId}}"
+          }
+        }
       ]
     },
     {
-      "name": "Authentication",
+      "name": "3.2 Business and Admin governance",
       "item": [
-        { "name": "Register (sends OTP)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Example Customer\",\n  \"email\": \"customer@example.com\",\n  \"password\": \"ChangeMe123!\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" } },
-        { "name": "Verify registration", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@example.com\",\n  \"otp\": \"123456\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register/verify" } },
-        { "name": "Login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" } },
-        { "name": "Current user", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" } },
-        { "name": "Logout", "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" } }
+        {
+          "name": "GET /business",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: Get active workspace",
+            "header": [],
+            "url": "{{baseUrl}}/business"
+          }
+        },
+        {
+          "name": "PATCH /business",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin\nPurpose: Update permitted settings",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/business",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /business/members",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin\nPurpose: List memberships",
+            "header": [],
+            "url": "{{baseUrl}}/business/members"
+          }
+        },
+        {
+          "name": "POST /business/admins",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Create another Admin membership",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/business/admins",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /business/admins/:memberId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin\nPurpose: Get Admin membership",
+            "header": [],
+            "url": "{{baseUrl}}/business/admins/{{memberId}}"
+          }
+        },
+        {
+          "name": "PATCH /business/admins/:memberId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin; target must not be caller\nPurpose: Update permitted fields of another Admin membership",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/business/admins/{{memberId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /business/admins/:memberId/suspend",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin; target must not be caller\nPurpose: Suspend another Admin",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/business/admins/{{memberId}}/suspend",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /business/admins/:memberId/reactivate",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Reactivate an eligible Admin",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/business/admins/{{memberId}}/reactivate",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /business/admins/:memberId/deactivate",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin; target must not be caller\nPurpose: Deactivate another Admin",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/business/admins/{{memberId}}/deactivate",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /business/admins/:memberId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Admin; target must not be caller\nPurpose: Remove/soft-remove another eligible Admin",
+            "header": [],
+            "url": "{{baseUrl}}/business/admins/{{memberId}}"
+          }
+        }
       ]
     },
     {
-      "name": "Business and Branches",
+      "name": "3.3 Branches, assignments, and suspensions",
       "item": [
-        { "name": "Get business", "request": { "method": "GET", "url": "{{baseUrl}}/businesses/{{businessId}}" } },
-        { "name": "List branches", "request": { "method": "GET", "url": "{{baseUrl}}/businesses/{{businessId}}/branches" } },
-        { "name": "Create branch", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Main Branch\",\n  \"code\": \"MAIN\",\n  \"address\": \"Dhaka\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/businesses/{{businessId}}/branches" } },
-        { "name": "Get branch inventory", "request": { "method": "GET", "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/inventory" } },
-        { "name": "List branch POS products", "request": { "method": "GET", "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/pos/products" } }
+        {
+          "name": "GET /branches",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: List branches visible to caller",
+            "header": [],
+            "url": "{{baseUrl}}/branches"
+          }
+        },
+        {
+          "name": "POST /branches",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Create branch",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/branches",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /branches/:branchId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized business member\nPurpose: Get branch",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}"
+          }
+        },
+        {
+          "name": "PATCH /branches/:branchId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin\nPurpose: Update branch",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/branches/{{branchId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /branches/:branchId/deactivate",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Deactivate branch",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/branches/{{branchId}}/deactivate",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /branches/:branchId/reactivate",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Reactivate branch",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/branches/{{branchId}}/reactivate",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /branches/:branchId/assignments",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; permitted assigned Manager\nPurpose: List assignments",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}/assignments"
+          }
+        },
+        {
+          "name": "POST /branches/:branchId/assignments",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Assign Manager/Staff",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/branches/{{branchId}}/assignments",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /branch-assignments/:assignmentId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized business member\nPurpose: Get assignment",
+            "header": [],
+            "url": "{{baseUrl}}/branch-assignments/{{assignmentId}}"
+          }
+        },
+        {
+          "name": "PATCH /branch-assignments/:assignmentId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin\nPurpose: Update assignment dates/status",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/branch-assignments/{{assignmentId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /branch-assignments/:assignmentId/end",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: End assignment; retain history",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/branch-assignments/{{assignmentId}}/end",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /members/:memberId/assignments",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; member may view own\nPurpose: List member assignments",
+            "header": [],
+            "url": "{{baseUrl}}/members/{{memberId}}/assignments"
+          }
+        },
+        {
+          "name": "POST /members/:memberId/suspend",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin; assigned Manager for eligible Staff only\nPurpose: Suspend membership/access",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/members/{{memberId}}/suspend",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /members/:memberId/reactivate",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authority matching suspension scope\nPurpose: Reactivate eligible membership",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/members/{{memberId}}/reactivate",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /members/:memberId/suspensions",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; scoped Manager where allowed\nPurpose: Suspension history",
+            "header": [],
+            "url": "{{baseUrl}}/members/{{memberId}}/suspensions"
+          }
+        }
       ]
     },
     {
-      "name": "Storefront and Checkout",
+      "name": "3.4 Catalog, variants, images, branch listings, and offers",
       "item": [
-        { "name": "Get storefront", "request": { "method": "GET", "url": "{{baseUrl}}/storefront/{{businessSlug}}" } },
-        { "name": "List storefront products", "request": { "method": "GET", "url": "{{baseUrl}}/storefront/{{businessSlug}}/products" } },
-        { "name": "Get cart", "request": { "method": "GET", "url": "{{baseUrl}}/cart" } },
-        { "name": "Add cart item", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"variantId\": \"{{variantId}}\",\n  \"quantity\": 1,\n  \"branchId\": \"{{branchId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/cart/items" } },
-        { "name": "Checkout quote", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"fulfillmentType\": \"PICKUP\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/checkout/quote" } },
-        { "name": "Checkout", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"fulfillmentType\": \"PICKUP\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/checkout" } }
+        {
+          "name": "GET /categories",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: List categories",
+            "header": [],
+            "url": "{{baseUrl}}/categories"
+          }
+        },
+        {
+          "name": "POST /categories",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Create category",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/categories",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /categories/:categoryId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: Get category",
+            "header": [],
+            "url": "{{baseUrl}}/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "PATCH /categories/:categoryId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin\nPurpose: Update category",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/categories/{{categoryId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /categories/:categoryId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Admin\nPurpose: Archive when safe",
+            "header": [],
+            "url": "{{baseUrl}}/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "GET /products",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: List master products",
+            "header": [],
+            "url": "{{baseUrl}}/products"
+          }
+        },
+        {
+          "name": "POST /products",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Create master product",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /products/:productId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: Get product",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}"
+          }
+        },
+        {
+          "name": "PATCH /products/:productId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin\nPurpose: Update master product",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{productId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /products/:productId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Admin\nPurpose: Archive product",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}"
+          }
+        },
+        {
+          "name": "GET /products/:productId/variants",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: List variants",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}/variants"
+          }
+        },
+        {
+          "name": "POST /products/:productId/variants",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Create variant",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{productId}}/variants",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /products/:productId/variants/:variantId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: Get variant",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}/variants/{{variantId}}"
+          }
+        },
+        {
+          "name": "PATCH /products/:productId/variants/:variantId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin\nPurpose: Update variant",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{productId}}/variants/{{variantId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /products/:productId/variants/:variantId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Admin\nPurpose: Archive variant",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}/variants/{{variantId}}"
+          }
+        },
+        {
+          "name": "POST /products/:productId/images",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Add image",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{productId}}/images",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /products/:productId/images/:imageId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin\nPurpose: Update image metadata/order",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{productId}}/images/{{imageId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /products/:productId/images/:imageId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Admin\nPurpose: Remove image reference",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}/images/{{imageId}}"
+          }
+        },
+        {
+          "name": "GET /branches/:branchId/products",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized branch member\nPurpose: List branch assortment",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}/products"
+          }
+        },
+        {
+          "name": "GET /branches/:branchId/products/:productId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized branch member\nPurpose: Get branch product",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}/products/{{productId}}"
+          }
+        },
+        {
+          "name": "PATCH /branches/:branchId/products/:productId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin/assigned Manager\nPurpose: Update availability/permitted price override",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/branches/{{branchId}}/products/{{productId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /offers",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: List offers in scope",
+            "header": [],
+            "url": "{{baseUrl}}/offers"
+          }
+        },
+        {
+          "name": "POST /offers",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin; assigned Manager for permitted branch offer\nPurpose: Create offer",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/offers",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /offers/:offerId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member\nPurpose: Get offer",
+            "header": [],
+            "url": "{{baseUrl}}/offers/{{offerId}}"
+          }
+        },
+        {
+          "name": "PATCH /offers/:offerId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Offer authority\nPurpose: Update offer",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/offers/{{offerId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /offers/:offerId/activate",
+          "request": {
+            "method": "POST",
+            "description": "Access: Offer authority\nPurpose: Activate eligible offer",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/offers/{{offerId}}/activate",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /offers/:offerId/deactivate",
+          "request": {
+            "method": "POST",
+            "description": "Access: Offer authority\nPurpose: Deactivate offer",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/offers/{{offerId}}/deactivate",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /catalog-change-requests",
+          "request": {
+            "method": "POST",
+            "description": "Access: Assigned Manager\nPurpose: Request master catalog change",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/catalog-change-requests",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /catalog-change-requests",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; requester may view own\nPurpose: List requests",
+            "header": [],
+            "url": "{{baseUrl}}/catalog-change-requests"
+          }
+        },
+        {
+          "name": "GET /catalog-change-requests/:requestId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized business member\nPurpose: Get request",
+            "header": [],
+            "url": "{{baseUrl}}/catalog-change-requests/{{requestId}}"
+          }
+        },
+        {
+          "name": "POST /catalog-change-requests/:requestId/approve",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Approve request",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/catalog-change-requests/{{requestId}}/approve",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /catalog-change-requests/:requestId/reject",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Reject with reason",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/catalog-change-requests/{{requestId}}/reject",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     {
-      "name": "Orders and Returns",
+      "name": "3.5 AI product onboarding and drafts",
       "item": [
-        { "name": "List my orders", "request": { "method": "GET", "url": "{{baseUrl}}/me/orders" } },
-        { "name": "Get my order", "request": { "method": "GET", "url": "{{baseUrl}}/me/orders/{{orderId}}" } },
-        { "name": "Request return", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"reason\": \"Item arrived damaged\",\n  \"items\": [{ \"orderItemId\": \"{{itemId}}\", \"quantity\": 1 }]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/returns" } },
-        { "name": "List returns", "request": { "method": "GET", "url": "{{baseUrl}}/returns" } }
+        {
+          "name": "POST /ai/product-onboarding",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized business member\nPurpose: Generate product suggestions/draft",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/ai/product-onboarding",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /ai/product-onboarding/:jobId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Requester/authorized Admin\nPurpose: Get job result/status",
+            "header": [],
+            "url": "{{baseUrl}}/ai/product-onboarding/{{jobId}}"
+          }
+        },
+        {
+          "name": "GET /product-drafts",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin/Manager; other members see own\nPurpose: List drafts",
+            "header": [],
+            "url": "{{baseUrl}}/product-drafts"
+          }
+        },
+        {
+          "name": "GET /product-drafts/:draftId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Draft owner/Admin\nPurpose: Get draft",
+            "header": [],
+            "url": "{{baseUrl}}/product-drafts/{{draftId}}"
+          }
+        },
+        {
+          "name": "PATCH /product-drafts/:draftId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Draft owner/Admin\nPurpose: Edit draft",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/product-drafts/{{draftId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /product-drafts/:draftId/submit-for-review",
+          "request": {
+            "method": "POST",
+            "description": "Access: Draft owner\nPurpose: Submit for review",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/product-drafts/{{draftId}}/submit-for-review",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /product-drafts/:draftId/approve",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Approve and create/publish product",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/product-drafts/{{draftId}}/approve",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /product-drafts/:draftId/reject",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Reject with reason",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/product-drafts/{{draftId}}/reject",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     {
-      "name": "AI",
+      "name": "3.6 Inventory and adjustments",
       "item": [
-        { "name": "Customer assistant", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"message\": \"What products are available?\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/ai/customer-assistant" } },
-        { "name": "Create product onboarding draft", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"text\": \"Describe the product here\",\n  \"categoryId\": \"{{categoryId}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/ai/product-onboarding" } },
-        { "name": "Get onboarding job", "request": { "method": "GET", "url": "{{baseUrl}}/ai/product-onboarding/{{jobId}}" } },
-        { "name": "Get product draft", "request": { "method": "GET", "url": "{{baseUrl}}/product-drafts/{{draftId}}" } }
+        {
+          "name": "GET /branches/:branchId/inventory",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized branch member\nPurpose: List branch inventory",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}/inventory"
+          }
+        },
+        {
+          "name": "GET /branches/:branchId/inventory/:variantId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized branch member\nPurpose: Get variant balance",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}/inventory/{{variantId}}"
+          }
+        },
+        {
+          "name": "GET /branches/:branchId/inventory-ledger",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized branch member with permission\nPurpose: List ledger entries",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}/inventory-ledger"
+          }
+        },
+        {
+          "name": "GET /inventory/variants/:variantId/availability",
+          "request": {
+            "method": "GET",
+            "description": "Access: Business member; public summary via storefront\nPurpose: Availability summary",
+            "header": [],
+            "url": "{{baseUrl}}/inventory/variants/{{variantId}}/availability"
+          }
+        },
+        {
+          "name": "POST /stock-adjustment-requests",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized Manager/Staff/Admin\nPurpose: Submit adjustment request",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-adjustment-requests",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /stock-adjustment-requests",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized scope\nPurpose: List requests",
+            "header": [],
+            "url": "{{baseUrl}}/stock-adjustment-requests"
+          }
+        },
+        {
+          "name": "GET /stock-adjustment-requests/:requestId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized scope\nPurpose: Get request",
+            "header": [],
+            "url": "{{baseUrl}}/stock-adjustment-requests/{{requestId}}"
+          }
+        },
+        {
+          "name": "POST /stock-adjustment-requests/:requestId/approve",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized approver\nPurpose: Approve adjustment",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-adjustment-requests/{{requestId}}/approve",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /stock-adjustment-requests/:requestId/reject",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized approver\nPurpose: Reject with reason",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-adjustment-requests/{{requestId}}/reject",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
       ]
+    },
+    {
+      "name": "3.7 Inter-branch stock transfers",
+      "item": [
+        {
+          "name": "POST /stock-transfers",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized business member\nPurpose: Create transfer request",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-transfers",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /stock-transfers",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized business/branch member\nPurpose: List permitted transfers",
+            "header": [],
+            "url": "{{baseUrl}}/stock-transfers"
+          }
+        },
+        {
+          "name": "GET /stock-transfers/:transferId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized source/destination member\nPurpose: Get transfer and events",
+            "header": [],
+            "url": "{{baseUrl}}/stock-transfers/{{transferId}}"
+          }
+        },
+        {
+          "name": "POST /stock-transfers/:transferId/approve",
+          "request": {
+            "method": "POST",
+            "description": "Access: Source Manager assigned to branch/Admin\nPurpose: Approve",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/approve",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /stock-transfers/:transferId/reject",
+          "request": {
+            "method": "POST",
+            "description": "Access: Same approver scope\nPurpose: Reject with reason",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/reject",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /stock-transfers/:transferId/cancel",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized requester/Admin while cancellable\nPurpose: Cancel",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/cancel",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /stock-transfers/:transferId/dispatch",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized source Manager/Staff/Admin\nPurpose: Dispatch quantity",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/dispatch",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /stock-transfers/:transferId/receive",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized destination Manager/Staff/Admin\nPurpose: Record actual receipt",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/receive",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /stock-transfers/:transferId/report-discrepancy",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized destination member\nPurpose: Report shortage/damage",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/report-discrepancy",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.8 Mobile barcode POS",
+      "item": [
+        {
+          "name": "GET /branches/:branchId/pos/products",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin/assigned Manager/Staff\nPurpose: Search POS products",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}/pos/products"
+          }
+        },
+        {
+          "name": "GET /branches/:branchId/pos/barcode/:barcode",
+          "request": {
+            "method": "GET",
+            "description": "Access: Same\nPurpose: Resolve barcode",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}/pos/barcode/{{barcode}}"
+          }
+        },
+        {
+          "name": "POST /branches/:branchId/pos/cart-validation",
+          "request": {
+            "method": "POST",
+            "description": "Access: Same\nPurpose: Validate draft cart",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/branches/{{branchId}}/pos/cart-validation",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pos/orders",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin/assigned Manager/Staff\nPurpose: Create POS sale through shared Order Service",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/pos/orders",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /pos/orders/:orderId/receipt",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized order scope\nPurpose: Receipt data",
+            "header": [],
+            "url": "{{baseUrl}}/pos/orders/{{orderId}}/receipt"
+          }
+        },
+        {
+          "name": "GET /branches/:branchId/pos/summary",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized branch reporting scope\nPurpose: POS summary",
+            "header": [],
+            "url": "{{baseUrl}}/branches/{{branchId}}/pos/summary"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.9 Storefront, cart, and wishlist",
+      "item": [
+        {
+          "name": "GET /storefront/:businessSlug",
+          "request": {
+            "method": "GET",
+            "description": "Access: Public\nPurpose: Store information/settings",
+            "header": [],
+            "url": "{{baseUrl}}/storefront/{{businessSlug}}"
+          }
+        },
+        {
+          "name": "GET /storefront/:businessSlug/products",
+          "request": {
+            "method": "GET",
+            "description": "Access: Public\nPurpose: Browse products",
+            "header": [],
+            "url": "{{baseUrl}}/storefront/{{businessSlug}}/products"
+          }
+        },
+        {
+          "name": "GET /storefront/:businessSlug/categories",
+          "request": {
+            "method": "GET",
+            "description": "Access: Public\nPurpose: Browse categories",
+            "header": [],
+            "url": "{{baseUrl}}/storefront/{{businessSlug}}/categories"
+          }
+        },
+        {
+          "name": "GET /storefront/:businessSlug/branches",
+          "request": {
+            "method": "GET",
+            "description": "Access: Public\nPurpose: Public branches",
+            "header": [],
+            "url": "{{baseUrl}}/storefront/{{businessSlug}}/branches"
+          }
+        },
+        {
+          "name": "GET /storefront/:businessSlug/branches/:branchId/availability",
+          "request": {
+            "method": "GET",
+            "description": "Access: Public\nPurpose: Public branch availability",
+            "header": [],
+            "url": "{{baseUrl}}/storefront/{{businessSlug}}/branches/{{branchId}}/availability"
+          }
+        },
+        {
+          "name": "GET /storefront/:businessSlug/products/:slug",
+          "request": {
+            "method": "GET",
+            "description": "Access: Public\nPurpose: Product details",
+            "header": [],
+            "url": "{{baseUrl}}/storefront/{{businessSlug}}/products/{{slug}}"
+          }
+        },
+        {
+          "name": "GET /cart",
+          "request": {
+            "method": "GET",
+            "description": "Access: Customer\nPurpose: Own active cart",
+            "header": [],
+            "url": "{{baseUrl}}/cart"
+          }
+        },
+        {
+          "name": "POST /cart/items",
+          "request": {
+            "method": "POST",
+            "description": "Access: Customer\nPurpose: Add cart item",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/cart/items",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /cart/items/:itemId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Customer\nPurpose: Change quantity",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/cart/items/{{itemId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /cart/items/:itemId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Customer\nPurpose: Remove item",
+            "header": [],
+            "url": "{{baseUrl}}/cart/items/{{itemId}}"
+          }
+        },
+        {
+          "name": "DELETE /cart",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Customer\nPurpose: Clear cart",
+            "header": [],
+            "url": "{{baseUrl}}/cart"
+          }
+        },
+        {
+          "name": "GET /wishlist",
+          "request": {
+            "method": "GET",
+            "description": "Access: Customer\nPurpose: Own wishlist",
+            "header": [],
+            "url": "{{baseUrl}}/wishlist"
+          }
+        },
+        {
+          "name": "POST /wishlist/items",
+          "request": {
+            "method": "POST",
+            "description": "Access: Customer\nPurpose: Add wishlist item",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/wishlist/items",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /wishlist/items/:itemId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Customer\nPurpose: Remove wishlist item",
+            "header": [],
+            "url": "{{baseUrl}}/wishlist/items/{{itemId}}"
+          }
+        },
+        {
+          "name": "GET /businesses/:businessId/delivery-policies",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin\nPurpose: List business and branch policies",
+            "header": [],
+            "url": "{{baseUrl}}/businesses/{{businessId}}/delivery-policies"
+          }
+        },
+        {
+          "name": "POST /businesses/:businessId/delivery-policies",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Create business-wide or branch policy",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/businesses/{{businessId}}/delivery-policies",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /businesses/:businessId/delivery-policies/:policyId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin\nPurpose: Update a policy",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/businesses/{{businessId}}/delivery-policies/{{policyId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /businesses/:businessId/delivery-policies/:policyId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Admin\nPurpose: Deactivate a policy",
+            "header": [],
+            "url": "{{baseUrl}}/businesses/{{businessId}}/delivery-policies/{{policyId}}"
+          }
+        },
+        {
+          "name": "GET /businesses/:businessId/branches/:branchId/delivery-policies",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin/assigned Manager\nPurpose: List branch policies",
+            "header": [],
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/delivery-policies"
+          }
+        },
+        {
+          "name": "POST /businesses/:businessId/branches/:branchId/delivery-policies",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin/assigned Manager\nPurpose: Create branch policy",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/delivery-policies",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /businesses/:businessId/branches/:branchId/delivery-policies/:policyId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin/assigned Manager\nPurpose: Update branch policy",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/delivery-policies/{{policyId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /businesses/:businessId/branches/:branchId/delivery-policies/:policyId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Admin/assigned Manager\nPurpose: Deactivate branch policy",
+            "header": [],
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/delivery-policies/{{policyId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.10 Checkout and unified orders",
+      "item": [
+        {
+          "name": "POST /checkout/quote",
+          "request": {
+            "method": "POST",
+            "description": "Access: Customer\nPurpose: Validate cart/calculate quote",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/checkout/quote",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /checkout",
+          "request": {
+            "method": "POST",
+            "description": "Access: Customer\nPurpose: Create order and active stock reservation",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/checkout",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /orders",
+          "request": {
+            "method": "POST",
+            "description": "Access: Internal domain workflow; not a bypass route\nPurpose: Create through validated Order Service",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /orders",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; scoped Manager/Staff\nPurpose: List permitted orders",
+            "header": [],
+            "url": "{{baseUrl}}/orders"
+          }
+        },
+        {
+          "name": "GET /orders/:orderId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized business/branch member\nPurpose: Get order",
+            "header": [],
+            "url": "{{baseUrl}}/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "GET /me/orders",
+          "request": {
+            "method": "GET",
+            "description": "Access: Customer\nPurpose: Own order list",
+            "header": [],
+            "url": "{{baseUrl}}/me/orders"
+          }
+        },
+        {
+          "name": "GET /me/orders/:orderId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Owning Customer\nPurpose: Own order detail",
+            "header": [],
+            "url": "{{baseUrl}}/me/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "POST /orders/:orderId/confirm",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized fulfillment branch user\nPurpose: Confirm order",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/confirm",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /orders/:orderId/reject",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized fulfillment branch user\nPurpose: Reject; reason required",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/reject",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /orders/:orderId/cancel",
+          "request": {
+            "method": "POST",
+            "description": "Access: Customer within policy or authorized employee/Admin\nPurpose: Cancel permitted order",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/cancel",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /orders/:orderId/status",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Authorized fulfillment branch user\nPurpose: Valid status transition",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/status",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /orders/:orderId/status-history",
+          "request": {
+            "method": "GET",
+            "description": "Access: Owning Customer/authorized business scope\nPurpose: Status history",
+            "header": [],
+            "url": "{{baseUrl}}/orders/{{orderId}}/status-history"
+          }
+        },
+        {
+          "name": "POST /orders/:orderId/verify-pickup",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized fulfillment branch user\nPurpose: Verify code and complete pickup",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/verify-pickup",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /orders/:orderId/mark-delivered",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized fulfillment branch user\nPurpose: Record delivery completion",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/mark-delivered",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /orders/:orderId/record-delivery-failure",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized fulfillment branch user\nPurpose: Record failure/reason",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/record-delivery-failure",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /orders/:orderId/fulfillment",
+          "request": {
+            "method": "GET",
+            "description": "Access: Owning Customer/authorized business member\nPurpose: Fulfillment details",
+            "header": [],
+            "url": "{{baseUrl}}/orders/{{orderId}}/fulfillment"
+          }
+        },
+        {
+          "name": "PATCH /orders/:orderId/fulfillment",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Authorized branch user\nPurpose: Update permitted fulfillment details",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/fulfillment",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /orders/:orderId/pickup-code/resend",
+          "request": {
+            "method": "POST",
+            "description": "Access: Owning Customer/authorized branch user\nPurpose: Resend code under rate limit",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/pickup-code/resend",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.11 Payments and refunds",
+      "item": [
+        {
+          "name": "POST /payments/create-intent",
+          "request": {
+            "method": "POST",
+            "description": "Access: Customer checkout flow\nPurpose: Create gateway intent/session",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/create-intent",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /payments/:paymentId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Owning Customer/authorized business member\nPurpose: Payment detail/status",
+            "header": [],
+            "url": "{{baseUrl}}/payments/{{paymentId}}"
+          }
+        },
+        {
+          "name": "GET /orders/:orderId/payments",
+          "request": {
+            "method": "GET",
+            "description": "Access: Owning Customer/authorized business member\nPurpose: Order payments",
+            "header": [],
+            "url": "{{baseUrl}}/orders/{{orderId}}/payments"
+          }
+        },
+        {
+          "name": "POST /payments/webhook/:provider",
+          "request": {
+            "method": "POST",
+            "description": "Access: Provider only; signature verified\nPurpose: Process provider event",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/webhook/{{provider}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /payments/:paymentId/record-cash",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized POS/branch user\nPurpose: Record cash collection",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/{{paymentId}}/record-cash",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /payments/:paymentId/verify-offline",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized business/branch user\nPurpose: Verify offline payment",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/{{paymentId}}/verify-offline",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /payments/:paymentId/reconcile",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Reconcile payment",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/{{paymentId}}/reconcile",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /refunds",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized Admin workflow\nPurpose: Create refund request",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/refunds",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /refunds",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized business member\nPurpose: List refunds",
+            "header": [],
+            "url": "{{baseUrl}}/refunds"
+          }
+        },
+        {
+          "name": "GET /refunds/:refundId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized business member\nPurpose: Refund detail",
+            "header": [],
+            "url": "{{baseUrl}}/refunds/{{refundId}}"
+          }
+        },
+        {
+          "name": "POST /refunds/:refundId/approve",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin/explicitly authorized Admin\nPurpose: Approve refund",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/refunds/{{refundId}}/approve",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /refunds/:refundId/reject",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin/explicitly authorized Admin\nPurpose: Reject with reason",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/refunds/{{refundId}}/reject",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /refunds/:refundId/process",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized payment service/Admin workflow\nPurpose: Submit/record approved refund",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/refunds/{{refundId}}/process",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.12 Suppliers, purchase orders, and goods receiving",
+      "item": [
+        {
+          "name": "GET /suppliers",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin\nPurpose: List suppliers",
+            "header": [],
+            "url": "{{baseUrl}}/suppliers"
+          }
+        },
+        {
+          "name": "POST /suppliers",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Create supplier",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/suppliers",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /suppliers/:supplierId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin\nPurpose: Get supplier",
+            "header": [],
+            "url": "{{baseUrl}}/suppliers/{{supplierId}}"
+          }
+        },
+        {
+          "name": "PATCH /suppliers/:supplierId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin\nPurpose: Update supplier",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/suppliers/{{supplierId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /suppliers/:supplierId/deactivate",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Deactivate supplier",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/suppliers/{{supplierId}}/deactivate",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /purchase-orders",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; assigned receiving users may view relevant PO\nPurpose: List POs",
+            "header": [],
+            "url": "{{baseUrl}}/purchase-orders"
+          }
+        },
+        {
+          "name": "POST /purchase-orders",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Create PO",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/purchase-orders",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /purchase-orders/:purchaseOrderId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized procurement/receiving scope\nPurpose: Get PO",
+            "header": [],
+            "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}"
+          }
+        },
+        {
+          "name": "PATCH /purchase-orders/:purchaseOrderId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Admin while editable\nPurpose: Update draft PO",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /purchase-orders/:purchaseOrderId/approve",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Approve PO",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}/approve",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /purchase-orders/:purchaseOrderId/cancel",
+          "request": {
+            "method": "POST",
+            "description": "Access: Admin\nPurpose: Cancel eligible PO",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}/cancel",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /goods-receipts",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized destination branch Manager/Staff/Admin\nPurpose: Create receipt against approved PO",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/goods-receipts",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /goods-receipts",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized business/branch scope\nPurpose: List receipts",
+            "header": [],
+            "url": "{{baseUrl}}/goods-receipts"
+          }
+        },
+        {
+          "name": "GET /goods-receipts/:receiptId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized business/branch scope\nPurpose: Get receipt",
+            "header": [],
+            "url": "{{baseUrl}}/goods-receipts/{{receiptId}}"
+          }
+        },
+        {
+          "name": "POST /goods-receipts/:receiptId/submit",
+          "request": {
+            "method": "POST",
+            "description": "Access: Receiving user\nPurpose: Submit actual quantities",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/goods-receipts/{{receiptId}}/submit",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /goods-receipts/:receiptId/approve",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized reviewer\nPurpose: Accept quantities and post stock",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/goods-receipts/{{receiptId}}/approve",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /goods-receipts/:receiptId/report-discrepancy",
+          "request": {
+            "method": "POST",
+            "description": "Access: Receiving user/reviewer\nPurpose: Record discrepancy",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/goods-receipts/{{receiptId}}/report-discrepancy",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.13 Customer profile, addresses, returns",
+      "item": [
+        {
+          "name": "GET /me/profile",
+          "request": {
+            "method": "GET",
+            "description": "Access: Customer\nPurpose: Own profile",
+            "header": [],
+            "url": "{{baseUrl}}/me/profile"
+          }
+        },
+        {
+          "name": "PATCH /me/profile",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Customer\nPurpose: Update own profile",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/me/profile",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /me/addresses",
+          "request": {
+            "method": "GET",
+            "description": "Access: Customer\nPurpose: Own addresses",
+            "header": [],
+            "url": "{{baseUrl}}/me/addresses"
+          }
+        },
+        {
+          "name": "POST /me/addresses",
+          "request": {
+            "method": "POST",
+            "description": "Access: Customer\nPurpose: Create address",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/me/addresses",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /me/addresses/:addressId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Owner\nPurpose: Get address",
+            "header": [],
+            "url": "{{baseUrl}}/me/addresses/{{addressId}}"
+          }
+        },
+        {
+          "name": "PATCH /me/addresses/:addressId",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Owner\nPurpose: Update address",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/me/addresses/{{addressId}}",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /me/addresses/:addressId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Owner\nPurpose: Delete/archive address",
+            "header": [],
+            "url": "{{baseUrl}}/me/addresses/{{addressId}}"
+          }
+        },
+        {
+          "name": "POST /me/addresses/:addressId/set-default",
+          "request": {
+            "method": "POST",
+            "description": "Access: Owner\nPurpose: Set default address",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/me/addresses/{{addressId}}/set-default",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /returns",
+          "request": {
+            "method": "POST",
+            "description": "Access: Customer, own eligible order\nPurpose: Submit return/exchange request",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/returns",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /returns",
+          "request": {
+            "method": "GET",
+            "description": "Access: Customer own records/business users in scope\nPurpose: List requests",
+            "header": [],
+            "url": "{{baseUrl}}/returns"
+          }
+        },
+        {
+          "name": "GET /returns/:returnId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Customer owner/authorized business user\nPurpose: Get request",
+            "header": [],
+            "url": "{{baseUrl}}/returns/{{returnId}}"
+          }
+        },
+        {
+          "name": "POST /returns/:returnId/inspect",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized branch Staff/Manager\nPurpose: Inspect returned item",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/returns/{{returnId}}/inspect",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /returns/:returnId/approve",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized Manager/Admin per policy\nPurpose: Approve",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/returns/{{returnId}}/approve",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /returns/:returnId/reject",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized reviewer\nPurpose: Reject with reason",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/returns/{{returnId}}/reject",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /returns/:returnId/complete",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authorized business user\nPurpose: Complete accepted return/exchange",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/returns/{{returnId}}/complete",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.14 Reports and audit",
+      "item": [
+        {
+          "name": "GET /reports/business-summary",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin\nPurpose: Business KPIs",
+            "header": [],
+            "url": "{{baseUrl}}/reports/business-summary"
+          }
+        },
+        {
+          "name": "GET /reports/branch-summary",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; assigned Manager\nPurpose: Branch KPIs",
+            "header": [],
+            "url": "{{baseUrl}}/reports/branch-summary"
+          }
+        },
+        {
+          "name": "GET /reports/sales",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; assigned Manager\nPurpose: Sales report",
+            "header": [],
+            "url": "{{baseUrl}}/reports/sales"
+          }
+        },
+        {
+          "name": "GET /reports/inventory",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; assigned Manager\nPurpose: Inventory report",
+            "header": [],
+            "url": "{{baseUrl}}/reports/inventory"
+          }
+        },
+        {
+          "name": "GET /reports/orders",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; assigned Manager\nPurpose: Order report",
+            "header": [],
+            "url": "{{baseUrl}}/reports/orders"
+          }
+        },
+        {
+          "name": "GET /reports/payments",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; authorized branch scope\nPurpose: Payment summary",
+            "header": [],
+            "url": "{{baseUrl}}/reports/payments"
+          }
+        },
+        {
+          "name": "GET /reports/products",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; assigned Manager\nPurpose: Product performance",
+            "header": [],
+            "url": "{{baseUrl}}/reports/products"
+          }
+        },
+        {
+          "name": "GET /audit-logs",
+          "request": {
+            "method": "GET",
+            "description": "Access: Admin; Manager for permitted branch activity\nPurpose: Search audit logs",
+            "header": [],
+            "url": "{{baseUrl}}/audit-logs"
+          }
+        },
+        {
+          "name": "GET /audit-logs/:auditLogId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authorized audit scope\nPurpose: Get audit record",
+            "header": [],
+            "url": "{{baseUrl}}/audit-logs/{{auditLogId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.15 Notifications",
+      "item": [
+        {
+          "name": "GET /notifications",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authenticated user\nPurpose: Own notifications",
+            "header": [],
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "GET /notifications/unread-count",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authenticated user\nPurpose: Unread count",
+            "header": [],
+            "url": "{{baseUrl}}/notifications/unread-count"
+          }
+        },
+        {
+          "name": "PATCH /notifications/:notificationId/read",
+          "request": {
+            "method": "PATCH",
+            "description": "Access: Notification owner\nPurpose: Mark one read",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/read",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /notifications/read-all",
+          "request": {
+            "method": "POST",
+            "description": "Access: Authenticated user\nPurpose: Mark all own notifications read",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/read-all",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /notifications/:notificationId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Notification owner\nPurpose: Dismiss/delete own notification where supported",
+            "header": [],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.16 AI customer support",
+      "item": [
+        {
+          "name": "POST /ai/customer-assistant",
+          "request": {
+            "method": "POST",
+            "description": "Access: Public for catalog/policy; authenticated for own order questions\nPurpose: Submit assistant message",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/ai/customer-assistant",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /ai/conversations",
+          "request": {
+            "method": "GET",
+            "description": "Access: Authenticated customer\nPurpose: List own conversations",
+            "header": [],
+            "url": "{{baseUrl}}/ai/conversations"
+          }
+        },
+        {
+          "name": "GET /ai/conversations/:conversationId",
+          "request": {
+            "method": "GET",
+            "description": "Access: Conversation owner\nPurpose: Get conversation",
+            "header": [],
+            "url": "{{baseUrl}}/ai/conversations/{{conversationId}}"
+          }
+        },
+        {
+          "name": "POST /ai/conversations/:conversationId/messages",
+          "request": {
+            "method": "POST",
+            "description": "Access: Conversation owner\nPurpose: Continue conversation",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": "{{baseUrl}}/ai/conversations/{{conversationId}}/messages",
+            "body": {
+              "raw": "{}",
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /ai/conversations/:conversationId",
+          "request": {
+            "method": "DELETE",
+            "description": "Access: Conversation owner; retention policy applies\nPurpose: Close/archive conversation",
+            "header": [],
+            "url": "{{baseUrl}}/ai/conversations/{{conversationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3.17 Health and operational routes",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "description": "Access: Public/infrastructure\nPurpose: Liveness",
+            "header": [],
+            "url": "{{host}}/health"
+          }
+        },
+        {
+          "name": "GET /ready",
+          "request": {
+            "method": "GET",
+            "description": "Access: Internal/infrastructure\nPurpose: Dependency readiness",
+            "header": [],
+            "url": "{{host}}/ready"
+          }
+        },
+        {
+          "name": "GET /version",
+          "request": {
+            "method": "GET",
+            "description": "Access: Public/internal\nPurpose: Build/API version",
+            "header": [],
+            "url": "{{host}}/version"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "value": "http://localhost:5000",
+      "key": "host"
+    },
+    {
+      "value": "http://localhost:5000/api/v1",
+      "key": "baseUrl"
+    },
+    {
+      "value": "",
+      "key": "email"
+    },
+    {
+      "value": "",
+      "key": "password"
+    },
+    {
+      "value": "",
+      "key": "addressId"
+    },
+    {
+      "value": "",
+      "key": "assignmentId"
+    },
+    {
+      "value": "",
+      "key": "auditLogId"
+    },
+    {
+      "value": "",
+      "key": "barcode"
+    },
+    {
+      "value": "",
+      "key": "branchId"
+    },
+    {
+      "value": "",
+      "key": "businessId"
+    },
+    {
+      "value": "",
+      "key": "businessSlug"
+    },
+    {
+      "value": "",
+      "key": "categoryId"
+    },
+    {
+      "value": "",
+      "key": "conversationId"
+    },
+    {
+      "value": "",
+      "key": "draftId"
+    },
+    {
+      "value": "",
+      "key": "imageId"
+    },
+    {
+      "value": "",
+      "key": "itemId"
+    },
+    {
+      "value": "",
+      "key": "jobId"
+    },
+    {
+      "value": "",
+      "key": "memberId"
+    },
+    {
+      "value": "",
+      "key": "notificationId"
+    },
+    {
+      "value": "",
+      "key": "offerId"
+    },
+    {
+      "value": "",
+      "key": "orderId"
+    },
+    {
+      "value": "",
+      "key": "paymentId"
+    },
+    {
+      "value": "",
+      "key": "policyId"
+    },
+    {
+      "value": "",
+      "key": "productId"
+    },
+    {
+      "value": "",
+      "key": "provider"
+    },
+    {
+      "value": "",
+      "key": "purchaseOrderId"
+    },
+    {
+      "value": "",
+      "key": "receiptId"
+    },
+    {
+      "value": "",
+      "key": "refundId"
+    },
+    {
+      "value": "",
+      "key": "requestId"
+    },
+    {
+      "value": "",
+      "key": "returnId"
+    },
+    {
+      "value": "",
+      "key": "sessionId"
+    },
+    {
+      "value": "",
+      "key": "slug"
+    },
+    {
+      "value": "",
+      "key": "supplierId"
+    },
+    {
+      "value": "",
+      "key": "transferId"
+    },
+    {
+      "value": "",
+      "key": "variantId"
     }
   ]
 }
