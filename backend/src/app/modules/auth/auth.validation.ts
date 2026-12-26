@@ -24,11 +24,28 @@ export const changePasswordSchema = z.object({
   newPassword: password,
 });
 
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z.object({
+  email,
+  otp: z.string().regex(/^\d{6}$/, 'A six-digit reset code is required'),
+  newPassword: password,
+});
+
 export const pendingRegistrationSchema = z.object({
   name: z.string(),
   email,
   phone: z.string(),
   passwordHash: z.string(),
+  otpHash: z.string(),
+  attempts: z.coerce.number().int(),
+  lastSentAt: z.coerce.number().int(),
+  requestId: z.string(),
+});
+
+export const pendingPasswordResetSchema = z.object({
+  userId: z.uuid(),
+  email,
   otpHash: z.string(),
   attempts: z.coerce.number().int(),
   lastSentAt: z.coerce.number().int(),

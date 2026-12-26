@@ -6,20 +6,23 @@ import config from '../../config';
 import { prisma } from '../../lib/prisma';
 import { redis } from '../../lib/redis';
 import AppError from '../../utils/appError';
-import { sendRegistrationOtp } from '../../utils/mailer';
+import { sendPasswordResetOtp, sendRegistrationOtp } from '../../utils/mailer';
 import { storeBusiness } from '../../utils/store';
 import type { Prisma } from '../../../generated/prisma/client';
 import type {
   IDevice,
   TAuthTokens,
   TChangePasswordPayload,
+  TForgotPasswordPayload,
   TLoginPayload,
+  TPendingPasswordReset,
   TPendingRegistration,
   TRegisterPayload,
   TResendRegistrationPayload,
+  TResetPasswordPayload,
   TVerifyRegistrationPayload,
 } from './auth.interface';
-import { pendingRegistrationSchema } from './auth.validation';
+import { pendingPasswordResetSchema, pendingRegistrationSchema } from './auth.validation';
 
 export const ACCESS_SECONDS = 15 * 60;
 export const REFRESH_SECONDS = 7 * 24 * 60 * 60;
@@ -38,6 +41,15 @@ const otpSecret = createHmac('sha256', config.jwt_refresh_secret)
 
 const otpHash = (email: string, otp: string) =>
   createHmac('sha256', otpSecret).update(`registration-otp:v1:${email}:${otp}`).digest('hex');
+
+const resetOtpSecret = createHmac('sha256', config.jwt_refresh_secret)
+  .update('stockflow:password-reset-hmac-key:v1')
+  .digest();
+
+const resetOtpHash = (email: string, otp: string) =>
+  createHmac('sha256', resetOtpSecret).update(`password-reset-otp:v1:${email}:${otp}`).digest('hex');
+
+const passwordResetKey = (email: string) => `pending-password-reset:${email}`;
 
 const generateOtp = () => randomInt(0, 1_000_000).toString().padStart(6, '0');
 
@@ -87,21 +99,27 @@ const issueCode = async (
   otp: string,
   requestId: string,
   fields: Record<string, string | number>,
+  send: (email: string, otp: string) => Promise<void> = sendRegistrationOtp,
 ) => {
   await redis.multi().hset(key, fields).expire(key, REGISTRATION_OTP_SECONDS).exec();
   try {
-    await sendRegistrationOtp(email, otp);
+    await send(email, otp);
   } catch (error) {
     await deleteIfOwned(key, requestId, 'requestId');
     throw error;
   }
 };
 
-const assertCooldown = async (key: string) => {
+const readCooldown = async (key: string) => {
   const existing = await redis.hgetall(key);
-  if (Date.now() - Number(existing.lastSentAt ?? 0) < REGISTRATION_OTP_RESEND_COOLDOWN_SECONDS * 1000) {
-    throw new AppError(status.TOO_MANY_REQUESTS, 'Please wait before requesting another code');
-  }
+  const cooling =
+    Date.now() - Number(existing.lastSentAt ?? 0) < REGISTRATION_OTP_RESEND_COOLDOWN_SECONDS * 1000;
+  return { existing, cooling };
+};
+
+const assertCooldown = async (key: string) => {
+  const { existing, cooling } = await readCooldown(key);
+  if (cooling) throw new AppError(status.TOO_MANY_REQUESTS, 'Please wait before requesting another code');
   return existing;
 };
 
@@ -305,6 +323,22 @@ const endSession = async (userId: string, sessionId: string) => {
   if (!result.count) throw new AppError(status.NOT_FOUND, 'Session not found');
 };
 
+/** Updates the password hash and revokes active sessions, optionally keeping one session alive. */
+const updatePassword = async (userId: string, newPassword: string, currentSessionId?: string) => {
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+    prisma.session.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        ...(currentSessionId ? { id: { not: currentSessionId } } : {}),
+      },
+      data: { revokedAt: new Date() },
+    }),
+  ]);
+};
+
 const changePassword = async (
   userId: string,
   sessionId: string,
@@ -314,20 +348,67 @@ const changePassword = async (
   if (!(await bcrypt.compare(payload.currentPassword, user.passwordHash))) {
     throw new AppError(status.FORBIDDEN, 'Current password is wrong');
   }
-  const passwordHash = await bcrypt.hash(payload.newPassword, 12);
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
-    prisma.session.updateMany({
-      where: { userId, id: { not: sessionId }, revokedAt: null },
-      data: { revokedAt: new Date() },
-    }),
-  ]);
+  await updatePassword(userId, payload.newPassword, sessionId);
+};
+
+const forgotPassword = async (payload: TForgotPasswordPayload) => {
+  const email = payload.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || user.deletedAt) {
+    throw new AppError(status.NOT_FOUND, "No account found with this email")
+  };
+
+  const key = passwordResetKey(email);
+  // Stay silent during cooldown so the response cannot reveal an existing account.
+  if ((await readCooldown(key)).cooling) return;
+
+  const otp = generateOtp();
+  const requestId = randomUUID();
+  const record: TPendingPasswordReset = {
+    userId: user.id,
+    email,
+    otpHash: resetOtpHash(email, otp),
+    attempts: 0,
+    lastSentAt: Date.now(),
+    requestId,
+  };
+  await issueCode(key, email, otp, requestId, record, sendPasswordResetOtp);
+};
+
+const resetPassword = async (payload: TResetPasswordPayload) => {
+  const email = payload.email.trim().toLowerCase();
+  const key = passwordResetKey(email);
+  const stored = await redis.hgetall(key);
+  if (!stored.otpHash) {
+    throw new AppError(status.BAD_REQUEST, 'Reset code is invalid or expired');
+  }
+
+  const pending = pendingPasswordResetSchema.parse(stored);
+  if (pending.attempts >= REGISTRATION_OTP_MAX_ATTEMPTS) {
+    throw new AppError(status.TOO_MANY_REQUESTS, 'Too many incorrect reset codes');
+  }
+  if (!equalHex(pending.otpHash, resetOtpHash(email, payload.otp))) {
+    const attempts = await redis.hincrby(key, 'attempts', 1);
+    if (attempts >= REGISTRATION_OTP_MAX_ATTEMPTS) {
+      throw new AppError(status.TOO_MANY_REQUESTS, 'Too many incorrect reset codes');
+    }
+    throw new AppError(status.BAD_REQUEST, 'Reset code is incorrect');
+  }
+
+  // Plain DEL is atomic: only one of two concurrent resets gets 1.
+  if ((await redis.del(key)) !== 1) {
+    throw new AppError(status.BAD_REQUEST, 'Reset code is invalid or expired');
+  }
+
+  await updatePassword(pending.userId, payload.newPassword);
 };
 
 export const AuthService = {
   register,
   verifyRegistration,
   resendRegistration,
+  forgotPassword,
+  resetPassword,
   login,
   refresh,
   logout,

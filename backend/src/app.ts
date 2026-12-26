@@ -1,13 +1,16 @@
-import express from 'express';
-import cors from 'cors'
-import { BusinessRoutes } from './app/modules/business/business.route';
-import { CategoryRoutes } from './app/modules/categories/category.route';
-import errorHandler from './app/middlewares/globalErrorHandler';
-import config from './app/config';
 import cookieParser from 'cookie-parser';
-import originGuard from './app/middlewares/originGuard';
+import cors from 'cors';
+import express from 'express';
+import config from './app/config';
 import { prisma } from './app/lib/prisma';
+import errorHandler from './app/middlewares/globalErrorHandler';
+import originGuard from './app/middlewares/originGuard';
+import { AssistantRoutes } from './app/modules/assistant/assistant.route';
 import { AuthRoutes } from './app/modules/auth/auth.route';
+import { BranchRoutes } from './app/modules/branches/branch.route';
+import { BusinessRoutes } from './app/modules/business/business.route';
+import { PublicCategoryRoutes } from './app/modules/categories/category.public.route';
+import { CategoryRoutes } from './app/modules/categories/category.route';
 import { CustomerRoutes } from './app/modules/customers/customer.route';
 import { NotificationRoutes } from './app/modules/notifications/notification.route';
 import { MyOrderRoutes, RefundRoutes, ReturnRoutes } from './app/modules/returns/return.route';
@@ -37,8 +40,8 @@ app.use(express.urlencoded({ extended: true }));
 
 app.get('/', (_req, res) => {
   res.status(200).json({
-    status: "ok",
-    message: 'Stockflow server is running'
+    status: 'ok',
+    message: 'Stockflow server is running',
   });
 });
 
@@ -51,7 +54,8 @@ app.get('/ready', (_req, res) => {
     .catch(() => res.status(503).json({ status: 'unavailable' }));
 });
 
-app.use(["/api/v1/business", "/api/v1/businesses"], BusinessRoutes);
+app.use(['/api/v1/business', '/api/v1/businesses'], BusinessRoutes);
+app.use('/api/v1/categories', PublicCategoryRoutes);
 app.use('/api/v1/businesses/:businessId/categories', CategoryRoutes);
 app.use('/api/v1/businesses/:businessId/delivery-policies', BusinessDeliveryPolicyRoutes);
 app.use('/api/v1/businesses/:businessId', OperationsRoutes);
@@ -68,7 +72,6 @@ app.use('/api/v1', PaymentRoutes);
 app.use('/api/v1', StorefrontRoutes);
 app.use('/api/v1', CommerceRoutes);
 
-
-app.use(errorHandler)
+app.use(errorHandler);
 
 export default app;

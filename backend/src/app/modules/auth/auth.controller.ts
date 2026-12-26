@@ -99,10 +99,25 @@ const changePassword = catchAsync(async (req, res) => {
   send(res, { message: 'Password changed' });
 });
 
+const forgotPassword = catchAsync(async (req, res) => {
+  await AuthService.forgotPassword(req.body);
+  send(res, {
+    status: status.ACCEPTED,
+    message: 'If an account exists for this address, a password reset code has been sent.',
+  });
+});
+
+const resetPassword = catchAsync(async (req, res) => {
+  await AuthService.resetPassword(req.body);
+  send(res, { message: 'Password reset. Please sign in with your new password.' });
+});
+
 export const AuthController = {
   register,
   verifyRegistration,
   resendRegistration,
+  forgotPassword,
+  resetPassword,
   login,
   refresh,
   logout,
