@@ -11,6 +11,8 @@ model User {
   memberships  BusinessMember[]
   customers    CustomerProfile[]
   auditLogs    AuditLog[]        @relation("AuditLogActorUser")
+  requestedAiJobs AiJob[] @relation("AiJobRequester")
+  requestedProductDrafts ProductDraft[] @relation("ProductDraftRequester")
 
   @@map("users")
 }
@@ -31,7 +33,17 @@ model Business {
   customers   CustomerProfile[]
   orders      Order[]
   assignments BranchAssignment[]
+  membershipSuspensions MembershipSuspension[]
   auditLogs   AuditLog[]
+  suppliers Supplier[]
+  purchaseOrders PurchaseOrder[]
+  goodsReceipts GoodsReceipt[]
+  payments Payment[]
+  carts Cart[]
+  wishlists Wishlist[]
+  deliveryPolicies DeliveryPolicy[]
+  aiJobs AiJob[]
+  productDrafts ProductDraft[]
 
   @@map("businesses")
 }
@@ -51,11 +63,22 @@ model BusinessMember {
   createdBy             BusinessMember?    @relation("MembershipCreator", fields: [createdById], references: [id], onDelete: SetNull)
   createdMemberships    BusinessMember[]   @relation("MembershipCreator")
   assignments           BranchAssignment[] @relation("AssignedMember")
+  suspendedMemberships  MembershipSuspension[] @relation("SuspendedMemberships")
+  issuedSuspensions     MembershipSuspension[] @relation("MembershipSuspensionIssuer")
   assignedBy            BranchAssignment[] @relation("AssignmentCreator")
   createdProducts       Product[]          @relation("ProductCreator")
   createdOrders         Order[]            @relation("OrderCreator")
   updatedBranchProducts BranchProduct[]    @relation("BranchProductUpdater")
   auditLogs             AuditLog[]         @relation("AuditLogActorMember")
+  createdPurchaseOrders PurchaseOrder[]    @relation("PurchaseOrderCreator")
+  approvedPurchaseOrders PurchaseOrder[]   @relation("PurchaseOrderApprover")
+  receivedGoodsReceipts GoodsReceipt[]     @relation("GoodsReceiptReceiver")
+  approvedGoodsReceipts GoodsReceipt[]     @relation("GoodsReceiptApprover")
+  collectedPayments Payment[]              @relation("PaymentCollector")
+  verifiedPayments Payment[]               @relation("PaymentVerifier")
+  createdDeliveryPolicies DeliveryPolicy[] @relation("DeliveryPolicyCreator")
+  updatedDeliveryPolicies DeliveryPolicy[] @relation("DeliveryPolicyUpdater")
+  reviewedProductDrafts ProductDraft[] @relation("ProductDraftReviewer")
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -78,11 +101,17 @@ model Branch {
   deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz(6)
   business          Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   assignments       BranchAssignment[]
+  membershipSuspensions MembershipSuspension[]
   branchProducts    BranchProduct[]
   inventoryBalances InventoryBalance[]
   preferredBy       CustomerProfile[]  @relation("PreferredBranch")
   orders            Order[]
   auditLogs         AuditLog[]
+  purchaseOrders    PurchaseOrder[]
+  goodsReceipts     GoodsReceipt[]
+  stockReservations StockReservation[]
+  carts Cart[]
+  deliveryPolicies DeliveryPolicy[]
 
   @@unique([businessId, code])
   @@index([businessId])

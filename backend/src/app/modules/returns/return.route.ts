@@ -6,7 +6,7 @@ import validateRequest from '../../middlewares/validateRequest';
 import { catchAsync } from '../../utils/catchAsync';
 import send from '../../utils/sendResponse';
 import { ReturnService } from './return.service';
-import { createReturnSchema, inspectSchema, noteSchema } from './return.validation';
+import { createReturnSchema, inspectSchema, noteSchema, refundCreateSchema } from './return.validation';
 
 const param = (req: Request, name: string) => z.uuid().parse(req.params[name]);
 
@@ -69,10 +69,24 @@ export const ReturnRoutes = router;
 
 export const RefundRoutes = Router();
 RefundRoutes.use(requireAuth);
+RefundRoutes.post(
+  '/',
+  validateRequest(refundCreateSchema),
+  catchAsync(async (req, res) => {
+    const data = await ReturnService.createRefund(currentUser(req), req.body.paymentId, req.body.amount, req.body.reason);
+    send(res, { status: status.CREATED, message: 'Refund request created', data });
+  }),
+);
 RefundRoutes.get(
   '/',
   catchAsync(async (req, res) => {
     send(res, { message: 'Refunds', data: await ReturnService.listRefunds(currentUser(req)) });
+  }),
+);
+RefundRoutes.get(
+  '/:refundId',
+  catchAsync(async (req, res) => {
+    send(res, { message: 'Refund retrieved', data: await ReturnService.getRefund(currentUser(req), param(req, 'refundId')) });
   }),
 );
 const actions = {

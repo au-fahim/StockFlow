@@ -1,0 +1,293 @@
+import { randomUUID } from 'node:crypto';
+import httpStatus from 'http-status';
+import { Prisma } from '../../../generated/prisma/client.js';
+import { prisma } from '../../lib/prisma';
+import AppError from '../../utils/appError';
+import { auditLog } from '../../utils/auditLog';
+import { storeBusiness } from '../../utils/store';
+import { CustomerService } from '../customers/customer.service';
+import { DeliveryPolicyService } from '../delivery-policies/delivery-policy.service';
+import type { TAddCartItem, TCheckout } from './commerce.validation';
+
+type Tx = Prisma.TransactionClient;
+const notFound = (message: string) => new AppError(httpStatus.NOT_FOUND, message);
+const conflict = (message: string) => new AppError(httpStatus.CONFLICT, message);
+const badRequest = (message: string) => new AppError(httpStatus.BAD_REQUEST, message);
+
+const ownContext = async (userId: string) => {
+  const [business, customer] = await Promise.all([storeBusiness(), CustomerService.ownProfile(userId)]);
+  return { business, customer };
+};
+
+const ensureCart = (tx: Tx, businessId: string, customerId: string) => tx.cart.upsert({
+  where: { businessId_customerId: { businessId, customerId } },
+  create: { businessId, customerId },
+  update: {},
+});
+
+const ensureWishlist = (tx: Tx, businessId: string, customerId: string) => tx.wishlist.upsert({
+  where: { businessId_customerId: { businessId, customerId } },
+  create: { businessId, customerId },
+  update: {},
+});
+
+const ensureActiveBranch = async (tx: Tx, businessId: string, branchId: string) => {
+  const branch = await tx.branch.findFirst({ where: { id: branchId, businessId, status: 'ACTIVE', deletedAt: null }, select: { id: true, name: true, code: true } });
+  if (!branch) throw notFound('Active branch not found');
+  return branch;
+};
+
+const findPurchasableVariant = async (tx: Tx, businessId: string, branchId: string, variantId: string) => {
+  const variant = await tx.productVariant.findFirst({
+    where: { id: variantId, businessId, status: 'ACTIVE', deletedAt: null, product: { status: 'PUBLISHED', deletedAt: null, category: { status: 'ACTIVE', deletedAt: null }, branchProducts: { some: { branchId, status: 'ACTIVE', isAvailable: true } } } },
+    include: { product: { include: { branchProducts: { where: { branchId, status: 'ACTIVE', isAvailable: true }, select: { priceOverride: true } } } }, inventoryBalances: { where: { branchId } } },
+  });
+  if (!variant) throw badRequest('Product variant is not available at this branch');
+  const balance = variant.inventoryBalances[0];
+  const quantityAvailable = balance ? Math.max(0, balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged) : 0;
+  const price = variant.product.branchProducts[0]?.priceOverride ?? variant.basePrice;
+  return { variant, balance, quantityAvailable, price };
+};
+
+const cartInclude = {
+  branch: { select: { id: true, name: true, code: true } },
+  items: {
+    orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }],
+    include: {
+      variant: {
+        include: {
+          product: {
+            include: {
+              branchProducts: {
+                where: { status: 'ACTIVE' as const, isAvailable: true },
+                select: { branchId: true, priceOverride: true },
+              },
+            },
+          },
+          inventoryBalances: true,
+        },
+      },
+    },
+  },
+};
+
+const presentCart = async (tx: Tx, businessId: string, customerId: string) => {
+  const cart = await ensureCart(tx, businessId, customerId);
+  const full = await tx.cart.findUniqueOrThrow({ where: { id: cart.id }, include: cartInclude });
+  return {
+    id: full.id,
+    branch: full.branch,
+    items: full.items.map((item) => {
+      const branchProduct = full.branchId ? item.variant.product.branchProducts.find((record) => record.branchId === full.branchId) : undefined;
+      const balance = full.branchId ? item.variant.inventoryBalances.find((record) => record.branchId === full.branchId) : undefined;
+      const price = branchProduct?.priceOverride ?? item.variant.basePrice;
+      const availableQuantity = balance ? Math.max(0, balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged) : 0;
+      return { id: item.id, variantId: item.variantId, productId: item.variant.productId, productName: item.variant.product.name, productSlug: item.variant.product.slug, sku: item.variant.product.sku, variantName: item.variant.variantName, attributes: item.variant.attributes, quantity: item.quantity, unitPrice: price, lineTotal: price.mul(item.quantity), quantityAvailable: full.branchId ? availableQuantity : null, inStock: full.branchId ? availableQuantity >= item.quantity : false };
+    }),
+  };
+};
+
+const getCart = async (userId: string) => {
+  const { business, customer } = await ownContext(userId);
+  return prisma.$transaction((tx) => presentCart(tx, business.id, customer.id));
+};
+
+const addCartItem = async (userId: string, input: TAddCartItem) => {
+  const { business, customer } = await ownContext(userId);
+  return prisma.$transaction(async (tx) => {
+    await ensureActiveBranch(tx, business.id, input.branchId);
+    const cart = await ensureCart(tx, business.id, customer.id);
+    if (cart.branchId && cart.branchId !== input.branchId && await tx.cartItem.count({ where: { cartId: cart.id } }) > 0) throw conflict('Clear the cart before changing its branch');
+    const resolved = await findPurchasableVariant(tx, business.id, input.branchId, input.variantId);
+    if (resolved.quantityAvailable < input.quantity) throw conflict('Branch does not have enough available stock');
+    await tx.cart.update({ where: { id: cart.id }, data: { branchId: input.branchId } });
+    return tx.cartItem.upsert({ where: { cartId_variantId: { cartId: cart.id, variantId: input.variantId } }, create: { cartId: cart.id, variantId: input.variantId, quantity: input.quantity }, update: { quantity: input.quantity } });
+  });
+};
+
+const updateCartItem = async (userId: string, itemId: string, quantity: number) => {
+  const { business, customer } = await ownContext(userId);
+  return prisma.$transaction(async (tx) => {
+    const cart = await ensureCart(tx, business.id, customer.id);
+    if (!cart.branchId) throw conflict('Select a branch by adding a cart item first');
+    const item = await tx.cartItem.findFirst({ where: { id: itemId, cartId: cart.id }, select: { id: true, variantId: true } });
+    if (!item) throw notFound('Cart item not found');
+    const resolved = await findPurchasableVariant(tx, business.id, cart.branchId, item.variantId);
+    if (resolved.quantityAvailable < quantity) throw conflict('Branch does not have enough available stock');
+    return tx.cartItem.update({ where: { id: itemId }, data: { quantity } });
+  });
+};
+
+const removeCartItem = async (userId: string, itemId: string) => {
+  const { business, customer } = await ownContext(userId);
+  const cart = await prisma.cart.findUnique({ where: { businessId_customerId: { businessId: business.id, customerId: customer.id } }, select: { id: true } });
+  const item = cart ? await prisma.cartItem.findFirst({ where: { id: itemId, cartId: cart.id }, select: { id: true } }) : null;
+  if (!item) throw notFound('Cart item not found');
+  await prisma.cartItem.delete({ where: { id: item.id } });
+  return { id: item.id };
+};
+
+const clearCart = async (userId: string) => {
+  const { business, customer } = await ownContext(userId);
+  const cart = await ensureCart(prisma, business.id, customer.id);
+  await prisma.$transaction([prisma.cartItem.deleteMany({ where: { cartId: cart.id } }), prisma.cart.update({ where: { id: cart.id }, data: { branchId: null } })]);
+  return { id: cart.id, items: [] };
+};
+
+const findWishlistVariant = async (tx: Tx, businessId: string, variantId: string) => {
+  const variant = await tx.productVariant.findFirst({ where: { id: variantId, businessId, status: 'ACTIVE', deletedAt: null, product: { status: 'PUBLISHED', deletedAt: null, category: { status: 'ACTIVE', deletedAt: null } } }, select: { id: true, variantName: true, attributes: true, product: { select: { id: true, name: true, slug: true, sku: true } } } });
+  if (!variant) throw badRequest('Product variant is unavailable');
+  return variant;
+};
+
+const getWishlist = async (userId: string) => {
+  const { business, customer } = await ownContext(userId);
+  const wishlist = await ensureWishlist(prisma, business.id, customer.id);
+  const result = await prisma.wishlist.findUniqueOrThrow({
+    where: { id: wishlist.id },
+    include: {
+      items: {
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        include: { variant: { include: { product: { select: { id: true, name: true, slug: true, sku: true, status: true, deletedAt: true } } } } },
+      },
+    },
+  });
+  return { id: result.id, items: result.items.map((item) => ({ id: item.id, variantId: item.variantId, variantName: item.variant.variantName, attributes: item.variant.attributes, product: item.variant.product })) };
+};
+
+const addWishlistItem = async (userId: string, variantId: string) => {
+  const { business, customer } = await ownContext(userId);
+  return prisma.$transaction(async (tx) => {
+    await findWishlistVariant(tx, business.id, variantId);
+    const wishlist = await ensureWishlist(tx, business.id, customer.id);
+    return tx.wishlistItem.upsert({ where: { wishlistId_variantId: { wishlistId: wishlist.id, variantId } }, create: { wishlistId: wishlist.id, variantId }, update: {} });
+  });
+};
+
+const removeWishlistItem = async (userId: string, itemId: string) => {
+  const { business, customer } = await ownContext(userId);
+  const wishlist = await prisma.wishlist.findUnique({ where: { businessId_customerId: { businessId: business.id, customerId: customer.id } }, select: { id: true } });
+  const item = wishlist ? await prisma.wishlistItem.findFirst({ where: { id: itemId, wishlistId: wishlist.id }, select: { id: true } }) : null;
+  if (!item) throw notFound('Wishlist item not found');
+  await prisma.wishlistItem.delete({ where: { id: item.id } });
+  return { id: item.id };
+};
+
+const checkoutBranch = async (tx: Tx, businessId: string, cartBranchId: string | null, input: TCheckout) => {
+  const branchId = input.branchId ?? cartBranchId;
+  if (!branchId) throw badRequest('An active fulfillment branch is required');
+  if (cartBranchId && branchId !== cartBranchId) throw conflict('Checkout branch must match the cart branch; clear the cart to switch branches');
+  return ensureActiveBranch(tx, businessId, branchId);
+};
+
+const quoteFor = async (tx: Tx, businessId: string, customerId: string, cart: { branchId: string | null; items: Array<{ variantId: string; quantity: number }> }, input: TCheckout) => {
+  const branch = await checkoutBranch(tx, businessId, cart.branchId, input);
+  let address: { id: string; recipientName: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null } | null = null;
+  if (input.fulfillmentType === 'PICKUP' && input.paymentMethod !== 'PAY_AT_PICKUP') throw badRequest('Pickup checkout uses PAY_AT_PICKUP');
+  if (input.fulfillmentType === 'DELIVERY' && input.paymentMethod !== 'COD') throw badRequest('Delivery checkout uses COD');
+  let deliveryCharge = new Prisma.Decimal(0);
+  let deliveryPolicy: { policyId: string; name: string } | null = null;
+  if (input.fulfillmentType === 'DELIVERY') {
+    if (!input.addressId) throw badRequest('Delivery address is required');
+    address = await tx.customerAddress.findFirst({ where: { id: input.addressId, customerId }, select: { id: true, recipientName: true, phone: true, line1: true, line2: true, city: true, region: true, postalCode: true } });
+    if (!address) throw notFound('Customer address not found');
+    const resolvedPolicy = await DeliveryPolicyService.resolveDeliveryFee(businessId, branch.id, address, tx);
+    deliveryCharge = resolvedPolicy.fee;
+    deliveryPolicy = { policyId: resolvedPolicy.policyId, name: resolvedPolicy.name };
+  }
+  const items = [];
+  for (const line of cart.items) {
+    const resolved = await findPurchasableVariant(tx, businessId, branch.id, line.variantId);
+    items.push({ variantId: line.variantId, productName: resolved.variant.product.name, sku: resolved.variant.product.sku, variantName: resolved.variant.variantName, quantity: line.quantity, unitPrice: resolved.price, lineTotal: resolved.price.mul(line.quantity), quantityAvailable: resolved.quantityAvailable, available: resolved.quantityAvailable >= line.quantity });
+  }
+  const cents = items.reduce((sum, line) => sum + Math.round(line.unitPrice.toNumber() * 100) * line.quantity, 0);
+  const subtotal = new Prisma.Decimal(cents).div(100);
+  return { branch, address, deliveryPolicy, fulfillmentType: input.fulfillmentType, paymentMethod: input.paymentMethod, items, subtotal, discountTotal: new Prisma.Decimal(0), deliveryCharge, grandTotal: subtotal.add(deliveryCharge), valid: items.length > 0 && items.every((line) => line.available) };
+};
+
+const getCartForCheckout = async (tx: Tx, businessId: string, customerId: string) => {
+  const cart = await tx.cart.findUnique({ where: { businessId_customerId: { businessId, customerId } }, include: { items: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } } });
+  if (!cart || !cart.items.length) throw badRequest('Cart is empty');
+  return cart;
+};
+
+const quoteCheckout = async (userId: string, input: TCheckout) => {
+  const { business, customer } = await ownContext(userId);
+  return prisma.$transaction(async (tx) => quoteFor(tx, business.id, customer.id, await getCartForCheckout(tx, business.id, customer.id), input));
+};
+
+const checkout = async (userId: string, input: TCheckout, idempotencyKey: string) => {
+  const { business, customer } = await ownContext(userId);
+  const existing = await prisma.order.findUnique({ where: { idempotencyKey }, include: { items: true, payments: true } });
+  if (existing) {
+    if (existing.businessId === business.id && existing.customerId === customer.id && existing.source === 'ONLINE') return existing;
+    throw conflict('Idempotency key has already been used');
+  }
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const duplicate = await tx.order.findUnique({ where: { idempotencyKey }, include: { items: true, payments: true } });
+      if (duplicate) {
+        if (duplicate.businessId === business.id && duplicate.customerId === customer.id && duplicate.source === 'ONLINE') return duplicate;
+        throw conflict('Idempotency key has already been used');
+      }
+      const cart = await getCartForCheckout(tx, business.id, customer.id);
+      const quote = await quoteFor(tx, business.id, customer.id, cart, input);
+      if (!quote.valid) throw conflict('Branch does not have enough available stock for every item');
+      const variantIds = cart.items.map((item) => item.variantId).sort();
+      for (const variantId of variantIds) {
+        await tx.inventoryBalance.upsert({ where: { branchId_variantId: { branchId: quote.branch.id, variantId } }, create: { branchId: quote.branch.id, variantId }, update: {} });
+        await tx.$queryRaw`SELECT id FROM inventory_balances WHERE branch_id = ${quote.branch.id}::uuid AND variant_id = ${variantId}::uuid FOR UPDATE`;
+      }
+      const resolved = [];
+      for (const line of cart.items) resolved.push({ ...line, ...(await findPurchasableVariant(tx, business.id, quote.branch.id, line.variantId)) });
+      const balances = await tx.inventoryBalance.findMany({ where: { branchId: quote.branch.id, variantId: { in: variantIds } } });
+      const balanceByVariant = new Map(balances.map((balance) => [balance.variantId, balance]));
+      for (const item of resolved) {
+        const balance = balanceByVariant.get(item.variantId);
+        if (!balance || balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged < item.quantity) throw conflict('Branch stock changed; review the cart and try again');
+      }
+      const lines = resolved.map(({ variant, quantity, price }) => ({ variantId: variant.id, productNameSnapshot: variant.product.name, skuSnapshot: variant.product.sku, variantSnapshot: { variantName: variant.variantName, attributes: variant.attributes ?? null, barcode: variant.barcode }, unitPrice: price, quantity, discount: new Prisma.Decimal(0) }));
+      const order = await tx.order.create({
+        data: {
+          businessId: business.id,
+          orderNumber: `WEB-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 8).toUpperCase()}`,
+          source: 'ONLINE',
+          customerId: customer.id,
+          branchId: quote.branch.id,
+          fulfillmentType: input.fulfillmentType,
+          fulfillmentDetails: quote.address ? quote.address as Prisma.InputJsonValue : Prisma.DbNull,
+          orderStatus: 'PENDING_BRANCH_CONFIRMATION',
+          subtotal: quote.subtotal,
+          discountTotal: quote.discountTotal,
+          deliveryCharge: quote.deliveryCharge,
+          grandTotal: quote.grandTotal,
+          idempotencyKey,
+          placedAt: new Date(),
+          items: { create: lines },
+          payments: { create: { businessId: business.id, method: input.paymentMethod, status: 'PENDING', amount: quote.grandTotal, idempotencyKey: `checkout:${idempotencyKey}` } },
+        },
+        include: { items: true, payments: true, branch: { select: { id: true, name: true, code: true } } },
+      });
+      await tx.orderStatusHistory.create({ data: { orderId: order.id, fromStatus: null, toStatus: 'PENDING_BRANCH_CONFIRMATION', actorUserId: userId, reason: 'Online checkout completed' } });
+      for (const item of resolved) {
+        const balance = balanceByVariant.get(item.variantId);
+        if (!balance) throw conflict('Branch inventory balance is unavailable');
+        await tx.inventoryBalance.update({ where: { id: balance.id }, data: { quantityReserved: { increment: item.quantity } } });
+        await tx.stockReservation.create({ data: { orderId: order.id, branchId: quote.branch.id, variantId: item.variantId, quantity: item.quantity, status: 'ACTIVE' } });
+        await tx.inventoryLedgerEntry.create({ data: { businessId: business.id, branchId: quote.branch.id, variantId: item.variantId, movementType: 'ORDER_RESERVATION', quantityDelta: 0, referenceType: 'Order', referenceId: order.id, actorId: userId } });
+      }
+      await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+      await auditLog(tx, { businessId: business.id, branchId: quote.branch.id, actorUserId: userId, action: 'ONLINE_ORDER_CREATED', entityType: 'Order', entityId: order.id, metadata: { orderNumber: order.orderNumber, total: quote.grandTotal.toFixed(2), itemCount: lines.length, reservationExpiry: null } });
+      return order;
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const duplicate = await prisma.order.findUnique({ where: { idempotencyKey }, include: { items: true, payments: true } });
+      if (duplicate?.businessId === business.id && duplicate.customerId === customer.id && duplicate.source === 'ONLINE') return duplicate;
+      throw conflict('Idempotency key has already been used');
+    }
+    throw error;
+  }
+};
+
+export const CommerceService = { getCart, addCartItem, updateCartItem, removeCartItem, clearCart, getWishlist, addWishlistItem, removeWishlistItem, quoteCheckout, checkout };

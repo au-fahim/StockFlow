@@ -3,6 +3,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../src/app';
 import { prisma } from '../src/app/lib/prisma';
+import { redis } from '../src/app/lib/redis';
 
 const mailer = vi.hoisted(() => ({ otp: '' }));
 vi.mock('../src/app/utils/mailer', () => ({
@@ -41,7 +42,10 @@ beforeAll(async () => {
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(',')} CASCADE`);
   execSync('npx tsx scripts/demoSeed.ts', { env: process.env });
 }, 60_000);
-afterAll(() => prisma.$disconnect());
+afterAll(async () => {
+  await prisma.$disconnect();
+  await redis.quit();
+});
 
 describe('auth and sessions', () => {
   it('requires email verification before account creation and keeps login password-based', async () => {
@@ -143,6 +147,10 @@ describe('cancel, return, refund and notifications', () => {
     expect((await stock('DEMO-0')).quantityReserved).toBe(0);
 
     const orderItemId = done.items[0].id;
+    const capturedPayment = await prisma.payment.findFirstOrThrow({ where: { orderId: done.id, status: 'PAID' } });
+    expect((await me.get(api(`/payments/${capturedPayment.id}`)).expect(200)).body.data.status).toBe('PAID');
+    expect((await staff.get(api(`/orders/${done.id}/payments`)).expect(200)).body.data.paymentStatus).toBe('PAID');
+    await staff.post(api(`/payments/${capturedPayment.id}/record-cash`)).expect(409);
     const body = { orderId: done.id, reason: 'colour is different', items: [{ orderItemId, quantity: 1 }] };
     const ret = (await me.post(api('/returns')).send(body).expect(201)).body.data;
     await me.post(api('/returns')).send(body).expect(409);
@@ -158,9 +166,11 @@ describe('cancel, return, refund and notifications', () => {
     await owner.post(api(`/refunds/${refund.id}/process`)).expect(409);
     await owner.post(api(`/refunds/${refund.id}/approve`)).expect(200);
     await owner.post(api(`/refunds/${refund.id}/process`)).expect(200);
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: capturedPayment.id } })).status).toBe('REFUNDED');
+    expect((await owner.get(api(`/refunds/${refund.id}`)).expect(200)).body.data.paymentId).toBe(capturedPayment.id);
     const logged = (await prisma.auditLog.findMany()).map((l) => l.action);
     expect(logged.sort()).toEqual([
-      'ORDER_CANCELLED', 'REFUND_APPROVED', 'REFUND_COMPLETED',
+      'ORDER_CANCELLED', 'REFUND_APPROVED', 'REFUND_COMPLETED', 'REFUND_CREATED',
       'RETURN_APPROVED', 'RETURN_INSPECTED', 'RETURN_REQUESTED',
     ]);
 

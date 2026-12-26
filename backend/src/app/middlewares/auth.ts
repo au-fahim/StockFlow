@@ -51,13 +51,17 @@ export async function loadAuth(token: string): Promise<IAuthUser> {
   } catch {
     throw unauthenticated();
   }
+  const now = new Date();
   const [user, session] = await Promise.all([
     prisma.user.findUnique({
       where: { id: payload.sub },
       include: {
         memberships: {
           where: { status: 'ACTIVE' },
-          include: { assignments: { where: { status: 'ACTIVE' } } },
+          include: {
+            assignments: { where: { status: 'ACTIVE', activeFrom: { lte: now }, OR: [{ activeTo: null }, { activeTo: { gt: now } }] } },
+            suspendedMemberships: { where: { status: 'ACTIVE', startsAt: { lte: now }, AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }] }, select: { branchId: true } },
+          },
         },
       },
     }),
@@ -71,7 +75,9 @@ export async function loadAuth(token: string): Promise<IAuthUser> {
     id: member.id,
     businessId: member.businessId,
     role: member.role,
-    branchIds: member.assignments.map((assignment) => assignment.branchId),
+    branchIds: member.assignments
+      .filter((assignment) => !member.suspendedMemberships.some((suspension) => suspension.branchId === null || suspension.branchId === assignment.branchId))
+      .map((assignment) => assignment.branchId),
   }));
   return { userId: user.id, sessionId: session.id, name: user.name, email: user.email, memberships };
 }
@@ -98,7 +104,7 @@ export function currentBusinessMember(req: Request) {
   return req.businessMember;
 }
 
-/** Admins and managers can operate business-wide; staff must be assigned to the branch. */
+/** Admins have business-wide scope; Managers and Staff need an active branch assignment. */
 export function requireMember(
   auth: IAuthUser,
   roles: MembershipRole[],
@@ -111,7 +117,7 @@ export function requireMember(
   if (!member) {
     throw new AppError(status.FORBIDDEN, 'Not allowed');
   }
-  if (branchId && member.role === 'STAFF' && !member.branchIds.includes(branchId)) {
+  if (branchId && member.role !== 'ADMIN' && !member.branchIds.includes(branchId)) {
     throw new AppError(status.FORBIDDEN, 'Not allowed for this branch');
   }
   return member;
