@@ -11,3 +11,8 @@ export const inspectSchema = z.object({
     .min(1),
 });
 export const noteSchema = z.object({ note: z.string().trim().min(3).max(300) });
+export const refundCreateSchema = z.object({
+  paymentId: z.uuid(),
+  amount: z.number().finite().positive().max(9999999999.99),
+  reason: z.string().trim().min(3).max(300),
+}).strict();
