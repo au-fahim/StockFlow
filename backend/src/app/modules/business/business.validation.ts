@@ -1,15 +1,5 @@
 import z from 'zod';
 
-export const createBusinessSchema = z.object(
-    {
-        name: z.string('Name is required').trim().min(1, 'Name is required'),
-        settings: z
-            .record(z.string(), z.json(), 'Settings must be a valid object')
-            .optional(),
-    },
-    'Please provide a valid object',
-).strict();
-
 export const updateBusinessSchema = z
     .object(
         {
@@ -49,3 +39,19 @@ export const addBusinessAdminSchema = z
         'Please provide a valid object',
     )
     .strict();
+
+export const memberIdSchema = z.uuid('Member ID must be a valid UUID');
+
+export const businessMemberListQuerySchema = z.object({
+    role: z.enum(['ADMIN', 'MANAGER', 'STAFF']).optional(),
+    status: z.enum(['ACTIVE', 'SUSPENDED', 'DEACTIVATED', 'REMOVED']).optional(),
+    search: z.string().trim().max(100).optional(),
+}).strict();
+
+export const updateAdminMembershipSchema = z.object({
+    role: z.enum(['ADMIN', 'MANAGER', 'STAFF']),
+}).strict();
+
+export const suspensionSchema = z.object({
+    reason: z.string().trim().min(1).max(1000),
+}).strict();

@@ -12,12 +12,21 @@ jobs:
         env: { POSTGRES_USER: stockflow, POSTGRES_PASSWORD: stockflow, POSTGRES_DB: stockflow_test }
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:8
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     defaults: { run: { working-directory: backend } }
     env:
       DATABASE_URL: postgresql://stockflow:stockflow@localhost:5432/stockflow_test
       TEST_DATABASE_URL: postgresql://stockflow:stockflow@localhost:5432/stockflow_test
       JWT_ACCESS_SECRET: ci-only-access-secret-123
       JWT_REFRESH_SECRET: ci-only-refresh-secret-123
+      REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +36,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:business
       - run: npm run test:categories
+      - run: npm run test:procurement
+      - run: npm run test:orders-pos
+      - run: npm run test:orders-pos
       - run: npm test
   frontend:
     runs-on: ubuntu-latest

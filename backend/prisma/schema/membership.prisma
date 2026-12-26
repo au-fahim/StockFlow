@@ -1,0 +1,27 @@
+enum MembershipSuspensionStatus {
+  ACTIVE
+  REVOKED
+}
+
+model MembershipSuspension {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  businessId         String                    @map("business_id") @db.Uuid
+  businessMemberId   String                    @map("business_member_id") @db.Uuid
+  branchId           String?                   @map("branch_id") @db.Uuid
+  reason             String
+  suspendedById      String                    @map("suspended_by_id") @db.Uuid
+  status             MembershipSuspensionStatus @default(ACTIVE)
+  startsAt           DateTime                  @default(now()) @map("starts_at") @db.Timestamptz(6)
+  endsAt             DateTime?                 @map("ends_at") @db.Timestamptz(6)
+  revokedAt          DateTime?                 @map("revoked_at") @db.Timestamptz(6)
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  business           Business                  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessMember     BusinessMember            @relation("SuspendedMemberships", fields: [businessMemberId], references: [id], onDelete: Cascade)
+  branch             Branch?                   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  suspendedBy        BusinessMember            @relation("MembershipSuspensionIssuer", fields: [suspendedById], references: [id], onDelete: Restrict)
+
+  @@index([businessId, businessMemberId, status])
+  @@index([branchId, status])
+  @@index([endsAt])
+  @@map("membership_suspensions")
+}

@@ -12,6 +12,7 @@ import { CustomerRoutes } from './app/modules/customers/customer.route';
 import { NotificationRoutes } from './app/modules/notifications/notification.route';
 import { MyOrderRoutes, RefundRoutes, ReturnRoutes } from './app/modules/returns/return.route';
 import { AssistantRoutes } from './app/modules/assistant/assistant.route';
+import { BranchRoutes } from './app/modules/branches/branch.route';
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.get('/ready', (_req, res) => {
 
 app.use(["/api/v1/business", "/api/v1/businesses"], BusinessRoutes);
 app.use('/api/v1/businesses/:businessId/categories', CategoryRoutes);
+app.use('/api/v1/businesses/:businessId', BranchRoutes);
 app.use('/api/v1/auth', AuthRoutes);
 app.use('/api/v1/me/orders', MyOrderRoutes);
 app.use('/api/v1/me', CustomerRoutes);

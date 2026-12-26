@@ -134,6 +134,7 @@ model Refund {
   status          RefundStatus @default(PENDING)
   authorizedBy    String?      @map("authorized_by") @db.Uuid
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  payment         Payment?     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
   @@map("refunds")

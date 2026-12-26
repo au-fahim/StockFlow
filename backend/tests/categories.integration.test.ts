@@ -5,6 +5,7 @@ import { after, before, test } from 'node:test';
 import bcrypt from 'bcrypt';
 import app from '../src/app';
 import { prisma } from '../src/app/lib/prisma';
+import { redis } from '../src/app/lib/redis';
 import config from '../src/app/config';
 
 config.environment = 'development';
@@ -28,16 +29,32 @@ type ApiResponse = {
 let server: ReturnType<typeof app.listen>;
 let baseUrl: string;
 
+const login = async (email: string) => {
+    const response = await fetch(`${baseUrl.replace(/\/businesses$/, '')}/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password: 'StockFlow-Test-Password-123!' }),
+    });
+    assert.equal(response.status, 200);
+    const cookies = response.headers.getSetCookie();
+    const refreshCookie = cookies.find((cookie) => cookie.startsWith('refreshToken='));
+    assert.ok(refreshCookie);
+    return {
+        cookie: cookies.map((cookie) => cookie.split(';')[0]).join('; '),
+        sessionId: refreshCookie.split('=')[1]?.split('.')[0] ?? '',
+    };
+};
+
 const request = async (
     path: string,
-    userId: string,
+    cookie: string,
     method = 'GET',
     body?: Record<string, unknown>,
 ) => {
     const response = await fetch(`${baseUrl}${path}`, {
         method,
         headers: {
-            'x-user-id': userId,
+            cookie,
             ...(body ? { 'content-type': 'application/json' } : {}),
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
@@ -83,13 +100,14 @@ after(async () => {
         server.close((error) => (error ? reject(error) : resolve()));
     });
     await prisma.$disconnect();
+    await redis.quit();
 });
 
 test('scopes categories, validates hierarchy, filters results, and soft-deletes safely', async () => {
-    const passwordHash = await bcrypt.hash(randomUUID(), 10);
+    const passwordHash = await bcrypt.hash('StockFlow-Test-Password-123!', 10);
     const admin = await prisma.user.upsert({
         where: { email: 'stockflow-admin-one@example.test' },
-        update: { status: 'ACTIVE', deletedAt: null },
+        update: { status: 'ACTIVE', deletedAt: null, passwordHash },
         create: {
             name: 'StockFlow Dev Admin One',
             email: 'stockflow-admin-one@example.test',
@@ -107,31 +125,58 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
     });
 
     const businessIds: string[] = [];
+    const sessionIds: string[] = [];
     try {
-        const businessOneResponse = await request(
-            '',
-            admin.id,
-            'POST',
-            { name: `Category rules one ${randomUUID()}` },
-        );
-        assert.equal(businessOneResponse.status, 201);
-        const businessId = responseId(businessOneResponse.body);
-        businessIds.push(businessId);
+        const adminAuth = await login(admin.email);
+        const nonMemberAuth = await login(nonMember.email);
+        sessionIds.push(adminAuth.sessionId, nonMemberAuth.sessionId);
 
-        const businessTwoResponse = await request(
-            '',
-            admin.id,
-            'POST',
-            { name: `Category rules two ${randomUUID()}` },
-        );
-        assert.equal(businessTwoResponse.status, 201);
-        const otherBusinessId = responseId(businessTwoResponse.body);
+        // Business provisioning is handled by bootstrap/registration. This test
+        // exercises categories, so create its business fixtures directly instead
+        // of calling the removed public POST /businesses endpoint.
+        const businessOne = await prisma.business.create({
+            data: {
+                name: `Category rules one ${randomUUID()}`,
+                slug: `category-rules-one-${randomUUID()}`,
+            },
+        });
+        const businessId = businessOne.id;
+        businessIds.push(businessId);
+        await prisma.businessMember.create({
+            data: {
+                businessId,
+                userId: admin.id,
+                role: 'ADMIN',
+                status: 'ACTIVE',
+                joinedAt: new Date(),
+            },
+        });
+
+        const businessTwo = await prisma.business.create({
+            data: {
+                name: `Category rules two ${randomUUID()}`,
+                slug: `category-rules-two-${randomUUID()}`,
+            },
+        });
+        const otherBusinessId = businessTwo.id;
         businessIds.push(otherBusinessId);
+        await prisma.businessMember.create({
+            data: {
+                businessId: otherBusinessId,
+                userId: admin.id,
+                role: 'ADMIN',
+                status: 'ACTIVE',
+                joinedAt: new Date(),
+            },
+        });
+
+        const unauthenticatedRead = await request(`/${businessId}/categories`, '');
+        assert.equal(unauthenticatedRead.status, 401);
 
         const rootName = `Catalog Root ${randomUUID().slice(0, 8)}`;
         const rootResponse = await request(
             `/${businessId}/categories`,
-            admin.id,
+            adminAuth.cookie,
             'POST',
             { name: rootName },
         );
@@ -140,7 +185,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const duplicateCategory = await request(
             `/${businessId}/categories`,
-            admin.id,
+            adminAuth.cookie,
             'POST',
             { name: rootName },
         );
@@ -149,7 +194,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
         const childName = `Catalog Child ${randomUUID().slice(0, 8)}`;
         const childResponse = await request(
             `/${businessId}/categories`,
-            admin.id,
+            adminAuth.cookie,
             'POST',
             { name: childName, parentId: root.id },
         );
@@ -158,7 +203,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const otherCategoryResponse = await request(
             `/${otherBusinessId}/categories`,
-            admin.id,
+            adminAuth.cookie,
             'POST',
             { name: `Foreign category ${randomUUID()}` },
         );
@@ -167,13 +212,13 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const crossBusinessRead = await request(
             `/${businessId}/categories/${otherCategoryId}`,
-            admin.id,
+            adminAuth.cookie,
         );
         assert.equal(crossBusinessRead.status, 404);
 
         const crossBusinessUpdate = await request(
             `/${businessId}/categories/${otherCategoryId}`,
-            admin.id,
+            adminAuth.cookie,
             'PATCH',
             { name: 'Cross-business update' },
         );
@@ -181,7 +226,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const foreignParent = await request(
             `/${businessId}/categories`,
-            admin.id,
+            adminAuth.cookie,
             'POST',
             { name: 'Invalid foreign parent', parentId: otherCategoryId },
         );
@@ -189,7 +234,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const cycleAttempt = await request(
             `/${businessId}/categories/${root.id}`,
-            admin.id,
+            adminAuth.cookie,
             'PATCH',
             { parentId: child.id },
         );
@@ -197,11 +242,11 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const nonMemberRead = await request(
             `/${businessId}/categories`,
-            nonMember.id,
+            nonMemberAuth.cookie,
         );
         assert.equal(nonMemberRead.status, 403);
 
-        const treeResponse = await request(`/${businessId}/categories?tree=true`, admin.id);
+        const treeResponse = await request(`/${businessId}/categories?tree=true`, adminAuth.cookie);
         assert.equal(treeResponse.status, 200);
         const roots = categoriesFrom(treeResponse.body);
         const treeRoot = roots.find((category) => category.id === root.id);
@@ -211,7 +256,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
         const renamedName = `Renamed Root ${randomUUID().slice(0, 8)}`;
         const renamedResponse = await request(
             `/${businessId}/categories/${root.id}`,
-            admin.id,
+            adminAuth.cookie,
             'PATCH',
             { name: renamedName },
         );
@@ -220,7 +265,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const inactiveResponse = await request(
             `/${businessId}/categories/${child.id}`,
-            admin.id,
+            adminAuth.cookie,
             'PATCH',
             { status: 'INACTIVE' },
         );
@@ -228,19 +273,19 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const activeFilter = await request(
             `/${businessId}/categories?search=${encodeURIComponent(renamedName)}&status=ACTIVE`,
-            admin.id,
+            adminAuth.cookie,
         );
         assert.deepEqual(categoriesFrom(activeFilter.body).map((category) => category.id), [root.id]);
 
         const inactiveFilter = await request(
             `/${businessId}/categories?status=INACTIVE`,
-            admin.id,
+            adminAuth.cookie,
         );
         assert.deepEqual(categoriesFrom(inactiveFilter.body).map((category) => category.id), [child.id]);
 
         const blockedByChild = await request(
             `/${businessId}/categories/${root.id}`,
-            admin.id,
+            adminAuth.cookie,
             'DELETE',
         );
         assert.equal(blockedByChild.status, 409);
@@ -251,7 +296,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
         const productCategoryName = `Product blocker ${randomUUID().slice(0, 8)}`;
         const productCategoryResponse = await request(
             `/${businessId}/categories`,
-            admin.id,
+            adminAuth.cookie,
             'POST',
             { name: productCategoryName },
         );
@@ -271,7 +316,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const blockedByProduct = await request(
             `/${businessId}/categories/${productCategory.id}`,
-            admin.id,
+            adminAuth.cookie,
             'DELETE',
         );
         assert.equal(blockedByProduct.status, 409);
@@ -282,7 +327,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
         });
         const deleteResponse = await request(
             `/${businessId}/categories/${productCategory.id}`,
-            admin.id,
+            adminAuth.cookie,
             'DELETE',
         );
         assert.equal(deleteResponse.status, 200);
@@ -295,10 +340,10 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const deletedRead = await request(
             `/${businessId}/categories/${productCategory.id}`,
-            admin.id,
+            adminAuth.cookie,
         );
         assert.equal(deletedRead.status, 404);
-        const listAfterDelete = await request(`/${businessId}/categories`, admin.id);
+        const listAfterDelete = await request(`/${businessId}/categories`, adminAuth.cookie);
         assert.equal(
             categoriesFrom(listAfterDelete.body).some((category) => category.id === productCategory.id),
             false,
@@ -306,7 +351,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const deletedParent = await request(
             `/${businessId}/categories`,
-            admin.id,
+            adminAuth.cookie,
             'POST',
             { name: 'Under a deleted parent', parentId: productCategory.id },
         );
@@ -314,7 +359,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
 
         const recreated = await request(
             `/${businessId}/categories`,
-            admin.id,
+            adminAuth.cookie,
             'POST',
             { name: productCategoryName },
         );
@@ -326,6 +371,7 @@ test('scopes categories, validates hierarchy, filters results, and soft-deletes 
         });
         assert.ok(auditCount >= 7);
     } finally {
+        await prisma.session.deleteMany({ where: { id: { in: sessionIds } } });
         for (const businessId of businessIds) {
             await prisma.business.delete({ where: { id: businessId } });
         }

@@ -1,11 +1,32 @@
 import { execSync } from 'node:child_process';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../src/app';
 import { prisma } from '../src/app/lib/prisma';
+import { redis } from '../src/app/lib/redis';
+
+const mailer = vi.hoisted(() => ({ otp: '' }));
+vi.mock('../src/app/utils/mailer', () => ({
+  sendRegistrationOtp: vi.fn(async (_email: string, otp: string) => {
+    mailer.otp = otp;
+  }),
+}));
 
 const password = 'Demo@12345';
 const api = (path: string) => `/api/v1${path}`;
+
+const assertDisposableDatabase = () => {
+  const connection = process.env.DATABASE_URL;
+  if (!connection) throw new Error('DATABASE_URL is required for account tests');
+  const url = new URL(connection);
+  const databaseName = url.pathname.slice(1);
+  if (
+    !['localhost', '127.0.0.1', '::1'].includes(url.hostname) ||
+    !databaseName.endsWith('_test')
+  ) {
+    throw new Error('Account tests require a disposable local database whose name ends in _test');
+  }
+};
 
 async function login(email: string) {
   const agent = request.agent(app);
@@ -14,33 +35,55 @@ async function login(email: string) {
 }
 
 beforeAll(async () => {
+  assertDisposableDatabase();
   const tables = await prisma.$queryRawUnsafe<{ tablename: string }[]>(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'",
   );
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(',')} CASCADE`);
   execSync('npx tsx scripts/demoSeed.ts', { env: process.env });
 }, 60_000);
-afterAll(() => prisma.$disconnect());
+afterAll(async () => {
+  await prisma.$disconnect();
+  await redis.quit();
+});
 
 describe('auth and sessions', () => {
-  it('registers a customer and rejects weak input or a wrong password', async () => {
+  it('requires email verification before account creation and keeps login password-based', async () => {
     const agent = request.agent(app);
     await agent.post(api('/auth/register')).send({ name: 'New', email: 'n@t.com', password: '1' }).expect(400);
-    await agent.post(api('/auth/register')).send({ name: 'New', email: 'n@t.com', password }).expect(201);
+    await agent
+      .post(api('/auth/register'))
+      .send({ name: 'New', email: 'n@t.com', password })
+      .expect(202);
+    expect(await prisma.user.findUnique({ where: { email: 'n@t.com' } })).toBeNull();
+    await agent
+      .post(api('/auth/register/verify'))
+      .send({ email: 'n@t.com', otp: mailer.otp })
+      .expect(200);
+    expect(await prisma.user.findUnique({ where: { email: 'n@t.com' } })).toMatchObject({
+      status: 'ACTIVE',
+    });
     const me = await agent.get(api('/auth/me')).expect(200);
     expect(me.body.data.membership).toBeNull();
     await request(app).post(api('/auth/login')).send({ email: 'n@t.com', password: 'wrong-one' }).expect(401);
     await request(app).get(api('/auth/me')).expect(401);
   });
 
-  it('rotates refresh tokens and ends the session on replay', async () => {
+  it('rotates refresh tokens without revoking a session for a concurrent stale token', async () => {
     const res = await request(app).post(api('/auth/login')).send({ email: 'n@t.com', password });
-    const pick = (r: typeof res) =>
-      ([r.headers['set-cookie']].flat() as string[]).find((c) => c.startsWith('refreshToken='))!.split(';')[0]!;
+    const pick = (response: typeof res) => {
+      const cookie = ([response.headers['set-cookie']].flat() as string[]).find((value) =>
+        value.startsWith('refreshToken='),
+      );
+      if (!cookie) throw new Error('Refresh cookie was not returned');
+      const value = cookie.split(';')[0];
+      if (!value) throw new Error('Refresh cookie was empty');
+      return value;
+    };
     const old = pick(res);
     const rotated = await request(app).post(api('/auth/refresh')).set('Cookie', old).expect(200);
-    await request(app).post(api('/auth/refresh')).set('Cookie', old).expect(401);
-    await request(app).post(api('/auth/refresh')).set('Cookie', pick(rotated)).expect(401);
+    await request(app).post(api('/auth/refresh')).set('Cookie', old).expect(409);
+    await request(app).post(api('/auth/refresh')).set('Cookie', pick(rotated)).expect(200);
   });
 
   it('password change ends other sessions, and others cannot end mine', async () => {

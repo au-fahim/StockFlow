@@ -9,7 +9,7 @@ import { ACCESS_SECONDS, AuthService, REFRESH_SECONDS, signAccess } from './auth
 const cookie: CookieOptions = {
   httpOnly: true,
   sameSite: 'lax',
-  secure: process.env.NODE_ENV === 'production',
+  secure: process.env.NODE_ENV === 'production' || process.env.ENVIRONMENT === 'production',
   path: '/',
 };
 
@@ -24,8 +24,24 @@ const device = (req: Request) => ({
 });
 
 const register = catchAsync(async (req, res) => {
-  setCookies(res, await AuthService.register(req.body, device(req)));
-  send(res, { status: status.CREATED, message: 'Account created' });
+  await AuthService.register(req.body);
+  send(res, {
+    status: status.ACCEPTED,
+    message: 'If this address can be registered, a verification code has been sent.',
+  });
+});
+
+const verifyRegistration = catchAsync(async (req, res) => {
+  setCookies(res, await AuthService.verifyRegistration(req.body, device(req)));
+  send(res, { message: 'Email verified and signed in' });
+});
+
+const resendRegistration = catchAsync(async (req, res) => {
+  await AuthService.resendRegistration(req.body);
+  send(res, {
+    status: status.ACCEPTED,
+    message: 'If a registration is pending, a new verification code has been sent.',
+  });
 });
 
 const login = catchAsync(async (req, res) => {
@@ -46,7 +62,14 @@ const logout = catchAsync(async (req, res) => {
 });
 
 const me = catchAsync(async (req, res) => {
-  send(res, { message: 'Current user', data: currentUser(req) });
+  const user = currentUser(req);
+  send(res, {
+    message: 'Current user',
+    data: {
+      ...user,
+      membership: user.memberships.length === 1 ? user.memberships[0] : null,
+    },
+  });
 });
 
 const socketToken = catchAsync(async (req, res) => {
@@ -78,6 +101,8 @@ const changePassword = catchAsync(async (req, res) => {
 
 export const AuthController = {
   register,
+  verifyRegistration,
+  resendRegistration,
   login,
   refresh,
   logout,

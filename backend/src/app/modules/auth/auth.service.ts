@@ -1,23 +1,51 @@
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import status from 'http-status';
 import jwt from 'jsonwebtoken';
 import config from '../../config';
 import { prisma } from '../../lib/prisma';
+import { redis } from '../../lib/redis';
 import AppError from '../../utils/appError';
+import { sendRegistrationOtp } from '../../utils/mailer';
 import { storeBusiness } from '../../utils/store';
+import type { Prisma } from '../../../generated/prisma/client';
 import type {
   IDevice,
+  TAuthTokens,
   TChangePasswordPayload,
   TLoginPayload,
+  TPendingRegistration,
   TRegisterPayload,
+  TResendRegistrationPayload,
+  TVerifyRegistrationPayload,
 } from './auth.interface';
+import { pendingRegistrationSchema } from './auth.validation';
 
 export const ACCESS_SECONDS = 15 * 60;
 export const REFRESH_SECONDS = 7 * 24 * 60 * 60;
+export const REGISTRATION_OTP_SECONDS = 5 * 60;
+export const REGISTRATION_OTP_MAX_ATTEMPTS = 5;
+export const REGISTRATION_OTP_RESEND_COOLDOWN_SECONDS = 60;
+export const REFRESH_GRACE_SECONDS = 30;
 
-const hash = (value: string) =>
-  createHmac('sha256', config.jwt_refresh_secret).update(value).digest('hex');
+const REFRESH_LOCK_MS = 15_000;
+
+const hash = (value: string) => createHmac('sha256', config.jwt_refresh_secret).update(value).digest('hex');
+
+const otpSecret = createHmac('sha256', config.jwt_refresh_secret)
+  .update('stockflow:registration-hmac-key:v1')
+  .digest();
+
+const otpHash = (email: string, otp: string) =>
+  createHmac('sha256', otpSecret).update(`registration-otp:v1:${email}:${otp}`).digest('hex');
+
+const generateOtp = () => randomInt(0, 1_000_000).toString().padStart(6, '0');
+
+const equalHex = (a: string, b: string) => {
+  const left = Buffer.from(a, 'hex');
+  const right = Buffer.from(b, 'hex');
+  return left.length === right.length && timingSafeEqual(left, right);
+};
 const unauthenticated = () => new AppError(status.UNAUTHORIZED, 'Please sign in');
 
 export const signAccess = (userId: string, sessionId: string, seconds = ACCESS_SECONDS) =>
@@ -26,9 +54,13 @@ export const signAccess = (userId: string, sessionId: string, seconds = ACCESS_S
     algorithm: 'HS256',
   });
 
-async function startSession(userId: string, device: IDevice) {
+async function startSession(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  device: IDevice,
+): Promise<TAuthTokens> {
   const secret = randomBytes(32).toString('hex');
-  const session = await prisma.session.create({
+  const session = await tx.session.create({
     data: {
       userId,
       tokenHash: hash(secret),
@@ -40,54 +72,206 @@ async function startSession(userId: string, device: IDevice) {
   return { accessToken: signAccess(userId, session.id), refreshToken: `${session.id}.${secret}` };
 }
 
-const register = async (payload: TRegisterPayload, device: IDevice) => {
-  if (await prisma.user.findUnique({ where: { email: payload.email } })) {
-    throw new AppError(status.CONFLICT, 'This email is already registered');
+/** Deletes a key only if its current value (or hash field) still belongs to this request. */
+const deleteIfOwned = async (key: string, owner: string, field?: string) => {
+  await redis.watch(key);
+  const current = field ? await redis.hget(key, field) : await redis.get(key);
+  if (current === owner) await redis.multi().del(key).exec();
+  else await redis.unwatch();
+};
+
+/** Stores the pending code in Redis and emails it, clearing the entry if delivery fails. */
+const issueCode = async (
+  key: string,
+  email: string,
+  otp: string,
+  requestId: string,
+  fields: Record<string, string | number>,
+) => {
+  await redis.multi().hset(key, fields).expire(key, REGISTRATION_OTP_SECONDS).exec();
+  try {
+    await sendRegistrationOtp(email, otp);
+  } catch (error) {
+    await deleteIfOwned(key, requestId, 'requestId');
+    throw error;
   }
-  const business = await storeBusiness();
-  const passwordHash = await bcrypt.hash(payload.password, 12);
-  const user = await prisma.user.create({
-    data: {
-      name: payload.name,
-      email: payload.email,
-      phone: payload.phone ?? null,
-      passwordHash,
-      status: 'ACTIVE',
-      customers: {
-        create: { businessId: business.id, name: payload.name, phone: payload.phone ?? null },
-      },
-    },
+};
+
+const assertCooldown = async (key: string) => {
+  const existing = await redis.hgetall(key);
+  if (Date.now() - Number(existing.lastSentAt ?? 0) < REGISTRATION_OTP_RESEND_COOLDOWN_SECONDS * 1000) {
+    throw new AppError(status.TOO_MANY_REQUESTS, 'Please wait before requesting another code');
+  }
+  return existing;
+};
+
+const register = async (payload: TRegisterPayload) => {
+  const email = payload.email.trim().toLowerCase();
+  if (await prisma.user.findUnique({ where: { email } })) {
+    throw new AppError(status.CONFLICT, "User with this email already exists")
+  };
+
+  const key = `pending-registration:${email}`;
+  await assertCooldown(key);
+
+  const otp = generateOtp();
+  const requestId = randomUUID();
+  const record: TPendingRegistration = {
+    name: payload.name,
+    email,
+    phone: payload.phone ?? '',
+    passwordHash: await bcrypt.hash(payload.password, 12),
+    otpHash: otpHash(email, otp),
+    attempts: 0,
+    lastSentAt: Date.now(),
+    requestId,
+  };
+  await issueCode(key, email, otp, requestId, record);
+};
+
+const resendRegistration = async (payload: TResendRegistrationPayload) => {
+  const email = payload.email.trim().toLowerCase();
+  const key = `pending-registration:${email}`;
+  const existing = await assertCooldown(key);
+  if (!existing.otpHash) return;
+
+  const otp = generateOtp();
+  const requestId = randomUUID();
+  await issueCode(key, email, otp, requestId, {
+    otpHash: otpHash(email, otp),
+    attempts: 0,
+    lastSentAt: Date.now(),
+    requestId,
   });
-  return startSession(user.id, device);
+};
+
+const verifyRegistration = async (payload: TVerifyRegistrationPayload, device: IDevice) => {
+  const email = payload.email.trim().toLowerCase();
+  const key = `pending-registration:${email}`;
+  const stored = await redis.hgetall(key);
+  if (!stored.otpHash) {
+    throw new AppError(status.BAD_REQUEST, 'Verification code is invalid or expired');
+  }
+
+  const pending = pendingRegistrationSchema.parse(stored);
+  if (pending.attempts >= REGISTRATION_OTP_MAX_ATTEMPTS) {
+    throw new AppError(status.TOO_MANY_REQUESTS, 'Too many incorrect verification codes');
+  }
+  if (!equalHex(pending.otpHash, otpHash(email, payload.otp))) {
+    const attempts = await redis.hincrby(key, 'attempts', 1);
+    if (attempts >= REGISTRATION_OTP_MAX_ATTEMPTS) {
+      throw new AppError(status.TOO_MANY_REQUESTS, 'Too many incorrect verification codes');
+    }
+    throw new AppError(status.BAD_REQUEST, 'Verification code is incorrect');
+  }
+
+  // Plain DEL is atomic: only one of two concurrent valid verifications gets 1.
+  if ((await redis.del(key)) !== 1) {
+    throw new AppError(status.BAD_REQUEST, 'Verification code is invalid or expired');
+  }
+
+  const business = await storeBusiness();
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: {
+        name: pending.name,
+        email,
+        phone: pending.phone || null,
+        passwordHash: pending.passwordHash,
+        status: 'ACTIVE',
+        customers: {
+          create: {
+            businessId: business.id,
+            name: pending.name,
+            phone: pending.phone || null,
+          },
+        },
+      },
+    });
+    return startSession(tx, user.id, device);
+  });
 };
 
 const login = async (payload: TLoginPayload, device: IDevice) => {
-  const user = await prisma.user.findUnique({ where: { email: payload.email } });
+  const user = await prisma.user.findUnique({ where: { email: payload.email.toLowerCase() } });
   const valid = user && (await bcrypt.compare(payload.password, user.passwordHash));
-  if (!user || !valid) throw new AppError(status.UNAUTHORIZED, 'Wrong email or password');
+  if (!user || user.deletedAt || !valid) {
+    throw new AppError(status.UNAUTHORIZED, 'Wrong email or password');
+  }
   if (user.status !== 'ACTIVE') throw new AppError(status.FORBIDDEN, 'This account is not active');
-  return startSession(user.id, device);
+  return prisma.$transaction((tx) => startSession(tx, user.id, device));
 };
 
 const refresh = async (token: string) => {
   const [id, secret] = token.split('.');
   if (!id || !secret || !/^[0-9a-f-]{36}$/.test(id)) throw unauthenticated();
-  const session = await prisma.session.findUnique({ where: { id } });
-  if (!session || session.revokedAt || session.expiresAt < new Date()) throw unauthenticated();
-  const user = await prisma.user.findUnique({ where: { id: session.userId } });
-  if (user?.status !== 'ACTIVE') throw unauthenticated();
-
-  const next = randomBytes(32).toString('hex');
-  const rotated = await prisma.session.updateMany({
-    where: { id, tokenHash: hash(secret), revokedAt: null },
-    data: { tokenHash: hash(next), lastUsedAt: new Date() },
-  });
-  if (!rotated.count) {
-    // An already used refresh token came back: end the session.
-    await prisma.session.update({ where: { id }, data: { revokedAt: new Date() } });
-    throw unauthenticated();
+  const lockKey = `auth:refresh-lock:${id}`;
+  const graceKey = `auth:refresh-grace:${id}`;
+  const lockId = randomUUID();
+  if ((await redis.set(lockKey, lockId, 'PX', REFRESH_LOCK_MS, 'NX')) !== 'OK') {
+    throw new AppError(status.CONFLICT, 'Refresh is already in progress; retry shortly');
   }
-  return { accessToken: signAccess(user.id, id), refreshToken: `${id}.${next}` };
+
+  try {
+    const session = await prisma.session.findUnique({ where: { id } });
+    if (!session || session.revokedAt || session.expiresAt <= new Date()) throw unauthenticated();
+    const user = await prisma.user.findUnique({ where: { id: session.userId } });
+    if (user?.status !== 'ACTIVE' || user.deletedAt) throw unauthenticated();
+
+    const presentedHash = hash(secret);
+    if (!equalHex(session.tokenHash, presentedHash)) {
+      const graceHash = await redis.get(graceKey);
+      if (graceHash && equalHex(graceHash, presentedHash)) {
+        throw new AppError(
+          status.CONFLICT,
+          'Refresh token was recently rotated; retry with the latest session cookie',
+        );
+      }
+      await prisma.session.updateMany({
+        where: { id, tokenHash: session.tokenHash, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      throw unauthenticated();
+    }
+
+    const next = randomBytes(32).toString('hex');
+    await redis.set(graceKey, presentedHash, 'EX', REFRESH_GRACE_SECONDS);
+    const rotated = await prisma.session.updateMany({
+      where: {
+        id,
+        tokenHash: presentedHash,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      data: { tokenHash: hash(next), lastUsedAt: new Date() },
+    });
+    if (!rotated.count) {
+      const latest = await prisma.session.findUnique({ where: { id } });
+      if (latest && !latest.revokedAt && latest.expiresAt > new Date()) {
+        const latestGraceHash = await redis.get(graceKey);
+        if (
+          !equalHex(latest.tokenHash, presentedHash) &&
+          latestGraceHash &&
+          equalHex(latestGraceHash, presentedHash)
+        ) {
+          throw new AppError(
+            status.CONFLICT,
+            'Refresh token was recently rotated; retry with the latest session cookie',
+          );
+        }
+        if (!equalHex(latest.tokenHash, presentedHash)) {
+          await prisma.session.updateMany({
+            where: { id, tokenHash: latest.tokenHash, revokedAt: null },
+            data: { revokedAt: new Date() },
+          });
+        }
+      }
+      throw unauthenticated();
+    }
+    return { accessToken: signAccess(user.id, id), refreshToken: `${id}.${next}` };
+  } finally {
+    await deleteIfOwned(lockKey, lockId);
+  }
 };
 
 const logout = async (token: string) => {
@@ -142,6 +326,8 @@ const changePassword = async (
 
 export const AuthService = {
   register,
+  verifyRegistration,
+  resendRegistration,
   login,
   refresh,
   logout,
