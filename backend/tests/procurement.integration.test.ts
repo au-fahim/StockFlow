@@ -13,9 +13,10 @@ config.environment = 'development';
 type Envelope = { data?: { id: string; status?: string; items?: Array<{ id: string; expectedQty?: number }> }; message?: string };
 let server: ReturnType<typeof app.listen>;
 let baseUrl: string;
+let authUrl: string;
 
 const login = async (email: string) => {
-  const response = await fetch(`${baseUrl}/api/v1/auth/login`, {
+  const response = await fetch(authUrl, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ email, password: 'StockFlow-Test-Password-123!' }),
@@ -43,7 +44,9 @@ before(async () => {
   server = app.listen(0);
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const address = server.address() as AddressInfo;
-  baseUrl = `http://127.0.0.1:${address.port}`;
+  const origin = `http://127.0.0.1:${address.port}`;
+  baseUrl = `${origin}/api/v1/businesses`;
+  authUrl = `${origin}/api/v1/auth/login`;
 });
 
 after(async () => {
