@@ -1,0 +1,42 @@
+enum StockReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+  EXPIRED
+}
+
+model OrderStatusHistory {
+  id            String      @id @default(uuid()) @db.Uuid
+  orderId       String      @map("order_id") @db.Uuid
+  fromStatus    OrderStatus? @map("from_status")
+  toStatus      OrderStatus @map("to_status")
+  actorUserId   String?     @map("actor_user_id") @db.Uuid
+  actorMemberId String?     @map("actor_member_id") @db.Uuid
+  reason        String?
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  order         Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@index([actorUserId])
+  @@map("order_status_history")
+}
+
+model StockReservation {
+  id         String                 @id @default(uuid()) @db.Uuid
+  orderId    String                 @map("order_id") @db.Uuid
+  branchId   String                 @map("branch_id") @db.Uuid
+  variantId  String                 @map("variant_id") @db.Uuid
+  quantity   Int
+  status     StockReservationStatus @default(ACTIVE)
+  expiresAt  DateTime?              @map("expires_at") @db.Timestamptz(6)
+  releasedAt DateTime?              @map("released_at") @db.Timestamptz(6)
+  consumedAt DateTime?              @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  order      Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  branch     Branch                 @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  variant    ProductVariant         @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, status])
+  @@index([branchId, variantId, status, expiresAt])
+  @@map("stock_reservations")
+}
