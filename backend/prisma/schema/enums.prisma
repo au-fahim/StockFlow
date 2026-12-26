@@ -77,3 +77,10 @@ enum OrderStatus {
   EXPIRED
   DELIVERY_FAILED
 }
+
+enum DeliveryAreaType {
+  ALL
+  REGION
+  CITY
+  POSTAL_CODE
+}

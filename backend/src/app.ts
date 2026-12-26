@@ -14,6 +14,9 @@ import { MyOrderRoutes, RefundRoutes, ReturnRoutes } from './app/modules/returns
 import { AssistantRoutes } from './app/modules/assistant/assistant.route';
 import { BranchRoutes } from './app/modules/branches/branch.route';
 import { PaymentRoutes } from './app/modules/payments/payment.route';
+import { StorefrontRoutes } from './app/modules/storefront/storefront.route';
+import { CommerceRoutes } from './app/modules/commerce/commerce.route';
+import { BusinessDeliveryPolicyRoutes } from './app/modules/delivery-policies/delivery-policy.route';
 
 const app = express();
 
@@ -48,6 +51,7 @@ app.get('/ready', (_req, res) => {
 
 app.use(["/api/v1/business", "/api/v1/businesses"], BusinessRoutes);
 app.use('/api/v1/businesses/:businessId/categories', CategoryRoutes);
+app.use('/api/v1/businesses/:businessId/delivery-policies', BusinessDeliveryPolicyRoutes);
 app.use('/api/v1/businesses/:businessId', BranchRoutes);
 app.use('/api/v1/auth', AuthRoutes);
 app.use('/api/v1/me/orders', MyOrderRoutes);
@@ -57,6 +61,8 @@ app.use('/api/v1/returns', ReturnRoutes);
 app.use('/api/v1/refunds', RefundRoutes);
 app.use('/api/v1/ai', AssistantRoutes);
 app.use('/api/v1', PaymentRoutes);
+app.use('/api/v1', StorefrontRoutes);
+app.use('/api/v1', CommerceRoutes);
 
 
 app.use(errorHandler)

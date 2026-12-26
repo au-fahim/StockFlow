@@ -66,6 +66,8 @@ model ProductVariant {
   purchaseOrderItems PurchaseOrderItem[]
   goodsReceiptItems GoodsReceiptItem[]
   stockReservations StockReservation[]
+  cartItems         CartItem[]
+  wishlistItems     WishlistItem[]
 
   @@unique([businessId, barcode])
   @@index([businessId])

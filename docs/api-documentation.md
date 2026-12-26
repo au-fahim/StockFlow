@@ -276,14 +276,27 @@ POS orders use source `POS`, require branch and employee actor, and use shared O
 | POST   | `/wishlist/items`                                           | Customer | Add wishlist item          |
 | DELETE | `/wishlist/items/:itemId`                                   | Customer | Remove wishlist item       |
 
-Guests may browse; MVP checkout requires sign-in. Cart does not reserve stock. Checkout recalculates all prices, offers, and availability. Customers can access only their own cart/wishlist. Unpublished, inactive, or branch-disabled products cannot be ordered.
+Delivery policies match an exact city, region, or postal code, or an `ALL` fallback. Branch matches take precedence over business-wide matches; within a scope, postal code takes precedence over city, region, then `ALL`. A zero fee with a start/end window represents a free-delivery promotion. Overlapping active schedules for the same scope and area are rejected. Admins can manage business-wide and branch policies. Assigned Managers can manage branch policies only for branches they manage.
+
+| Method | Endpoint | Access | Purpose |
+| ------ | -------- | ------ | ------- |
+| GET | `/businesses/:businessId/delivery-policies` | Admin | List business and branch policies |
+| POST | `/businesses/:businessId/delivery-policies` | Admin | Create business-wide or branch policy |
+| PATCH | `/businesses/:businessId/delivery-policies/:policyId` | Admin | Update a policy |
+| DELETE | `/businesses/:businessId/delivery-policies/:policyId` | Admin | Deactivate a policy |
+| GET | `/businesses/:businessId/branches/:branchId/delivery-policies` | Admin/assigned Manager | List branch policies |
+| POST | `/businesses/:businessId/branches/:branchId/delivery-policies` | Admin/assigned Manager | Create branch policy |
+| PATCH | `/businesses/:businessId/branches/:branchId/delivery-policies/:policyId` | Admin/assigned Manager | Update branch policy |
+| DELETE | `/businesses/:businessId/branches/:branchId/delivery-policies/:policyId` | Admin/assigned Manager | Deactivate branch policy |
+
+Guests may browse; MVP checkout requires sign-in. Each customer has one cart and one wishlist per business. Cart changes do not reserve stock; availability and prices are read from current branch inventory. Checkout recalculates prices and availability, then creates an active stock reservation with no time-based expiry. Cancellation, rejection, or delivery failure releases it; order completion consumes it. Customers can access only their own cart/wishlist. Unpublished, inactive, or branch-disabled products cannot be ordered.
 
 ### 3.10 Checkout and unified orders
 
 | Method | Endpoint                                   | Access                                              | Purpose                                |
 | ------ | ------------------------------------------ | --------------------------------------------------- | -------------------------------------- |
 | POST   | `/checkout/quote`                          | Customer                                            | Validate cart/calculate quote          |
-| POST   | `/checkout`                                | Customer                                            | Create order and temporary reservation |
+| POST   | `/checkout`                                | Customer                                            | Create order and active stock reservation |
 | POST   | `/orders`                                  | Internal domain workflow; not a bypass route        | Create through validated Order Service |
 | GET    | `/orders`                                  | Admin; scoped Manager/Staff           | List permitted orders                  |
 | GET    | `/orders/:orderId`                         | Authorized business/branch member                   | Get order                              |
@@ -533,7 +546,7 @@ Delivery:
 }
 ```
 
-The server reads the authenticated customer's cart, recalculates price/discount/fees, validates stock, selects or validates the fulfillment branch, creates the order, and reserves stock transactionally.
+The server reads the authenticated customer's cart, recalculates price/discount/fees, validates stock, selects or validates the fulfillment branch, resolves delivery fees against active delivery policies, snapshots delivery address details, and creates the order and non-expiring stock reservation transactionally. The reservation is released on cancellation, rejection, or delivery failure and consumed when the order completes.
 
 ### 4.7 Reject order
 
@@ -709,7 +722,7 @@ RefundStatus: PENDING | APPROVED | REJECTED | PROCESSING | COMPLETED | FAILED
 - Balance update and ledger insert occur in one transaction.
 - Use row locks or atomic conditional updates for concurrent operations.
 - Available stock cannot be negative.
-- Reservation is idempotent and has expiry/release handling.
+- Checkout is idempotent. Stock reservations do not expire by time; order transitions release or consume them.
 - Returned stock is not sellable before inspection.
 - Ledger entries are append-only.
 
@@ -953,8 +966,8 @@ The architecture does not specify every provider/field-level detail. Confirm:
 2. Currency, tax, delivery-fee, and discount calculation rules.
 3. Product/variant attribute schema and image upload lifecycle.
 4. Password reset/email verification provider.
-5. One active cart per customer/business or multiple carts.
-6. Stock reservation expiry and order expiry policy.
+5. One cart per customer/business; cart is reused after successful checkout.
+6. Checkout stock reservations have no time-based expiry; order transitions release or consume them.
 7. Return eligibility windows and approval authority by return type.
 8. Offline bank-transfer evidence upload and dual approval requirements.
 9. Business settings and branch service-area representation.

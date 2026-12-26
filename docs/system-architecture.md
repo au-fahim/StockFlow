@@ -575,8 +575,10 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 
 - Guest users may browse.
 - For the MVP, require customer sign-in before checkout to simplify secure order history and support.
-- Cart content does not reserve stock.
-- Cart prices are indicative; server recalculates them at checkout.
+- Each customer has one cart per business. Cart content does not reserve stock.
+- Cart prices and availability are indicative; server recalculates them at checkout.
+- Successful checkout creates an active stock reservation without a time-based expiry. Cancellation, rejection, or delivery failure releases it; completion consumes it.
+- Delivery fees use business-wide or branch-specific area policies. Branch-specific matches override business-wide matches; within a scope, postal code, city, region, then all-area rules are tried. Managers can manage policies only for their assigned branches.
 - Customer can access only their own cart and wishlist.
 - Unpublished, inactive, or branch-disabled products cannot be ordered.
 
@@ -593,7 +595,7 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 3. For pickup, selects a branch.
 4. For delivery, provides address; system suggests an eligible branch based on stock and service area.
 5. Server recalculates price, discount, delivery charge, and total.
-6. Server validates available stock and creates a temporary stock reservation.
+6. Server validates available stock and creates an active stock reservation without a time-based expiry.
 7. Creates order with source `ONLINE`.
 8. Creates payment record or payment request according to selected method.
 9. Order is shown to the responsible branch.
