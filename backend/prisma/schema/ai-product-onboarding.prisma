@@ -1,0 +1,49 @@
+model AiJob {
+  id                String      @id @default(uuid()) @db.Uuid
+  businessId        String      @map("business_id") @db.Uuid
+  requestedByUserId String      @map("requested_by_user_id") @db.Uuid
+  status            AiJobStatus @default(PENDING)
+  provider          String
+  model             String
+  errorCode         String?     @map("error_code")
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt       DateTime?   @map("completed_at") @db.Timestamptz(6)
+  business          Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  requestedBy       User        @relation("AiJobRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  draft             ProductDraft?
+
+  @@index([businessId, requestedByUserId, createdAt])
+  @@map("ai_jobs")
+}
+
+model ProductDraft {
+  id                  String             @id @default(uuid()) @db.Uuid
+  businessId          String             @map("business_id") @db.Uuid
+  jobId               String             @unique @map("job_id") @db.Uuid
+  requestedByUserId   String             @map("requested_by_user_id") @db.Uuid
+  suggestedCategoryId String?            @map("suggested_category_id") @db.Uuid
+  reviewerMemberId    String?            @map("reviewer_member_id") @db.Uuid
+  productId           String?            @unique @map("product_id") @db.Uuid
+  status              ProductDraftStatus @default(DRAFT)
+  title               String
+  description         String?
+  attributes          Json?
+  tags                String[]           @default([])
+  seoTitle            String?            @map("seo_title")
+  seoDescription      String?            @map("seo_description")
+  sourceImageUrl      String?            @map("source_image_url")
+  reviewNote          String?            @map("review_note")
+  reviewedAt          DateTime?          @map("reviewed_at") @db.Timestamptz(6)
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  business            Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  job                 AiJob              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  requestedBy         User               @relation("ProductDraftRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  suggestedCategory   Category?          @relation("ProductDraftSuggestedCategory", fields: [suggestedCategoryId], references: [id], onDelete: SetNull)
+  reviewer            BusinessMember?    @relation("ProductDraftReviewer", fields: [reviewerMemberId], references: [id], onDelete: SetNull)
+  product             Product?           @relation("ProductDraftCreatedProduct", fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, status, createdAt])
+  @@index([businessId, requestedByUserId])
+  @@map("product_drafts")
+}

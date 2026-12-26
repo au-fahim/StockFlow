@@ -18,6 +18,7 @@ import { StorefrontRoutes } from './app/modules/storefront/storefront.route';
 import { CommerceRoutes } from './app/modules/commerce/commerce.route';
 import { BusinessDeliveryPolicyRoutes } from './app/modules/delivery-policies/delivery-policy.route';
 import { OperationsRoutes } from './app/modules/operations/operations.route';
+import { AiProductOnboardingRoutes } from './app/modules/ai-product-onboarding/ai-product-onboarding.route';
 
 const app = express();
 
@@ -62,6 +63,7 @@ app.use('/api/v1/notifications', NotificationRoutes);
 app.use('/api/v1/returns', ReturnRoutes);
 app.use('/api/v1/refunds', RefundRoutes);
 app.use('/api/v1/ai', AssistantRoutes);
+app.use('/api/v1', AiProductOnboardingRoutes);
 app.use('/api/v1', PaymentRoutes);
 app.use('/api/v1', StorefrontRoutes);
 app.use('/api/v1', CommerceRoutes);

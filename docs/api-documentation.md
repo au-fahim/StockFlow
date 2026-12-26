@@ -203,14 +203,14 @@ SKU, barcode, and product slug are unique within a business. Master identity, ca
 | ------ | -------------------------------------------- | ---------------------------------- | ---------------------------------- |
 | POST   | `/ai/product-onboarding`                     | Authorized business member         | Generate product suggestions/draft |
 | GET    | `/ai/product-onboarding/:jobId`              | Requester/authorized Admin         | Get job result/status              |
-| GET    | `/product-drafts`                            | Admin; requester own | List drafts                        |
-| GET    | `/product-drafts/:draftId`                   | Authorized business member         | Get draft                          |
-| PATCH  | `/product-drafts/:draftId`                   | Draft owner/authorized Admin       | Edit draft                         |
+| GET    | `/product-drafts`                            | Admin/Manager; other members see own | List drafts                     |
+| GET    | `/product-drafts/:draftId`                   | Draft owner/Admin                  | Get draft                          |
+| PATCH  | `/product-drafts/:draftId`                   | Draft owner/Admin                  | Edit draft                         |
 | POST   | `/product-drafts/:draftId/submit-for-review` | Draft owner                        | Submit for review                  |
-| POST   | `/product-drafts/:draftId/approve`           | Admin                | Approve and create/publish product |
-| POST   | `/product-drafts/:draftId/reject`            | Admin                | Reject with reason                 |
+| POST   | `/product-drafts/:draftId/approve`           | Admin                              | Approve and create/publish product |
+| POST   | `/product-drafts/:draftId/reject`            | Admin                              | Reject with reason                 |
 
-AI output is never automatically published. Validate output with Zod. Unknown product specifications remain unknown/null. Validate uploaded file size/type and keep provider keys server-side.
+Onboarding accepts bounded `text`, optional public HTTPS `imageUrl`, optional business `categoryId`, and brand/model hints. It does not upload image files. AI output is validated with Zod and saved as a draft; unknown product specifications remain unknown/null. Approval requires an Admin to provide the final SKU and one or more priced variants. Provider keys stay server-side. Product jobs and drafts are scoped to the configured single business; members may only access their own drafts, while Admins can review business drafts.
 
 ### 3.6 Inventory and adjustments
 
@@ -597,13 +597,15 @@ Provider-specific payload. The handler must verify signature (using raw body if 
 
 ```json
 {
-  "inputText": "Black wireless headphones with charging case",
+  "text": "Black wireless headphones with charging case",
   "categoryId": "category_uuid",
-  "imageAssetId": "validated_media_asset_id"
+  "brandHint": "Example brand",
+  "modelHint": "Model hint",
+  "imageUrl": "https://images.example.com/headphones.jpg"
 }
 ```
 
-Return a job/draft reference and suggestions; do not publish automatically.
+`text` or `imageUrl` is required. The image URL must use HTTPS and cannot target local/private IP literals. Return a job/draft reference and suggestions; do not publish automatically. The Admin approval request supplies `sku`, `variants` (`variantName`, `basePrice`, optional attributes/barcode/costPrice), and optional review note.
 
 ### 4.12 AI customer assistant
 
