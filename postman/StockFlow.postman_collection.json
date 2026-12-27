@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "StockFlow — Complete API Documentation Inventory",
-    "description": "Requests are generated from every method/path row in docs/api-documentation.md section 3. This is the documented API contract inventory; inclusion does not guarantee that a route is implemented or mounted. Replace {} bodies with the request payload described in the API documentation.",
+    "description": "StockFlow backend API inventory generated from docs/api-documentation.md section 3, with realistic demo request bodies derived from the current Zod validation schemas (and docs examples for spec-only endpoints).\n\nQuick start:\n1. Start Postgres + Redis, then in backend/: npm ci, npm run setup, then either npm run db:seed:demo on a fresh DB BEFORE first server boot OR npm run dev to bootstrap the single business/admin from BUSINESS_* and ADMIN_* env values.\n2. POST /auth/login with owner@demo.com / Demo@12345 (from demoSeed.ts). HttpOnly accessToken/refreshToken cookies are stored automatically in the Postman cookie jar; no Authorization header is needed.\n3. GET /auth/me after login and copy your business id into {{businessId}} and your membership id into {{memberId}}.\n4. Demo UUID variables ({{branchId}}, {{variantId}}, {{categoryId}}, ...) are pre-filled with valid UUIDs; replace them with ids returned by create/list endpoints as you progress.\n\nNotes:\n- Business/branch-scoped URLs have been prefixed with /businesses/{{businessId}} (or /business/{{businessId}}) to match the mounted Express routes in src/app.ts. Public category reads stay at /api/v1/categories.\n- Requests with body {} intentionally take no payload (actions such as logout, refresh, deactivate, approve).\n- Some documented endpoints (products, offers, catalog-change-requests, gateway payments, pickup verification, delivery status endpoints, etc.) are specified in the API contract but not yet implemented/mounted in the current backend code; see BACKEND_DEPLOYMENT_CONTEXT.md for the exact live-vs-spec gap list.\n- Headers such as Idempotency-Key (checkout, POS orders, retries) are required by some endpoints; add them manually in Postman.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -21,7 +21,7 @@
             ],
             "url": "{{baseUrl}}/auth/register",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Demo Owner\",\n  \"email\": \"newowner@demo.com\",\n  \"password\": \"Demo@12345\",\n  \"phone\": \"+8801712345678\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -44,7 +44,7 @@
             ],
             "url": "{{baseUrl}}/auth/login",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -122,7 +122,7 @@
             ],
             "url": "{{baseUrl}}/auth/forgot-password",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -145,7 +145,7 @@
             ],
             "url": "{{baseUrl}}/auth/reset-password",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"123456\",\n  \"newPassword\": \"NewDemo@12345\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -168,7 +168,7 @@
             ],
             "url": "{{baseUrl}}/auth/change-password",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"currentPassword\": \"Demo@12345\",\n  \"newPassword\": \"NewDemo@12345\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -207,7 +207,7 @@
             "method": "GET",
             "description": "Access: Business member\nPurpose: Get active workspace",
             "header": [],
-            "url": "{{baseUrl}}/business"
+            "url": "{{baseUrl}}/business/{{businessId}}"
           }
         },
         {
@@ -221,9 +221,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/business",
+            "url": "{{baseUrl}}/business/{{businessId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Daisy Demo Store\",\n  \"settings\": {\n    \"currency\": \"BDT\",\n    \"timezone\": \"Asia/Dhaka\"\n  }\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -239,7 +239,7 @@
             "method": "GET",
             "description": "Access: Admin\nPurpose: List memberships",
             "header": [],
-            "url": "{{baseUrl}}/business/members"
+            "url": "{{baseUrl}}/business/{{businessId}}/members"
           }
         },
         {
@@ -253,9 +253,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/business/admins",
+            "url": "{{baseUrl}}/business/{{businessId}}/admins",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"email\": \"admin2@demo.com\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -271,7 +271,7 @@
             "method": "GET",
             "description": "Access: Admin\nPurpose: Get Admin membership",
             "header": [],
-            "url": "{{baseUrl}}/business/admins/{{memberId}}"
+            "url": "{{baseUrl}}/business/{{businessId}}/admins/{{memberId}}"
           }
         },
         {
@@ -285,9 +285,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/business/admins/{{memberId}}",
+            "url": "{{baseUrl}}/business/{{businessId}}/admins/{{memberId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"role\": \"ADMIN\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -308,9 +308,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/business/admins/{{memberId}}/suspend",
+            "url": "{{baseUrl}}/business/{{businessId}}/admins/{{memberId}}/suspend",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"Temporary security review\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -331,7 +331,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/business/admins/{{memberId}}/reactivate",
+            "url": "{{baseUrl}}/business/{{businessId}}/admins/{{memberId}}/reactivate",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -354,7 +354,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/business/admins/{{memberId}}/deactivate",
+            "url": "{{baseUrl}}/business/{{businessId}}/admins/{{memberId}}/deactivate",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -372,7 +372,7 @@
             "method": "DELETE",
             "description": "Access: Admin; target must not be caller\nPurpose: Remove/soft-remove another eligible Admin",
             "header": [],
-            "url": "{{baseUrl}}/business/admins/{{memberId}}"
+            "url": "{{baseUrl}}/business/{{businessId}}/admins/{{memberId}}"
           }
         }
       ]
@@ -386,7 +386,7 @@
             "method": "GET",
             "description": "Access: Business member\nPurpose: List branches visible to caller",
             "header": [],
-            "url": "{{baseUrl}}/branches"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches"
           }
         },
         {
@@ -400,9 +400,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/branches",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Dhanmondi Branch\",\n  \"code\": \"DHM\",\n  \"address\": \"House 12, Road 7, Dhanmondi, Dhaka\",\n  \"phone\": \"+8801712345678\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -418,7 +418,7 @@
             "method": "GET",
             "description": "Access: Authorized business member\nPurpose: Get branch",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}"
           }
         },
         {
@@ -432,9 +432,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/branches/{{branchId}}",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Dhanmondi Main\",\n  \"phone\": \"+8801712345678\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -455,7 +455,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/branches/{{branchId}}/deactivate",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/deactivate",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -478,7 +478,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/branches/{{branchId}}/reactivate",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/reactivate",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -496,7 +496,7 @@
             "method": "GET",
             "description": "Access: Admin; permitted assigned Manager\nPurpose: List assignments",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}/assignments"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/assignments"
           }
         },
         {
@@ -510,9 +510,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/branches/{{branchId}}/assignments",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/assignments",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"businessMemberId\": \"{{memberId}}\",\n  \"activeFrom\": \"2026-01-01T00:00:00.000Z\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -528,7 +528,7 @@
             "method": "GET",
             "description": "Access: Authorized business member\nPurpose: Get assignment",
             "header": [],
-            "url": "{{baseUrl}}/branch-assignments/{{assignmentId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branch-assignments/{{assignmentId}}"
           }
         },
         {
@@ -542,9 +542,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/branch-assignments/{{assignmentId}}",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branch-assignments/{{assignmentId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -565,7 +565,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/branch-assignments/{{assignmentId}}/end",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branch-assignments/{{assignmentId}}/end",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -583,7 +583,7 @@
             "method": "GET",
             "description": "Access: Admin; member may view own\nPurpose: List member assignments",
             "header": [],
-            "url": "{{baseUrl}}/members/{{memberId}}/assignments"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/members/{{memberId}}/assignments"
           }
         },
         {
@@ -597,9 +597,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/members/{{memberId}}/suspend",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/members/{{memberId}}/suspend",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"Temporary access suspension\",\n  \"endsAt\": \"2027-01-01T00:00:00.000Z\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -620,9 +620,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/members/{{memberId}}/reactivate",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/members/{{memberId}}/reactivate",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -638,7 +638,7 @@
             "method": "GET",
             "description": "Access: Admin; scoped Manager where allowed\nPurpose: Suspension history",
             "header": [],
-            "url": "{{baseUrl}}/members/{{memberId}}/suspensions"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/members/{{memberId}}/suspensions"
           }
         }
       ]
@@ -666,9 +666,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/categories",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/categories",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Electronics\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -698,9 +698,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/categories/{{categoryId}}",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/categories/{{categoryId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Electronics & Gadgets\",\n  \"status\": \"ACTIVE\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -716,7 +716,7 @@
             "method": "DELETE",
             "description": "Access: Admin\nPurpose: Archive when safe",
             "header": [],
-            "url": "{{baseUrl}}/categories/{{categoryId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/categories/{{categoryId}}"
           }
         },
         {
@@ -741,7 +741,7 @@
             ],
             "url": "{{baseUrl}}/products",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"name\": \"Wireless Headphones\",\n  \"sku\": \"AUD-HEAD-001\",\n  \"description\": \"Bluetooth headphones with charging case\",\n  \"status\": \"PUBLISHED\",\n  \"variants\": [\n    {\n      \"variantName\": \"Black\",\n      \"attributes\": {\n        \"color\": \"Black\"\n      },\n      \"barcode\": \"8900000000012\",\n      \"basePrice\": 2490,\n      \"costPrice\": 1600\n    }\n  ],\n  \"images\": [\n    {\n      \"url\": \"https://images.example.com/headphones.jpg\",\n      \"sortOrder\": 0\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -773,7 +773,7 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Wireless Headphones Pro\",\n  \"status\": \"PUBLISHED\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -814,7 +814,7 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}/variants",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"variantName\": \"White\",\n  \"attributes\": {\n    \"color\": \"White\"\n  },\n  \"barcode\": \"8900000000013\",\n  \"basePrice\": 2590,\n  \"costPrice\": 1650\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -846,7 +846,7 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}/variants/{{variantId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"basePrice\": 2690\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -878,7 +878,7 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}/images",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"url\": \"https://images.example.com/headphones-white.jpg\",\n  \"sortOrder\": 1\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -901,7 +901,7 @@
             ],
             "url": "{{baseUrl}}/products/{{productId}}/images/{{imageId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"sortOrder\": 0\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -926,7 +926,7 @@
             "method": "GET",
             "description": "Access: Authorized branch member\nPurpose: List branch assortment",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}/products"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/products"
           }
         },
         {
@@ -935,7 +935,7 @@
             "method": "GET",
             "description": "Access: Authorized branch member\nPurpose: Get branch product",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}/products/{{productId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/products/{{productId}}"
           }
         },
         {
@@ -949,9 +949,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/branches/{{branchId}}/products/{{productId}}",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/products/{{productId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"isAvailable\": true\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -983,7 +983,7 @@
             ],
             "url": "{{baseUrl}}/offers",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Weekend 10% Off\",\n  \"discountType\": \"PERCENTAGE\",\n  \"discountValue\": 10,\n  \"branchId\": \"{{branchId}}\",\n  \"startsAt\": \"2026-12-26T00:00:00.000Z\",\n  \"endsAt\": \"2027-01-05T00:00:00.000Z\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1015,7 +1015,7 @@
             ],
             "url": "{{baseUrl}}/offers/{{offerId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"discountValue\": 15\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1084,7 +1084,7 @@
             ],
             "url": "{{baseUrl}}/catalog-change-requests",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"field\": \"basePrice\",\n  \"proposedValue\": 2790,\n  \"reason\": \"Supplier price increased\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1125,7 +1125,7 @@
             ],
             "url": "{{baseUrl}}/catalog-change-requests/{{requestId}}/approve",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"note\": \"Approved\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1148,7 +1148,7 @@
             ],
             "url": "{{baseUrl}}/catalog-change-requests/{{requestId}}/reject",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"Price not justified\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1176,7 +1176,7 @@
             ],
             "url": "{{baseUrl}}/ai/product-onboarding",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"text\": \"Black wireless headphones with charging case\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandHint\": \"Example brand\",\n  \"modelHint\": \"Q20\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1226,7 +1226,7 @@
             ],
             "url": "{{baseUrl}}/product-drafts/{{draftId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"title\": \"Wireless Headphones\",\n  \"description\": \"Compact Bluetooth headphones\",\n  \"tags\": [\n    \"audio\",\n    \"wireless\"\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1272,7 +1272,7 @@
             ],
             "url": "{{baseUrl}}/product-drafts/{{draftId}}/approve",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"note\": \"Approved for storefront\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"sku\": \"AUD-HEAD-002\",\n  \"variants\": [\n    {\n      \"variantName\": \"Black\",\n      \"attributes\": {\n        \"color\": \"Black\"\n      },\n      \"barcode\": \"8900000000022\",\n      \"basePrice\": 2490,\n      \"costPrice\": 1600\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1295,7 +1295,7 @@
             ],
             "url": "{{baseUrl}}/product-drafts/{{draftId}}/reject",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"note\": \"Insufficient product details\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1316,7 +1316,7 @@
             "method": "GET",
             "description": "Access: Authorized branch member\nPurpose: List branch inventory",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}/inventory"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/inventory"
           }
         },
         {
@@ -1325,7 +1325,7 @@
             "method": "GET",
             "description": "Access: Authorized branch member\nPurpose: Get variant balance",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}/inventory/{{variantId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/inventory/{{variantId}}"
           }
         },
         {
@@ -1334,7 +1334,7 @@
             "method": "GET",
             "description": "Access: Authorized branch member with permission\nPurpose: List ledger entries",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}/inventory-ledger"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/inventory-ledger"
           }
         },
         {
@@ -1343,7 +1343,7 @@
             "method": "GET",
             "description": "Access: Business member; public summary via storefront\nPurpose: Availability summary",
             "header": [],
-            "url": "{{baseUrl}}/inventory/variants/{{variantId}}/availability"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/inventory/variants/{{variantId}}/availability"
           }
         },
         {
@@ -1357,9 +1357,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-adjustment-requests",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-adjustment-requests",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"variantId\": \"{{variantId}}\",\n  \"requestedDelta\": 5,\n  \"reason\": \"Cycle count correction\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1375,7 +1375,7 @@
             "method": "GET",
             "description": "Access: Authorized scope\nPurpose: List requests",
             "header": [],
-            "url": "{{baseUrl}}/stock-adjustment-requests"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-adjustment-requests"
           }
         },
         {
@@ -1384,7 +1384,7 @@
             "method": "GET",
             "description": "Access: Authorized scope\nPurpose: Get request",
             "header": [],
-            "url": "{{baseUrl}}/stock-adjustment-requests/{{requestId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-adjustment-requests/{{requestId}}"
           }
         },
         {
@@ -1398,7 +1398,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-adjustment-requests/{{requestId}}/approve",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-adjustment-requests/{{requestId}}/approve",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -1421,9 +1421,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-adjustment-requests/{{requestId}}/reject",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-adjustment-requests/{{requestId}}/reject",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"Adjustment not supported by count evidence\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1449,9 +1449,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-transfers",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"sourceBranchId\": \"{{branchId}}\",\n  \"destinationBranchId\": \"{{destinationBranchId}}\",\n  \"reason\": \"Replenishment\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"requestedQty\": 10\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1467,7 +1467,7 @@
             "method": "GET",
             "description": "Access: Authorized business/branch member\nPurpose: List permitted transfers",
             "header": [],
-            "url": "{{baseUrl}}/stock-transfers"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers"
           }
         },
         {
@@ -1476,7 +1476,7 @@
             "method": "GET",
             "description": "Access: Authorized source/destination member\nPurpose: Get transfer and events",
             "header": [],
-            "url": "{{baseUrl}}/stock-transfers/{{transferId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers/{{transferId}}"
           }
         },
         {
@@ -1490,7 +1490,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/approve",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers/{{transferId}}/approve",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -1513,9 +1513,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/reject",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers/{{transferId}}/reject",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"Source stock insufficient\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1536,7 +1536,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/cancel",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers/{{transferId}}/cancel",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -1559,9 +1559,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/dispatch",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers/{{transferId}}/dispatch",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"items\": [\n    {\n      \"itemId\": \"{{transferItemId}}\",\n      \"dispatchedQty\": 10\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1582,9 +1582,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/receive",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers/{{transferId}}/receive",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"items\": [\n    {\n      \"itemId\": \"{{transferItemId}}\",\n      \"receivedQty\": 10,\n      \"acceptedQty\": 10,\n      \"damagedQty\": 0\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1605,9 +1605,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/stock-transfers/{{transferId}}/report-discrepancy",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers/{{transferId}}/report-discrepancy",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"2 units damaged in transit\",\n  \"metadata\": {\n    \"damaged\": 2\n  }\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1628,7 +1628,7 @@
             "method": "GET",
             "description": "Access: Admin/assigned Manager/Staff\nPurpose: Search POS products",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}/pos/products"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/pos/products"
           }
         },
         {
@@ -1637,7 +1637,7 @@
             "method": "GET",
             "description": "Access: Same\nPurpose: Resolve barcode",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}/pos/barcode/{{barcode}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/pos/barcode/{{barcode}}"
           }
         },
         {
@@ -1651,9 +1651,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/branches/{{branchId}}/pos/cart-validation",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/pos/cart-validation",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1674,9 +1674,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/pos/orders",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/pos/orders",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"idempotencyKey\": \"pos-demo-000001\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"paymentMethod\": \"CASH\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1692,7 +1692,7 @@
             "method": "GET",
             "description": "Access: Authorized order scope\nPurpose: Receipt data",
             "header": [],
-            "url": "{{baseUrl}}/pos/orders/{{orderId}}/receipt"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/pos/orders/{{orderId}}/receipt"
           }
         },
         {
@@ -1701,7 +1701,7 @@
             "method": "GET",
             "description": "Access: Authorized branch reporting scope\nPurpose: POS summary",
             "header": [],
-            "url": "{{baseUrl}}/branches/{{branchId}}/pos/summary"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/pos/summary"
           }
         }
       ]
@@ -1785,7 +1785,7 @@
             ],
             "url": "{{baseUrl}}/cart/items",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"variantId\": \"{{variantId}}\",\n  \"quantity\": 2\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1808,7 +1808,7 @@
             ],
             "url": "{{baseUrl}}/cart/items/{{itemId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"quantity\": 3\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1858,7 +1858,7 @@
             ],
             "url": "{{baseUrl}}/wishlist/items",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"variantId\": \"{{variantId}}\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1899,7 +1899,7 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/delivery-policies",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Dhaka Standard\",\n  \"areaType\": \"CITY\",\n  \"areaValue\": \"Dhaka\",\n  \"fee\": 60,\n  \"isActive\": true\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1922,7 +1922,7 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/delivery-policies/{{policyId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"fee\": 80,\n  \"isActive\": true\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1963,7 +1963,7 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/delivery-policies",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Dhanmondi Local Delivery\",\n  \"areaType\": \"POSTAL_CODE\",\n  \"areaValue\": \"1205\",\n  \"fee\": 40,\n  \"isActive\": true\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -1986,7 +1986,7 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/delivery-policies/{{policyId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"fee\": 50,\n  \"isActive\": true\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2023,7 +2023,7 @@
             ],
             "url": "{{baseUrl}}/checkout/quote",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"fulfillmentType\": \"PICKUP\",\n  \"branchId\": \"{{branchId}}\",\n  \"paymentMethod\": \"PAY_AT_PICKUP\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2046,7 +2046,7 @@
             ],
             "url": "{{baseUrl}}/checkout",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"fulfillmentType\": \"PICKUP\",\n  \"branchId\": \"{{branchId}}\",\n  \"paymentMethod\": \"PAY_AT_PICKUP\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2067,9 +2067,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"fulfillmentType\": \"DELIVERY\",\n  \"addressId\": \"{{addressId}}\",\n  \"paymentMethod\": \"COD\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2085,7 +2085,7 @@
             "method": "GET",
             "description": "Access: Admin; scoped Manager/Staff\nPurpose: List permitted orders",
             "header": [],
-            "url": "{{baseUrl}}/orders"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders"
           }
         },
         {
@@ -2094,7 +2094,7 @@
             "method": "GET",
             "description": "Access: Authorized business/branch member\nPurpose: Get order",
             "header": [],
-            "url": "{{baseUrl}}/orders/{{orderId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}"
           }
         },
         {
@@ -2126,7 +2126,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/confirm",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/confirm",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -2149,9 +2149,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/reject",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/reject",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"One requested item is unavailable\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2172,9 +2172,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/cancel",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/cancel",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"Customer changed mind\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2195,9 +2195,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/status",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/status",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"status\": \"PROCESSING\",\n  \"reason\": \"Order accepted for preparation\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2213,7 +2213,7 @@
             "method": "GET",
             "description": "Access: Owning Customer/authorized business scope\nPurpose: Status history",
             "header": [],
-            "url": "{{baseUrl}}/orders/{{orderId}}/status-history"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/status-history"
           }
         },
         {
@@ -2227,9 +2227,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/verify-pickup",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/verify-pickup",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"code\": \"482913\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2250,7 +2250,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/mark-delivered",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/mark-delivered",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -2273,9 +2273,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/record-delivery-failure",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/record-delivery-failure",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"Customer unreachable\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2291,7 +2291,7 @@
             "method": "GET",
             "description": "Access: Owning Customer/authorized business member\nPurpose: Fulfillment details",
             "header": [],
-            "url": "{{baseUrl}}/orders/{{orderId}}/fulfillment"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/fulfillment"
           }
         },
         {
@@ -2305,9 +2305,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/fulfillment",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/fulfillment",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"fulfillmentType\": \"DELIVERY\",\n  \"addressId\": \"{{addressId}}\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2328,7 +2328,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/orders/{{orderId}}/pickup-code/resend",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/pickup-code/resend",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -2358,7 +2358,7 @@
             ],
             "url": "{{baseUrl}}/payments/create-intent",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"provider\": \"SSLCOMMERZ\",\n  \"amount\": 1950\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2383,7 +2383,7 @@
             "method": "GET",
             "description": "Access: Owning Customer/authorized business member\nPurpose: Order payments",
             "header": [],
-            "url": "{{baseUrl}}/orders/{{orderId}}/payments"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/payments"
           }
         },
         {
@@ -2399,7 +2399,7 @@
             ],
             "url": "{{baseUrl}}/payments/webhook/{{provider}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"eventId\": \"evt_demo_000001\",\n  \"provider\": \"SSLCOMMERZ\",\n  \"paymentId\": \"{{paymentId}}\",\n  \"status\": \"PAID\",\n  \"amount\": 1950\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2445,7 +2445,7 @@
             ],
             "url": "{{baseUrl}}/payments/{{paymentId}}/verify-offline",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"method\": \"BANK_TRANSFER\",\n  \"reference\": \"TRANSFER-REF-001\",\n  \"amount\": 1950,\n  \"note\": \"Bank transfer evidence checked\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2468,7 +2468,7 @@
             ],
             "url": "{{baseUrl}}/payments/{{paymentId}}/reconcile",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"status\": \"PAID\",\n  \"reason\": \"Bank statement matches offline transfer\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2491,7 +2491,7 @@
             ],
             "url": "{{baseUrl}}/refunds",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"paymentId\": \"{{paymentId}}\",\n  \"amount\": 1950,\n  \"reason\": \"Order rejected after payment\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2599,7 +2599,7 @@
             "method": "GET",
             "description": "Access: Admin\nPurpose: List suppliers",
             "header": [],
-            "url": "{{baseUrl}}/suppliers"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/suppliers"
           }
         },
         {
@@ -2613,9 +2613,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/suppliers",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/suppliers",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Dhaka Wholesale Ltd\",\n  \"contactName\": \"Rahim Uddin\",\n  \"email\": \"sales@dhakawholesale.example\",\n  \"phone\": \"+8801711223344\",\n  \"address\": \"Chawkbazar, Dhaka\",\n  \"notes\": \"Preferred local supplier\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2631,7 +2631,7 @@
             "method": "GET",
             "description": "Access: Admin\nPurpose: Get supplier",
             "header": [],
-            "url": "{{baseUrl}}/suppliers/{{supplierId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/suppliers/{{supplierId}}"
           }
         },
         {
@@ -2645,9 +2645,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/suppliers/{{supplierId}}",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/suppliers/{{supplierId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"contactName\": \"Karim Uddin\",\n  \"phone\": \"+8801799887766\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2668,7 +2668,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/suppliers/{{supplierId}}/deactivate",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/suppliers/{{supplierId}}/deactivate",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -2686,7 +2686,7 @@
             "method": "GET",
             "description": "Access: Admin; assigned receiving users may view relevant PO\nPurpose: List POs",
             "header": [],
-            "url": "{{baseUrl}}/purchase-orders"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/purchase-orders"
           }
         },
         {
@@ -2700,9 +2700,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/purchase-orders",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/purchase-orders",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"supplierId\": \"{{supplierId}}\",\n  \"destinationBranchId\": \"{{branchId}}\",\n  \"notes\": \"Monthly replenishment\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 20,\n      \"unitCost\": 1200\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2718,7 +2718,7 @@
             "method": "GET",
             "description": "Access: Authorized procurement/receiving scope\nPurpose: Get PO",
             "header": [],
-            "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/purchase-orders/{{purchaseOrderId}}"
           }
         },
         {
@@ -2732,9 +2732,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/purchase-orders/{{purchaseOrderId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"notes\": \"Updated monthly replenishment\",\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 25,\n      \"unitCost\": 1200\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2755,7 +2755,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}/approve",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/purchase-orders/{{purchaseOrderId}}/approve",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -2778,7 +2778,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/purchase-orders/{{purchaseOrderId}}/cancel",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/purchase-orders/{{purchaseOrderId}}/cancel",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -2801,9 +2801,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/goods-receipts",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/goods-receipts",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"purchaseOrderId\": \"{{purchaseOrderId}}\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2819,7 +2819,7 @@
             "method": "GET",
             "description": "Access: Authorized business/branch scope\nPurpose: List receipts",
             "header": [],
-            "url": "{{baseUrl}}/goods-receipts"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/goods-receipts"
           }
         },
         {
@@ -2828,7 +2828,7 @@
             "method": "GET",
             "description": "Access: Authorized business/branch scope\nPurpose: Get receipt",
             "header": [],
-            "url": "{{baseUrl}}/goods-receipts/{{receiptId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/goods-receipts/{{receiptId}}"
           }
         },
         {
@@ -2842,9 +2842,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/goods-receipts/{{receiptId}}/submit",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/goods-receipts/{{receiptId}}/submit",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"items\": [\n    {\n      \"itemId\": \"{{receiptItemId}}\",\n      \"receivedQty\": 20,\n      \"acceptedQty\": 20,\n      \"damagedQty\": 0,\n      \"reason\": \"All units in good condition\"\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2865,7 +2865,7 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/goods-receipts/{{receiptId}}/approve",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/goods-receipts/{{receiptId}}/approve",
             "body": {
               "raw": "{}",
               "mode": "raw",
@@ -2888,9 +2888,9 @@
                 "key": "Content-Type"
               }
             ],
-            "url": "{{baseUrl}}/goods-receipts/{{receiptId}}/report-discrepancy",
+            "url": "{{baseUrl}}/businesses/{{businessId}}/goods-receipts/{{receiptId}}/report-discrepancy",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"reason\": \"2 units damaged during delivery\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2927,7 +2927,7 @@
             ],
             "url": "{{baseUrl}}/me/profile",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Demo Customer\",\n  \"phone\": \"+8801712345678\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2959,7 +2959,7 @@
             ],
             "url": "{{baseUrl}}/me/addresses",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"label\": \"Home\",\n  \"recipientName\": \"Demo Customer\",\n  \"phone\": \"+8801712345678\",\n  \"line1\": \"House 12, Road 7, Dhanmondi\",\n  \"city\": \"Dhaka\",\n  \"region\": \"Dhaka\",\n  \"postalCode\": \"1205\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -2991,7 +2991,7 @@
             ],
             "url": "{{baseUrl}}/me/addresses/{{addressId}}",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"label\": \"Office\",\n  \"line1\": \"Level 4, Gulshan Avenue\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -3046,7 +3046,7 @@
             ],
             "url": "{{baseUrl}}/returns",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"reason\": \"Item arrived damaged\",\n  \"items\": [\n    {\n      \"orderItemId\": \"{{orderItemId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -3087,7 +3087,7 @@
             ],
             "url": "{{baseUrl}}/returns/{{returnId}}/inspect",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"items\": [\n    {\n      \"orderItemId\": \"{{orderItemId}}\",\n      \"condition\": \"SELLABLE\"\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -3133,7 +3133,7 @@
             ],
             "url": "{{baseUrl}}/returns/{{returnId}}/reject",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"note\": \"Item does not meet return policy\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -3177,7 +3177,7 @@
             "method": "GET",
             "description": "Access: Admin\nPurpose: Business KPIs",
             "header": [],
-            "url": "{{baseUrl}}/reports/business-summary"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/reports/business-summary"
           }
         },
         {
@@ -3186,7 +3186,7 @@
             "method": "GET",
             "description": "Access: Admin; assigned Manager\nPurpose: Branch KPIs",
             "header": [],
-            "url": "{{baseUrl}}/reports/branch-summary"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/reports/branch-summary"
           }
         },
         {
@@ -3195,7 +3195,7 @@
             "method": "GET",
             "description": "Access: Admin; assigned Manager\nPurpose: Sales report",
             "header": [],
-            "url": "{{baseUrl}}/reports/sales"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/reports/sales"
           }
         },
         {
@@ -3204,7 +3204,7 @@
             "method": "GET",
             "description": "Access: Admin; assigned Manager\nPurpose: Inventory report",
             "header": [],
-            "url": "{{baseUrl}}/reports/inventory"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/reports/inventory"
           }
         },
         {
@@ -3213,7 +3213,7 @@
             "method": "GET",
             "description": "Access: Admin; assigned Manager\nPurpose: Order report",
             "header": [],
-            "url": "{{baseUrl}}/reports/orders"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/reports/orders"
           }
         },
         {
@@ -3222,7 +3222,7 @@
             "method": "GET",
             "description": "Access: Admin; authorized branch scope\nPurpose: Payment summary",
             "header": [],
-            "url": "{{baseUrl}}/reports/payments"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/reports/payments"
           }
         },
         {
@@ -3231,7 +3231,7 @@
             "method": "GET",
             "description": "Access: Admin; assigned Manager\nPurpose: Product performance",
             "header": [],
-            "url": "{{baseUrl}}/reports/products"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/reports/products"
           }
         },
         {
@@ -3240,7 +3240,7 @@
             "method": "GET",
             "description": "Access: Admin; Manager for permitted branch activity\nPurpose: Search audit logs",
             "header": [],
-            "url": "{{baseUrl}}/audit-logs"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/audit-logs"
           }
         },
         {
@@ -3249,7 +3249,7 @@
             "method": "GET",
             "description": "Access: Authorized audit scope\nPurpose: Get audit record",
             "header": [],
-            "url": "{{baseUrl}}/audit-logs/{{auditLogId}}"
+            "url": "{{baseUrl}}/businesses/{{businessId}}/audit-logs/{{auditLogId}}"
           }
         }
       ]
@@ -3348,7 +3348,7 @@
             ],
             "url": "{{baseUrl}}/ai/customer-assistant",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"message\": \"Do you have wireless headphones available for pickup?\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -3389,7 +3389,7 @@
             ],
             "url": "{{baseUrl}}/ai/conversations/{{conversationId}}/messages",
             "body": {
-              "raw": "{}",
+              "raw": "{\n  \"message\": \"What are your delivery fees in Dhaka?\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
@@ -3453,136 +3453,152 @@
       "key": "baseUrl"
     },
     {
-      "value": "",
+      "value": "owner@demo.com",
       "key": "email"
     },
     {
-      "value": "",
+      "value": "Demo@12345",
       "key": "password"
     },
     {
-      "value": "",
+      "value": "20202020-2020-4220-8220-202020202020",
       "key": "addressId"
     },
     {
-      "value": "",
+      "value": "55555555-5555-4555-8555-555555555555",
       "key": "assignmentId"
     },
     {
-      "value": "",
+      "value": "27272727-2727-4727-8727-272727272727",
       "key": "auditLogId"
     },
     {
-      "value": "",
+      "value": "8900000000012",
       "key": "barcode"
     },
     {
-      "value": "",
+      "value": "22222222-2222-4222-8222-222222222222",
       "key": "branchId"
     },
     {
-      "value": "",
+      "value": "11111111-1111-4111-8111-111111111111",
       "key": "businessId"
     },
     {
-      "value": "",
+      "value": "demo",
       "key": "businessSlug"
     },
     {
-      "value": "",
+      "value": "66666666-6666-4666-8666-666666666666",
       "key": "categoryId"
     },
     {
-      "value": "",
+      "value": "25252525-2525-4525-8525-252525252525",
       "key": "conversationId"
     },
     {
-      "value": "",
+      "value": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
       "key": "draftId"
     },
     {
-      "value": "",
+      "value": "99999999-9999-4999-8999-999999999999",
       "key": "imageId"
     },
     {
-      "value": "",
+      "value": "21212121-2121-4221-8221-212121212121",
       "key": "itemId"
     },
     {
-      "value": "",
+      "value": "26262626-2626-4626-8626-262626262626",
       "key": "jobId"
     },
     {
-      "value": "",
+      "value": "44444444-4444-4444-8444-444444444444",
       "key": "memberId"
     },
     {
-      "value": "",
+      "value": "24242424-2424-4424-8424-242424242424",
       "key": "notificationId"
     },
     {
-      "value": "",
+      "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       "key": "offerId"
     },
     {
-      "value": "",
+      "value": "15151515-1515-4515-8515-151515151515",
       "key": "orderId"
     },
     {
-      "value": "",
+      "value": "17171717-1717-4717-8717-171717171717",
       "key": "paymentId"
     },
     {
-      "value": "",
+      "value": "23232323-2323-4323-8323-232323232323",
       "key": "policyId"
     },
     {
-      "value": "",
+      "value": "77777777-7777-4777-8777-777777777777",
       "key": "productId"
     },
     {
-      "value": "",
+      "value": "SSLCOMMERZ",
       "key": "provider"
     },
     {
-      "value": "",
+      "value": "14141414-1414-4414-8414-141414141414",
       "key": "purchaseOrderId"
     },
     {
-      "value": "",
+      "value": "ffffffff-ffff-4fff-8fff-ffffffffffff",
       "key": "receiptId"
     },
     {
-      "value": "",
+      "value": "18181818-1818-4818-8818-181818181818",
       "key": "refundId"
     },
     {
-      "value": "",
+      "value": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       "key": "requestId"
     },
     {
-      "value": "",
+      "value": "19191919-1919-4919-8919-191919191919",
       "key": "returnId"
     },
     {
-      "value": "",
+      "value": "28282828-2828-4828-8828-282828282828",
       "key": "sessionId"
     },
     {
-      "value": "",
+      "value": "wireless-headphones",
       "key": "slug"
     },
     {
-      "value": "",
+      "value": "13131313-1313-4313-8313-131313131313",
       "key": "supplierId"
     },
     {
-      "value": "",
+      "value": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
       "key": "transferId"
     },
     {
-      "value": "",
+      "value": "88888888-8888-4888-8888-888888888888",
       "key": "variantId"
+    },
+    {
+      "key": "destinationBranchId",
+      "value": "33333333-3333-4333-8333-333333333333"
+    },
+    {
+      "key": "transferItemId",
+      "value": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+    },
+    {
+      "key": "receiptItemId",
+      "value": "12121212-1212-4212-8212-121212121212"
+    },
+    {
+      "key": "orderItemId",
+      "value": "16161616-1616-4616-8616-161616161616"
     }
   ]
 }

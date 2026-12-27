@@ -14,14 +14,13 @@ import { CategoryRoutes } from './app/modules/categories/category.route';
 import { CustomerRoutes } from './app/modules/customers/customer.route';
 import { NotificationRoutes } from './app/modules/notifications/notification.route';
 import { MyOrderRoutes, RefundRoutes, ReturnRoutes } from './app/modules/returns/return.route';
-import { AssistantRoutes } from './app/modules/assistant/assistant.route';
-import { BranchRoutes } from './app/modules/branches/branch.route';
 import { PaymentRoutes } from './app/modules/payments/payment.route';
 import { StorefrontRoutes } from './app/modules/storefront/storefront.route';
 import { CommerceRoutes } from './app/modules/commerce/commerce.route';
 import { BusinessDeliveryPolicyRoutes } from './app/modules/delivery-policies/delivery-policy.route';
 import { OperationsRoutes } from './app/modules/operations/operations.route';
 import { AiProductOnboardingRoutes } from './app/modules/ai-product-onboarding/ai-product-onboarding.route';
+import { ProductRoutes } from './app/modules/products/product.route';
 
 const app = express();
 
@@ -61,6 +60,7 @@ app.use('/api/v1/businesses/:businessId/delivery-policies', BusinessDeliveryPoli
 app.use('/api/v1/businesses/:businessId', OperationsRoutes);
 app.use('/api/v1/businesses/:businessId', BranchRoutes);
 app.use('/api/v1/auth', AuthRoutes);
+app.use('/api/v1/products/:businessId', ProductRoutes)
 app.use('/api/v1/me/orders', MyOrderRoutes);
 app.use('/api/v1/me', CustomerRoutes);
 app.use('/api/v1/notifications', NotificationRoutes);
