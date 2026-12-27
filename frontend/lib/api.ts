@@ -76,3 +76,36 @@ export interface BranchAssignment {
   businessMember?: Pick<BusinessMember, 'id' | 'role' | 'status' | 'user'>;
   branch?: Pick<Branch, 'id' | 'name' | 'code'>;
 }
+
+export interface Category {
+  id: string;
+  businessId: string;
+  name: string;
+  slug: string;
+  parentId: string | null;
+  status: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface ProductVariant {
+  id: string;
+  productId: string;
+  variantName: string;
+  barcode: string | null;
+  basePrice: string;
+  costPrice: string | null;
+  status: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface Product {
+  id: string;
+  businessId: string;
+  categoryId: string;
+  name: string;
+  slug: string;
+  sku: string;
+  description: string | null;
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  category: Pick<Category, 'id' | 'name'>;
+  variants: ProductVariant[];
+  images: { id: string; url: string; sortOrder: number }[];
+}
