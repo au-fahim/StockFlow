@@ -1,0 +1,76 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { LayoutDashboard, Store } from 'lucide-react';
+
+function PortalNavigation({ compact = false }: { compact?: boolean }) {
+  const active = usePathname() === '/portal';
+
+  return (
+    <nav aria-label="Portal navigation" className={compact ? 'flex items-center gap-2' : 'space-y-1'}>
+      {!compact && <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--portal-muted)]">Workspace</p>}
+      <Link
+        href="/portal"
+        aria-current={active ? 'page' : undefined}
+        className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-[var(--portal-green-soft)] text-[var(--portal-ink)]' : 'text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)]'}`}
+      >
+        <LayoutDashboard size={18} aria-hidden="true" />
+        Overview
+      </Link>
+    </nav>
+  );
+}
+
+function Brand() {
+  return (
+    <Link href="/portal" className="flex items-center gap-3" aria-label="StockFlow portal home">
+      <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--portal-ink)] text-sm font-bold text-white">S</span>
+      <span>
+        <span className="block text-[15px] font-bold leading-tight tracking-tight text-[var(--portal-ink)]">StockFlow</span>
+        <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.13em] text-[var(--portal-muted)]">Management</span>
+      </span>
+    </Link>
+  );
+}
+
+export default function PortalShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="portal-theme">
+      <div className="flex min-h-screen">
+        <aside className="hidden w-[252px] shrink-0 border-r bg-white px-4 py-6 lg:flex lg:flex-col">
+          <div className="px-2"><Brand /></div>
+          <div className="mt-10"><PortalNavigation /></div>
+          <div className="mt-auto rounded-xl bg-[var(--portal-canvas)] p-3.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--portal-ink)]">
+              <Store size={15} className="text-[var(--portal-green)]" aria-hidden="true" />
+              Business workspace
+            </div>
+            <p className="mt-1.5 text-xs leading-5 text-[var(--portal-muted)]">Role and branch access will load from your account.</p>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between border-b bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+            <div className="flex items-center gap-3">
+              <div className="lg:hidden"><Brand /></div>
+              <p className="hidden text-sm text-[var(--portal-muted)] lg:block"><span className="text-[var(--portal-ink)]">StockFlow</span><span className="mx-2">/</span>Workspace</p>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1.5 text-xs font-medium text-[var(--portal-muted)]">
+              <span className="size-2 rounded-full bg-[var(--portal-green-bright)]" aria-hidden="true" />
+              Single business
+            </span>
+          </header>
+
+          <div className="overflow-x-auto border-b bg-white px-4 py-2.5 lg:hidden sm:px-6">
+            <PortalNavigation compact />
+          </div>
+
+          <main id="main" className="w-full flex-1 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+            {children}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
