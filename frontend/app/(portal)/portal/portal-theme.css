@@ -1,0 +1,21 @@
+.portal-theme {
+  --portal-ink: #023337;
+  --portal-green: #4ea674;
+  --portal-green-bright: #21c45d;
+  --portal-green-soft: #eaf8e7;
+  --portal-canvas: #f7faf8;
+  --portal-surface: #ffffff;
+  --portal-border: #d5dde0;
+  --portal-text: #1f2937;
+  --portal-muted: #6a717f;
+  --portal-danger: #ef4343;
+  --portal-warning: #f0d411;
+  min-height: 100vh;
+  background: var(--portal-canvas);
+  color: var(--portal-text);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+.portal-theme * {
+  border-color: var(--portal-border);
+}
