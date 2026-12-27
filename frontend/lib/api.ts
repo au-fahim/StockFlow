@@ -1,3 +1,10 @@
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 // Small client for the backend response envelope. Calls go through the /api/v1 rewrite.
 export async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const call = () =>
@@ -11,13 +18,37 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
     if (refreshed.ok) response = await call();
   }
   const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(json.message || 'Request failed');
+  if (!response.ok) throw new ApiError(json.message || 'Request failed', response.status);
   return json.data as T;
+}
+
+export type MembershipRole = 'ADMIN' | 'MANAGER' | 'STAFF';
+
+export interface Membership {
+  id: string;
+  businessId: string;
+  role: MembershipRole;
+  branchIds: string[];
 }
 
 export interface Me {
   userId: string;
   name: string;
   email: string;
-  membership: { role: 'ADMIN' | 'MANAGER' | 'STAFF' } | null;
+  memberships: Membership[];
+  /** Compatibility field returned only when the user has exactly one active membership. */
+  membership: Membership | null;
+}
+
+export interface Business {
+  id: string;
+  name: string;
+}
+
+export interface Branch {
+  id: string;
+  businessId: string;
+  name: string;
+  code: string;
+  status: 'ACTIVE' | 'INACTIVE';
 }

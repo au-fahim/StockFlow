@@ -17,7 +17,9 @@ export default function Login() {
     e.preventDefault();
     run(async () => {
       await api('/auth/login', 'POST', { email, password });
-      router.push('/dashboard/user');
+      const next = new URLSearchParams(window.location.search).get('next');
+      const redirectToPortal = next === '/portal' || next?.startsWith('/portal/');
+      router.push(redirectToPortal && next ? next : '/dashboard/user');
     });
   };
 
