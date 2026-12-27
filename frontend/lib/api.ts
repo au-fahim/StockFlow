@@ -109,3 +109,33 @@ export interface Product {
   variants: ProductVariant[];
   images: { id: string; url: string; sortOrder: number }[];
 }
+
+export interface InventoryRecord {
+  id: string | null;
+  branchId: string;
+  variantId: string;
+  quantityOnHand: number;
+  quantityReserved: number;
+  quantityDamaged: number;
+  quantityAvailable: number;
+  lowStockThreshold: number | null;
+  isLowStock: boolean;
+  updatedAt: string | null;
+  product: Pick<Product, 'id' | 'name' | 'sku'>;
+  variant: Pick<ProductVariant, 'id' | 'variantName' | 'barcode'>;
+}
+
+export type StockAdjustmentStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+
+export interface StockAdjustmentRequest {
+  id: string;
+  branchId: string;
+  variantId: string;
+  requestedById: string;
+  requestedDelta: number;
+  reason: string;
+  status: StockAdjustmentStatus;
+  decisionReason: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}

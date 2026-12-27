@@ -10,6 +10,7 @@ function PortalNavigation({ compact = false }: { compact?: boolean }) {
   const { membership } = usePortalAccess();
   const items = [
     { href: '/portal', label: 'Overview', icon: LayoutDashboard },
+    ...(membership ? [{ href: '/portal/inventory', label: 'Inventory', icon: Boxes }] : []),
     ...(membership?.role === 'ADMIN' || membership?.role === 'MANAGER'
       ? [{ href: '/portal/reports', label: 'Reports', icon: BarChart3 }]
       : []),
