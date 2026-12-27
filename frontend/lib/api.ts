@@ -249,3 +249,36 @@ export interface GoodsReceipt {
   branch: Pick<Branch, 'id' | 'name' | 'code'>;
   items: { id: string; variantId: string; expectedQty: number; receivedQty: number; acceptedQty: number; damagedQty: number; reason: string | null; variant: { id: string; variantName: string; product: { id: string; name: string; sku: string } } }[];
 }
+
+export type ReturnStatus = 'REQUESTED' | 'INSPECTED' | 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED';
+export interface ReturnRequest {
+  id: string;
+  businessId: string;
+  branchId: string;
+  orderId: string;
+  orderNumber?: string;
+  customerId: string;
+  reason: string;
+  status: ReturnStatus;
+  note: string | null;
+  createdAt: string;
+  items: { id: string; orderItemId: string; quantity: number; condition: 'SELLABLE' | 'DAMAGED' | null; name?: string }[];
+}
+
+export type RefundStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+export interface RefundRecord {
+  id: string;
+  businessId: string;
+  orderId: string;
+  orderNumber?: string;
+  returnRequestId: string | null;
+  paymentId: string | null;
+  amount: string;
+  reason: string;
+  status: RefundStatus;
+  createdAt: string;
+}
+
+export interface RefundDetails extends RefundRecord {
+  payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string } | null;
+}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeftRight, BarChart3, Boxes, Building2, ClipboardList, LayoutDashboard, LogOut, ShoppingCart, Store, Truck, UsersRound } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Boxes, Building2, ClipboardList, LayoutDashboard, LogOut, RotateCcw, ShoppingCart, Store, Truck, UsersRound } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 
 function PortalNavigation({ compact = false }: { compact?: boolean }) {
@@ -16,6 +16,7 @@ function PortalNavigation({ compact = false }: { compact?: boolean }) {
       { href: '/portal/pos', label: 'Point of sale', icon: ShoppingCart },
       { href: '/portal/transfers', label: 'Stock transfers', icon: ArrowLeftRight },
       { href: '/portal/procurement', label: 'Procurement', icon: Truck },
+      { href: '/portal/returns', label: 'Returns', icon: RotateCcw },
     ] : []),
     ...(membership?.role === 'ADMIN' || membership?.role === 'MANAGER'
       ? [{ href: '/portal/reports', label: 'Reports', icon: BarChart3 }]
