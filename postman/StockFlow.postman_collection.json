@@ -27,7 +27,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -50,7 +52,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -67,13 +71,13 @@
             ],
             "url": "{{baseUrl}}/auth/logout",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -90,13 +94,13 @@
             ],
             "url": "{{baseUrl}}/auth/refresh",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -128,7 +132,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -151,7 +157,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -174,7 +182,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -229,7 +239,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -261,7 +273,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -293,7 +307,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -316,7 +332,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -333,13 +351,13 @@
             ],
             "url": "{{baseUrl}}/business/{{businessId}}/admins/{{memberId}}/reactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -356,13 +374,13 @@
             ],
             "url": "{{baseUrl}}/business/{{businessId}}/admins/{{memberId}}/deactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -408,7 +426,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -440,7 +460,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -457,13 +479,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/deactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -480,13 +502,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/branches/{{branchId}}/reactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -518,7 +540,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -550,7 +574,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -567,13 +593,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/branch-assignments/{{assignmentId}}/end",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -605,7 +631,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -628,7 +656,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -674,7 +704,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -706,7 +738,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -747,7 +781,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -779,7 +815,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -820,7 +858,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -852,7 +892,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -884,7 +926,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -907,7 +951,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -957,7 +1003,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -989,7 +1037,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1021,7 +1071,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1038,13 +1090,13 @@
             ],
             "url": "{{baseUrl}}/offers/{{offerId}}/activate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1061,13 +1113,13 @@
             ],
             "url": "{{baseUrl}}/offers/{{offerId}}/deactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1090,7 +1142,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1131,7 +1185,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1148,13 +1204,15 @@
             ],
             "url": "{{baseUrl}}/catalog-change-requests/{{requestId}}/reject",
             "body": {
-              "raw": "{\n  \"reason\": \"Price not justified\"\n}",
+            "raw": "{\n  \"reason\": \"Price not justified\"\n}",
               "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -1182,7 +1240,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1232,7 +1292,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1249,13 +1311,13 @@
             ],
             "url": "{{baseUrl}}/product-drafts/{{draftId}}/submit-for-review",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1278,7 +1340,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1301,7 +1365,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -1365,7 +1431,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1400,13 +1468,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/stock-adjustment-requests/{{requestId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1429,7 +1497,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -1457,7 +1527,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1492,13 +1564,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers/{{transferId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1521,7 +1593,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1538,13 +1612,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/stock-transfers/{{transferId}}/cancel",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1567,7 +1641,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1590,7 +1666,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1613,7 +1691,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -1659,7 +1739,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1682,7 +1764,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1791,7 +1875,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1814,7 +1900,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1864,7 +1952,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1905,7 +1995,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1928,7 +2020,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1969,7 +2063,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -1992,7 +2088,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2029,7 +2127,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2052,7 +2152,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2075,7 +2177,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2128,13 +2232,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/confirm",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2157,7 +2261,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2180,7 +2286,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2203,7 +2311,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2235,7 +2345,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2252,13 +2364,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/mark-delivered",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2281,7 +2393,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2313,7 +2427,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2330,13 +2446,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/pickup-code/resend",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -2364,7 +2480,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2405,7 +2523,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2422,13 +2542,13 @@
             ],
             "url": "{{baseUrl}}/payments/{{paymentId}}/record-cash",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2451,7 +2571,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2474,7 +2596,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2497,7 +2621,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2532,13 +2658,13 @@
             ],
             "url": "{{baseUrl}}/refunds/{{refundId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2555,13 +2681,13 @@
             ],
             "url": "{{baseUrl}}/refunds/{{refundId}}/reject",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2578,13 +2704,13 @@
             ],
             "url": "{{baseUrl}}/refunds/{{refundId}}/process",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -2621,7 +2747,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2653,7 +2781,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2670,13 +2800,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/suppliers/{{supplierId}}/deactivate",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2708,7 +2838,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2740,7 +2872,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2757,13 +2891,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/purchase-orders/{{purchaseOrderId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2780,13 +2914,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/purchase-orders/{{purchaseOrderId}}/cancel",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2809,7 +2943,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2844,13 +2980,16 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/goods-receipts/{{receiptId}}/submit",
             "body": {
+
               "raw": "{\n  \"items\": [\n    {\n      \"itemId\": \"{{receiptItemId}}\",\n      \"receivedQty\": 20,\n      \"acceptedQty\": 20,\n      \"damagedQty\": 0,\n      \"reason\": \"All units in good condition\"\n    }\n  ]\n}",
               "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2867,13 +3006,13 @@
             ],
             "url": "{{baseUrl}}/businesses/{{businessId}}/goods-receipts/{{receiptId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2896,7 +3035,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -2933,7 +3074,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2965,7 +3108,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -2997,7 +3142,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3023,13 +3170,13 @@
             ],
             "url": "{{baseUrl}}/me/addresses/{{addressId}}/set-default",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3052,7 +3199,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3093,7 +3242,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3110,13 +3261,13 @@
             ],
             "url": "{{baseUrl}}/returns/{{returnId}}/approve",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3139,7 +3290,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3156,13 +3309,13 @@
             ],
             "url": "{{baseUrl}}/returns/{{returnId}}/complete",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         }
@@ -3288,13 +3441,13 @@
             ],
             "url": "{{baseUrl}}/notifications/{{notificationId}}/read",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3311,13 +3464,13 @@
             ],
             "url": "{{baseUrl}}/notifications/read-all",
             "body": {
-              "raw": "{}",
-              "mode": "raw",
               "options": {
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3354,7 +3507,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
@@ -3395,7 +3550,9 @@
                 "raw": {
                   "language": "json"
                 }
-              }
+              },
+              "mode": "raw",
+              "raw": "{}"
             }
           }
         },
