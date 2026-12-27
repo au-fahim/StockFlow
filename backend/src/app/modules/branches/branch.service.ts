@@ -230,10 +230,15 @@ const suspendMember = async (businessId: string, targetMemberId: string, actorUs
             await requireManagerCanSuspend(tx, businessId, actorMemberId, targetMemberId, payload.branchId);
         }
         if (target.status !== 'ACTIVE') throw conflict('Only an active member can be suspended');
+
         if (payload.endsAt && new Date(payload.endsAt) <= new Date()) throw new AppError(httpStatus.BAD_REQUEST, 'Suspension expiry must be in the future');
+
         if (payload.branchId) await ensureBranch(tx, businessId, payload.branchId);
+
         if (!isAdmin && !payload.branchId) throw new AppError(httpStatus.BAD_REQUEST, 'A branch is required for a scoped Manager suspension');
+
         if (!payload.branchId && payload.endsAt) throw new AppError(httpStatus.BAD_REQUEST, 'Business-wide suspensions are reactivated explicitly and cannot have an automatic expiry');
+        
         if (target.role === 'ADMIN' && payload.branchId) throw new AppError(httpStatus.BAD_REQUEST, 'Admin suspensions must apply to the whole business');
         if (target.role === 'ADMIN') {
             const activeAdmins = await tx.businessMember.count({ where: { businessId, role: 'ADMIN', status: 'ACTIVE' } });
