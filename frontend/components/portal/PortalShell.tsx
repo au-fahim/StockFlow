@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, LayoutDashboard, LogOut, Store, UsersRound } from 'lucide-react';
+import { BarChart3, Building2, LayoutDashboard, LogOut, Store, UsersRound } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 
 function PortalNavigation({ compact = false }: { compact?: boolean }) {
@@ -10,6 +10,9 @@ function PortalNavigation({ compact = false }: { compact?: boolean }) {
   const { membership } = usePortalAccess();
   const items = [
     { href: '/portal', label: 'Overview', icon: LayoutDashboard },
+    ...(membership?.role === 'ADMIN' || membership?.role === 'MANAGER'
+      ? [{ href: '/portal/reports', label: 'Reports', icon: BarChart3 }]
+      : []),
     ...(membership?.role === 'ADMIN'
       ? [
           { href: '/portal/admin/branches', label: 'Branches', icon: Building2 },
