@@ -18,8 +18,10 @@ export default function Login() {
     run(async () => {
       await api('/auth/login', 'POST', { email, password });
       const next = new URLSearchParams(window.location.search).get('next');
-      const redirectToPortal = next === '/portal' || next?.startsWith('/portal/');
-      router.push(redirectToPortal && next ? next : '/dashboard/user');
+      const destination = next === '/dashboard/user' || next?.startsWith('/dashboard/user/')
+        ? next
+        : '/dashboard/user';
+      router.replace(destination);
     });
   };
 
@@ -60,6 +62,9 @@ export default function Login() {
 
         <p className="mt-8 text-center text-muted">
           Don&apos;t have an account? <Link href="/register" className="text-accent font-medium hover:underline">Sign Up</Link>
+        </p>
+        <p className="mt-3 text-center text-sm text-muted">
+          Admin, Manager, or Staff? <Link href="/portal/login" className="text-accent font-medium hover:underline">Open the management portal</Link>
         </p>
       </div>
     </div>

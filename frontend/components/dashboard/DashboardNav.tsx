@@ -14,16 +14,6 @@ const groups = [
       { href: '/dashboard/user/profile', label: 'Profile Settings' },
     ],
   },
-  {
-    title: 'Admin Menu',
-    links: [
-      { href: '/dashboard/admin', label: 'Admin Overview' },
-      { href: '/dashboard/admin/items', label: 'Manage Items' },
-      { href: '/dashboard/admin/users', label: 'Manage Users' },
-      { href: '/dashboard/admin/analytics', label: 'Analytics' },
-      { href: '/dashboard/admin/returns', label: 'Returns & Refunds' },
-    ],
-  },
 ];
 
 export default function DashboardNav() {
