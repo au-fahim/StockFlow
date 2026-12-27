@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { api, ApiError, type Branch, type Business, type Me, type Membership } from '@/lib/api';
 
 interface PortalAccessValue {
@@ -30,6 +30,7 @@ const selectedBranchKey = (businessId: string) => `stockflow.portal.branch.${bus
 
 export function PortalAccessProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
@@ -57,14 +58,14 @@ export function PortalAccessProvider({ children }: { children: React.ReactNode }
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setRedirecting(true);
-        router.replace('/login?next=%2Fportal');
+        router.replace(`/portal/login?next=${encodeURIComponent(pathname)}`);
       } else {
         setContextError(error instanceof Error ? error.message : 'Could not load your account.');
       }
     } finally {
       setAuthLoading(false);
     }
-  }, [router]);
+  }, [pathname, router]);
 
   useEffect(() => {
     void loadMe();
@@ -162,7 +163,7 @@ export function PortalAccessProvider({ children }: { children: React.ReactNode }
       await api('/auth/logout', 'POST');
       window.sessionStorage.removeItem(selectedBusinessKey);
       if (membership) window.sessionStorage.removeItem(selectedBranchKey(membership.businessId));
-      router.replace('/login');
+      router.replace('/portal/login');
     } catch (error) {
       setContextError(error instanceof Error ? error.message : 'Could not sign out.');
     }

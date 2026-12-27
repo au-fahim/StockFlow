@@ -31,14 +31,14 @@ Restart the frontend after changing the environment file. At the repository root
 
 1. Open the home page, browse **Shop**, and open a product for details.
 2. Add products to the cart and review the checkout screen.
-3. Register or sign in to access customer account pages such as profile, addresses, orders, and wishlist.
+3. Register, verify the email code, or sign in at `/login` to access customer account pages such as profile, addresses, orders, and wishlist.
 4. Use the account and help pages to explore order and return information.
 
 The storefront includes demo content. Checkout submission, order tracking, contact, and newsletter actions are not all connected to backend services yet; check the page feedback and project demo notes before treating them as completed transactions.
 
 ### Admin portal
 
-1. Sign in with an account that has an **Admin** membership.
+1. Sign in at `/portal/login` with an account that has an **Admin** membership. Managers and Staff use this same portal login page; customer sign-in stays at `/login`.
 2. Open **Portal** (`/portal`) and select a business. Admins can view business-wide information and choose a branch where a workflow requires one.
 3. Use **Branches** to create or manage store branches.
 4. Open a branch's **Assignments** to assign active Managers or Staff to that branch.

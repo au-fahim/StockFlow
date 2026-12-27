@@ -1,50 +1,36 @@
-export default function UserDashboard() {
-  return (
-    <div>
-      <h1 className="font-display text-4xl mb-8">User Overview</h1>
-      
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-        <div className="bg-white p-6 rounded-2xl border border-line">
-           <h3 className="text-muted mb-2">Total Orders</h3>
-           <div className="text-3xl font-bold">12</div>
-        </div>
-        <div className="bg-white p-6 rounded-2xl border border-line">
-           <h3 className="text-muted mb-2">Wishlist</h3>
-           <div className="text-3xl font-bold">5 Items</div>
-        </div>
-        <div className="bg-white p-6 rounded-2xl border border-line">
-           <h3 className="text-muted mb-2">Account Status</h3>
-           <div className="text-3xl font-bold text-green-500">Active</div>
-        </div>
-      </div>
+'use client';
 
-      <h2 className="text-2xl font-bold mb-6">Recent Orders</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-line">
-              <th className="py-4 px-4 font-bold">Order ID</th>
-              <th className="py-4 px-4 font-bold">Date</th>
-              <th className="py-4 px-4 font-bold">Status</th>
-              <th className="py-4 px-4 font-bold">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[1, 2, 3].map(i => (
-              <tr key={i} className="border-b border-line hover:bg-white transition-colors">
-                <td className="py-4 px-4">#ORD-2026-00{i}</td>
-                <td className="py-4 px-4">Aug {10 + i}, 2026</td>
-                <td className="py-4 px-4">
-                  <span className="px-3 py-1 bg-green-500/10 text-green-500 rounded-full text-xs font-bold">
-                    Delivered
-                  </span>
-                </td>
-                <td className="py-4 px-4">৳240.00</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+import Link from 'next/link';
+import { useData } from '@/lib/useApi';
+
+interface Profile {
+  name: string;
+}
+
+const sections = [
+  { href: '/dashboard/user/orders', title: 'My orders', description: 'Review purchases, cancel eligible orders, or request a return.' },
+  { href: '/dashboard/user/wishlist', title: 'Wishlist', description: 'Keep products you want to revisit in one place.' },
+  { href: '/dashboard/user/addresses', title: 'Saved addresses', description: 'Manage delivery details for future orders.' },
+  { href: '/dashboard/user/profile', title: 'Profile settings', description: 'Update your details, password, and signed-in devices.' },
+];
+
+export default function UserDashboard() {
+  const { data, error } = useData<Profile>('/me/profile');
+
+  return (
+    <section>
+      <p className="eyebrow mb-2">Customer account</p>
+      <h1 className="font-display text-4xl">{data ? `Welcome, ${data.name}` : 'Your account'}</h1>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">Manage your orders and account details from one place.</p>
+      {error && <p role="alert" className="mt-4 rounded-xl border border-line bg-white p-4 text-sm text-muted">{error}</p>}
+      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        {sections.map((section) => (
+          <Link key={section.href} href={section.href} className="rounded-2xl border border-line bg-white p-5 transition-colors hover:border-accent">
+            <h2 className="text-lg font-semibold">{section.title}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">{section.description}</p>
+          </Link>
+        ))}
       </div>
-    </div>
+    </section>
   );
 }
