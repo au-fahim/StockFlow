@@ -139,3 +139,47 @@ export interface StockAdjustmentRequest {
   createdAt: string;
   resolvedAt: string | null;
 }
+
+export type OrderStatus = 'PENDING_BRANCH_CONFIRMATION' | 'CONFIRMED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'OUT_FOR_DELIVERY' | 'COMPLETED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED' | 'DELIVERY_FAILED';
+
+export interface BusinessOrder {
+  id: string;
+  orderNumber: string;
+  source: 'ONLINE' | 'POS';
+  branchId: string;
+  fulfillmentType: 'PICKUP' | 'DELIVERY' | 'IN_STORE';
+  orderStatus: OrderStatus;
+  grandTotal: string;
+  placedAt: string;
+  items: { id: string; productNameSnapshot: string; skuSnapshot: string; variantSnapshot: { variantName?: string } | null; unitPrice: string; quantity: number; discount: string }[];
+  payments: { id: string; method: string; status: string; amount: string }[];
+  statusHistory: { id: string; fromStatus: OrderStatus | null; toStatus: OrderStatus; reason: string | null; createdAt: string }[];
+}
+
+export interface PosProduct {
+  productId: string;
+  productName: string;
+  sku: string;
+  variantId: string;
+  variantName: string;
+  barcode: string | null;
+  price: string;
+  quantityAvailable: number;
+  images: { id: string; url: string; sortOrder: number }[];
+}
+
+export interface PosCartValidation {
+  valid: boolean;
+  items: { variantId: string; productName: string; sku: string; variantName: string; unitPrice: string; quantity: number; quantityAvailable: number; available: boolean; lineTotal: string }[];
+  subtotal: string;
+  discountTotal: string;
+  grandTotal: string;
+}
+
+export interface PosSummary {
+  date: string;
+  branchId: string;
+  completedSales: number;
+  grossSales: string;
+  payments: { method: string; status: string; _sum: { amount: string | null }; _count: { id: number } }[];
+}
