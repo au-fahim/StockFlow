@@ -125,9 +125,8 @@ const assertCooldown = async (key: string) => {
 
 const register = async (payload: TRegisterPayload) => {
   const email = payload.email.trim().toLowerCase();
-  if (await prisma.user.findUnique({ where: { email } })) {
-    throw new AppError(status.CONFLICT, "User with this email already exists")
-  };
+  // Stay silent for existing accounts so the endpoint cannot reveal registered addresses.
+  if (await prisma.user.findUnique({ where: { email } })) return;
 
   const key = `pending-registration:${email}`;
   await assertCooldown(key);
@@ -354,9 +353,8 @@ const changePassword = async (
 const forgotPassword = async (payload: TForgotPasswordPayload) => {
   const email = payload.email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || user.deletedAt) {
-    throw new AppError(status.NOT_FOUND, "No account found with this email")
-  };
+  // Generic response for unknown/deleted/inactive accounts to avoid disclosing registered addresses.
+  if (!user || user.deletedAt || user.status !== 'ACTIVE') return;
 
   const key = passwordResetKey(email);
   // Stay silent during cooldown so the response cannot reveal an existing account.

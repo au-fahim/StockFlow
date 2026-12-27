@@ -4,7 +4,8 @@ import { requireBusinessRole } from '../../middlewares/requireBusinessRole';
 import { OperationsController } from './operations.controller';
 
 const router = Router({ mergeParams: true });
-router.use(requireAuth, requireBusinessRole('ADMIN', 'MANAGER'));
+// Only reports and audit logs require elevated roles; other business routes enforce their own guards.
+router.use(['/reports', '/audit-logs'], requireAuth, requireBusinessRole('ADMIN', 'MANAGER'));
 router.get('/reports/business-summary', OperationsController.businessSummary);
 router.get('/reports/branch-summary', OperationsController.branchSummary);
 router.get('/reports/sales', OperationsController.salesReport);
