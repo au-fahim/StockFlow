@@ -50,5 +50,29 @@ export interface Branch {
   businessId: string;
   name: string;
   code: string;
+  address: string | null;
+  phone: string | null;
   status: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface BusinessMember {
+  id: string;
+  businessId: string;
+  role: MembershipRole;
+  status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' | 'REMOVED';
+  joinedAt: string;
+  user: { id: string; name: string; email: string; phone: string | null };
+  assignments: BranchAssignment[];
+}
+
+export interface BranchAssignment {
+  id: string;
+  businessId: string;
+  businessMemberId: string;
+  branchId: string;
+  status: 'ACTIVE' | 'ENDED';
+  activeFrom: string;
+  activeTo: string | null;
+  businessMember?: Pick<BusinessMember, 'id' | 'role' | 'status' | 'user'>;
+  branch?: Pick<Branch, 'id' | 'name' | 'code'>;
 }

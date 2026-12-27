@@ -2,23 +2,39 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, LogOut, Store } from 'lucide-react';
+import { Building2, LayoutDashboard, LogOut, Store, UsersRound } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 
 function PortalNavigation({ compact = false }: { compact?: boolean }) {
-  const active = usePathname() === '/portal';
+  const pathname = usePathname();
+  const { membership } = usePortalAccess();
+  const items = [
+    { href: '/portal', label: 'Overview', icon: LayoutDashboard },
+    ...(membership?.role === 'ADMIN'
+      ? [
+          { href: '/portal/admin/branches', label: 'Branches', icon: Building2 },
+          { href: '/portal/admin/team', label: 'Team', icon: UsersRound },
+        ]
+      : []),
+  ];
 
   return (
     <nav aria-label="Portal navigation" className={compact ? 'flex items-center gap-2' : 'space-y-1'}>
       {!compact && <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--portal-muted)]">Workspace</p>}
-      <Link
-        href="/portal"
-        aria-current={active ? 'page' : undefined}
-        className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-[var(--portal-green-soft)] text-[var(--portal-ink)]' : 'text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)]'}`}
-      >
-        <LayoutDashboard size={18} aria-hidden="true" />
-        Overview
-      </Link>
+      {items.map(({ href, label, icon: Icon }) => {
+        const active = href === '/portal' ? pathname === href : pathname.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? 'page' : undefined}
+            className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-[var(--portal-green-soft)] text-[var(--portal-ink)]' : 'text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)]'}`}
+          >
+            <Icon size={18} aria-hidden="true" />
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
