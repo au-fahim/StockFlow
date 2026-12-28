@@ -37,7 +37,7 @@ export default function ProductCard({
     <article className="group relative flex flex-col h-full">
       <div
         className={`relative overflow-hidden rounded-2xl bg-well ${
-          variant === 'feature' ? 'aspect-[4/5] lg:aspect-auto lg:flex-1 lg:min-h-[520px]' : 'aspect-[4/5]'
+          variant === 'feature' ? 'aspect-[4/5] lg:aspect-auto lg:flex-1 lg:min-h-[520px]' : 'aspect-[3/2]'
         }`}
       >
         <Link href={href} aria-label={title} className="absolute inset-0 z-[1]">
