@@ -22,9 +22,12 @@ export default function LiveProduct({ slug }: { slug: string }) {
       const item = await api<StoreProduct>(`/storefront/${store.slug}/products/${slug}?branchId=${selectedBranch.id}`);
       if (!active) return;
       setBranch(selectedBranch); setProduct(item); setVariantId(item.variants[0]?.id ?? '');
+      let previous: string[] = [];
+      try { previous = JSON.parse(localStorage.getItem('stockflow-last-viewed') ?? '[]') as string[]; } catch { previous = []; }
+      localStorage.setItem('stockflow-last-viewed', JSON.stringify([item.id, ...previous.filter((id) => id !== item.id)].slice(0, 12)));
     }).catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Could not load this product.'); });
     return () => { active = false; };
-  }, [slug, cartItems, addToCart]);
+  }, [slug, cartItems[0]?.branchId, addToCart]);
   if (error) return <main className="container mx-auto max-w-4xl px-4 py-20 text-center"><h1 className="font-display text-3xl">Product unavailable</h1><p role="alert" className="mt-3 text-sm text-muted">{error}</p><Link href="/shop" className="btn btn-primary mt-6">Back to shop</Link></main>;
   if (!product || !branch) return <main className="container mx-auto px-4 py-24 text-center text-muted">Loading product…</main>;
   const variant = product.variants.find((item) => item.id === variantId);

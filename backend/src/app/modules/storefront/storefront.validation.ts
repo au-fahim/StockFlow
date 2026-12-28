@@ -17,8 +17,12 @@ export const storefrontCategoryQuerySchema = z.object({ branchId: uuid.optional(
 export const storefrontBrandingSchema = z.object({
   name: z.string().trim().min(1).max(120),
   logoUrl: z.url().nullable(),
+  faviconUrl: z.url().nullable(),
   description: z.string().trim().max(500),
   managerMemberIds: z.array(uuid).max(100).optional(),
+  heroSlides: z.array(z.object({ id: z.string().min(1).max(80), title: z.string().trim().min(1).max(140), subtitle: z.string().trim().max(300), imageUrl: z.url(), href: z.string().trim().min(1).max(500), ctaLabel: z.string().trim().min(1).max(60) }).strict()).max(8),
+  promoCards: z.array(z.object({ id: z.string().min(1).max(80), title: z.string().trim().min(1).max(140), subtitle: z.string().trim().max(300), imageUrl: z.url(), href: z.string().trim().min(1).max(500), ctaLabel: z.string().trim().min(1).max(60) }).strict()).max(8),
+  homeSections: z.object({ highlighted: z.array(uuid).max(20), trending: z.array(uuid).max(20), newArrivals: z.array(uuid).max(20), mostWanted: z.array(uuid).max(20), hotSelling: z.array(uuid).max(20) }).strict(),
 }).strict();
 
 export type TStorefrontListQuery = z.infer<typeof storefrontListQuerySchema>;

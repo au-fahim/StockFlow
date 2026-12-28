@@ -59,7 +59,10 @@ const updateBranding = catchAsync(async (req, res) => {
   send(res, { message: 'Storefront branding updated successfully', data: await StorefrontService.updateBranding(businessId, member.id, member.role as 'ADMIN' | 'MANAGER', req.body) });
 });
 
-const cloudinaryUploadSignature = catchAsync(async (_req, res) => {
+const cloudinaryUploadSignature = catchAsync(async (req, res) => {
+  const member = currentBusinessMember(req);
+  const businessId = z.uuid().parse(req.params.businessId);
+  await StorefrontService.assertCanManageStorefront(businessId, member.id, member.role as 'ADMIN' | 'MANAGER');
   const { cloudName, apiKey, apiSecret } = config.cloudinary;
   if (!cloudName || !apiKey || !apiSecret) throw new AppError(httpStatus.SERVICE_UNAVAILABLE, 'Cloudinary is not configured. Add CLOUDINARY_* values to backend/.env and restart the API.');
   const timestamp = Math.floor(Date.now() / 1000);
