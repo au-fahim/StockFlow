@@ -14,5 +14,11 @@ export const storefrontListQuerySchema = z.object({
   branchId: uuid.optional(),
 }).strict();
 export const storefrontCategoryQuerySchema = z.object({ branchId: uuid.optional() }).strict();
+export const storefrontBrandingSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  logoUrl: z.url().nullable(),
+  description: z.string().trim().max(500),
+  managerMemberIds: z.array(uuid).max(100).optional(),
+}).strict();
 
 export type TStorefrontListQuery = z.infer<typeof storefrontListQuerySchema>;

@@ -19,7 +19,7 @@ function PortalNavigation({ compact = false }: { compact?: boolean }) {
       { href: '/portal/returns', label: 'Returns', icon: RotateCcw },
     ] : []),
     ...(membership?.role === 'ADMIN' || membership?.role === 'MANAGER'
-      ? [{ href: '/portal/reports', label: 'Reports', icon: BarChart3 }]
+      ? [{ href: '/portal/reports', label: 'Reports', icon: BarChart3 }, { href: '/portal/storefront', label: 'Online storefront', icon: Store }]
       : []),
     ...(membership?.role === 'ADMIN'
       ? [

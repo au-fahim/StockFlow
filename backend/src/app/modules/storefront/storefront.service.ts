@@ -2,6 +2,7 @@ import httpStatus from 'http-status';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
+import { auditLog } from '../../utils/auditLog';
 import type { TStorefrontListQuery } from './storefront.validation';
 
 const notFound = () => new AppError(httpStatus.NOT_FOUND, 'Storefront resource not found');
@@ -9,10 +10,34 @@ const notFound = () => new AppError(httpStatus.NOT_FOUND, 'Storefront resource n
 const getBusiness = async (businessSlug: string) => {
   const business = await prisma.business.findFirst({
     where: { slug: businessSlug, status: 'ACTIVE' },
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, settings: true },
   });
   if (!business) throw notFound();
   return business;
+};
+
+const updateBranding = async (businessId: string, memberId: string, role: 'ADMIN' | 'MANAGER', input: { name: string; logoUrl: string | null; description: string; managerMemberIds?: string[] }) => {
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { id: true, name: true, settings: true } });
+  if (!business) throw notFound();
+  const settings = (business.settings && typeof business.settings === 'object' && !Array.isArray(business.settings) ? business.settings : {}) as Record<string, unknown>;
+  const current = (settings.storefront && typeof settings.storefront === 'object' && !Array.isArray(settings.storefront) ? settings.storefront : {}) as Record<string, unknown>;
+  const allowedManagers = Array.isArray(current.managerMemberIds) ? current.managerMemberIds.filter((id): id is string => typeof id === 'string') : [];
+  if (role !== 'ADMIN' && !allowedManagers.includes(memberId)) throw new AppError(httpStatus.FORBIDDEN, 'You do not have permission to manage storefront branding');
+  let managerMemberIds = allowedManagers;
+  if (role === 'ADMIN' && input.managerMemberIds) {
+    const managers = await prisma.businessMember.findMany({ where: { id: { in: input.managerMemberIds }, businessId, role: 'MANAGER', status: 'ACTIVE' }, select: { id: true } });
+    if (managers.length !== new Set(input.managerMemberIds).size) throw new AppError(httpStatus.BAD_REQUEST, 'Only active managers in this business can be granted storefront access');
+    managerMemberIds = managers.map(({ id }) => id);
+  }
+  const storefront = { name: input.name.trim(), logoUrl: input.logoUrl, description: input.description.trim(), managerMemberIds };
+  const updatedSettings = { ...settings, storefront };
+  const member = await prisma.businessMember.findFirst({ where: { id: memberId, businessId }, select: { userId: true } });
+  if (!member) throw new AppError(httpStatus.FORBIDDEN, 'Business membership is not active');
+  await prisma.$transaction(async (tx) => {
+    await tx.business.update({ where: { id: businessId }, data: { settings: updatedSettings } });
+    await auditLog(tx, { businessId, actorUserId: member.userId, actorMemberId: memberId, action: 'STOREFRONT_BRANDING_UPDATED', entityType: 'Business', entityId: businessId, metadata: { managerAccessCount: managerMemberIds.length } });
+  });
+  return { businessName: business.name, ...storefront };
 };
 
 const ensureBranch = async (businessId: string, branchId: string) => {
@@ -82,12 +107,20 @@ const shapeProduct = (product: Prisma.ProductGetPayload<{ select: typeof product
 
 const getStorefront = async (businessSlug: string) => {
   const business = await getBusiness(businessSlug);
+  const settings = business.settings && typeof business.settings === 'object' && !Array.isArray(business.settings) ? business.settings as Record<string, unknown> : {};
+  const storefront = settings.storefront && typeof settings.storefront === 'object' && !Array.isArray(settings.storefront) ? settings.storefront as Record<string, unknown> : {};
   const branches = await prisma.branch.findMany({
     where: { businessId: business.id, status: 'ACTIVE', deletedAt: null },
     select: { id: true, name: true, code: true, address: true, phone: true },
     orderBy: [{ name: 'asc' }, { code: 'asc' }],
   });
-  return { ...business, branches };
+  return { id: business.id, name: typeof storefront.name === 'string' ? storefront.name : business.name, slug: business.slug, logoUrl: typeof storefront.logoUrl === 'string' ? storefront.logoUrl : null, description: typeof storefront.description === 'string' ? storefront.description : '', branches };
+};
+
+const getDefaultStorefront = async () => {
+  const business = await prisma.business.findFirst({ where: { status: 'ACTIVE' }, select: { slug: true }, orderBy: { createdAt: 'asc' } });
+  if (!business) throw notFound();
+  return getStorefront(business.slug);
 };
 
 const listProducts = async (businessSlug: string, query: TStorefrontListQuery) => {
@@ -176,4 +209,4 @@ const getBranchAvailability = async (businessSlug: string, branchId: string) => 
   };
 };
 
-export const StorefrontService = { getStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability };
+export const StorefrontService = { getStorefront, getDefaultStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability, updateBranding };

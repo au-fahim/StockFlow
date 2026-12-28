@@ -110,6 +110,14 @@ export interface Product {
   images: { id: string; url: string; sortOrder: number }[];
 }
 
+export interface BranchProductAvailability {
+  branchId: string;
+  branchName: string;
+  branchCode: string;
+  isAvailable: boolean;
+  status: 'ACTIVE' | 'INACTIVE' | null;
+}
+
 export interface InventoryRecord {
   id: string | null;
   branchId: string;
