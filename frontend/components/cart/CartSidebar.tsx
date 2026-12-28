@@ -114,7 +114,7 @@ export default function CartSidebar() {
                     onClick={closeCart}
                     className="relative w-20 h-24 shrink-0 rounded-xl bg-well overflow-hidden"
                   >
-                    <Image src={item.img} alt={item.name} fill sizes="80px" className="object-contain p-1.5" />
+                    {item.img ? <Image src={item.img} alt={item.name} fill unoptimized sizes="80px" className="object-contain p-1.5" /> : <span className="grid size-full place-items-center text-[10px] text-muted">No image</span>}
                   </Link>
                   <div className="flex-1 min-w-0 flex flex-col">
                     <div className="flex justify-between gap-3">

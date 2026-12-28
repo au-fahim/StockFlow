@@ -35,7 +35,7 @@ export default function CartPage() {
                 {cartItems.map((item) => (
                   <li key={item.id} className="py-6 flex gap-4 sm:gap-6">
                     <Link href={`/product/${item.slug}`} className="relative w-24 h-32 rounded-2xl bg-well overflow-hidden shrink-0">
-                      <Image src={item.img} alt={item.name} fill sizes="96px" className="object-contain p-2" />
+                      {item.img ? <Image src={item.img} alt={item.name} fill unoptimized sizes="96px" className="object-contain p-2" /> : <span className="grid size-full place-items-center text-[10px] text-muted">No image</span>}
                     </Link>
                     <div className="flex-1 min-w-0 flex flex-col">
                       <div className="flex justify-between gap-4">

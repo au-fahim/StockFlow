@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   openGraph: { siteName: site.name, type: 'website', locale: 'en_BD' },
   twitter: { card: 'summary_large_image' },
-  title: { default: 'Daisy | Timeless womenswear', template: '%s | Daisy' },
+  title: { default: 'StockFlow Store', template: '%s | StockFlow Store' },
   description: site.description,
 };
 

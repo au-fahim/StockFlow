@@ -96,7 +96,7 @@ export default function Footer() {
         </div>
 
         <div className="pt-8 flex flex-col-reverse md:flex-row gap-6 md:items-center justify-between text-xs text-white/55">
-          <p>&copy; {new Date().getFullYear()} Daisy. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} {branding?.name ?? site.name}. All rights reserved.</p>
           <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Legal">
             {footerNav.legal.map((link) => (
               <Link key={link.href} href={link.href} className="hover:text-white transition-colors">

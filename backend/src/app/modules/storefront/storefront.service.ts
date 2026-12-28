@@ -3,6 +3,7 @@ import type { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
+import { storeBusiness } from '../../utils/store';
 import type { TStorefrontListQuery } from './storefront.validation';
 
 const notFound = () => new AppError(httpStatus.NOT_FOUND, 'Storefront resource not found');
@@ -118,8 +119,7 @@ const getStorefront = async (businessSlug: string) => {
 };
 
 const getDefaultStorefront = async () => {
-  const business = await prisma.business.findFirst({ where: { status: 'ACTIVE' }, select: { slug: true }, orderBy: { createdAt: 'asc' } });
-  if (!business) throw notFound();
+  const business = await storeBusiness();
   return getStorefront(business.slug);
 };
 

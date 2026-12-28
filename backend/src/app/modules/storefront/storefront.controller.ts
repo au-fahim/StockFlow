@@ -5,6 +5,10 @@ import { StorefrontService } from './storefront.service';
 import { currentBusinessMember } from '../../middlewares/auth';
 import { storefrontBranchParamsSchema, storefrontCategoryQuerySchema, storefrontListQuerySchema, storefrontProductParamsSchema, storefrontSlugSchema } from './storefront.validation';
 import { z } from 'zod';
+import { createHmac } from 'node:crypto';
+import config from '../../config';
+import AppError from '../../utils/appError';
+import httpStatus from 'http-status';
 
 const slug = (req: Request) => storefrontSlugSchema.parse(req.params.businessSlug);
 
@@ -55,4 +59,13 @@ const updateBranding = catchAsync(async (req, res) => {
   send(res, { message: 'Storefront branding updated successfully', data: await StorefrontService.updateBranding(businessId, member.id, member.role as 'ADMIN' | 'MANAGER', req.body) });
 });
 
-export const StorefrontController = { getStorefront, getDefaultStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability, updateBranding };
+const cloudinaryUploadSignature = catchAsync(async (_req, res) => {
+  const { cloudName, apiKey, apiSecret } = config.cloudinary;
+  if (!cloudName || !apiKey || !apiSecret) throw new AppError(httpStatus.SERVICE_UNAVAILABLE, 'Cloudinary is not configured. Add CLOUDINARY_* values to backend/.env and restart the API.');
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = 'stockflow/products';
+  const signature = createHmac('sha1', apiSecret).update(`folder=${folder}&timestamp=${timestamp}`).digest('hex');
+  send(res, { message: 'Cloudinary upload signature created', data: { cloudName, apiKey, timestamp, folder, signature } });
+});
+
+export const StorefrontController = { getStorefront, getDefaultStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability, updateBranding, cloudinaryUploadSignature };
