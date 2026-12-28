@@ -32,7 +32,7 @@
     "bootstrap:local": "node --env-file=.local.env --import tsx scripts/bootstrap.ts",
     "db:seed:demo": "tsx scripts/demoSeed.ts",
     "db:seed:storefront-demo": "tsx scripts/seedStorefrontDemo.ts",
-    "db:seed:storefront-demo:local": "node --env-file=.local.env --import tsx scripts/seedStorefrontDemo.ts"
+    "db:seed:storefront-demo:local": "node --env-file=.local.env --import tsx scripts/bootstrap.ts && node --env-file=.local.env --import tsx scripts/seedStorefrontDemo.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.0.0",

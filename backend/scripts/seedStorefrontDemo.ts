@@ -3,7 +3,7 @@
 import { Prisma } from '../src/generated/prisma/client';
 import { prisma } from '../src/app/lib/prisma';
 
-const businessSlug = process.env.DEMO_STORE_SLUG ?? 'stockflow';
+const businessSlug = process.env.DEMO_STORE_SLUG?.trim() || process.env.STORE_BUSINESS_SLUG?.trim();
 const products = [
   { name: 'Studio Wireless Headphones', sku: 'SF-DEMO-ELEC-001', category: 'consumer-electronics', price: '3890.00', image: '/demo-products/white-headphones.png', description: 'Comfortable over-ear sound for work, study, and everyday listening.' },
   { name: 'Precision Wireless Gaming Mouse', sku: 'SF-DEMO-ELEC-002', category: 'consumer-electronics', price: '2490.00', image: '/demo-products/gaming-mouse.png', description: 'A responsive everyday mouse with a comfortable ergonomic shape.' },
@@ -16,15 +16,15 @@ const products = [
 ] as const;
 
 const main = async () => {
-  const business = await prisma.business.findUnique({
-    where: { slug: businessSlug },
-    include: {
-      branches: { where: { status: 'ACTIVE', deletedAt: null }, orderBy: { createdAt: 'asc' } },
-      categories: { where: { status: 'ACTIVE', deletedAt: null } },
-      members: { where: { role: 'ADMIN', status: 'ACTIVE' }, orderBy: { joinedAt: 'asc' }, take: 1 },
-    },
-  });
-  if (!business) throw new Error(`Active demo business '${businessSlug}' was not found.`);
+  const include = {
+    branches: { where: { status: 'ACTIVE', deletedAt: null }, orderBy: { createdAt: 'asc' as const } },
+    categories: { where: { status: 'ACTIVE', deletedAt: null } },
+    members: { where: { role: 'ADMIN' as const, status: 'ACTIVE' as const }, orderBy: { joinedAt: 'asc' as const }, take: 1 },
+  };
+  const business = businessSlug
+    ? await prisma.business.findUnique({ where: { slug: businessSlug }, include })
+    : await prisma.business.findFirst({ where: { status: 'ACTIVE' }, orderBy: { createdAt: 'asc' }, include });
+  if (!business) throw new Error(businessSlug ? `Demo business '${businessSlug}' was not found.` : 'No active business was found for demo seeding.');
   let branch = business.branches[0];
   const admin = business.members[0];
   if (!admin) throw new Error(`Business '${businessSlug}' needs an active admin membership before demo catalog seeding.`);
@@ -108,7 +108,7 @@ const main = async () => {
     where: { id: business.id },
     data: { settings: { ...currentSettings, storefront: demoStorefront } as Prisma.InputJsonObject },
   });
-  console.log(`Seeded ${products.length} demo products for '${businessSlug}' at '${branch.name}'. Re-run safely updates only SF-DEMO-* rows.`);
+  console.log(`Seeded ${products.length} demo products for '${business.slug}' at '${branch.name}'. Re-run safely updates only SF-DEMO-* rows.`);
 };
 
 main().catch((error) => {

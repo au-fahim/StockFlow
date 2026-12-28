@@ -3,7 +3,8 @@ import dotenv from 'dotenv';
 import { env } from 'node:process';
 import { z } from 'zod';
 
-const envPath = path.join(process.cwd(), '/.env');
+const envFile = env.DOTENV_CONFIG_PATH?.trim() || '.env';
+const envPath = path.resolve(process.cwd(), envFile);
 
 dotenv.config({ path: envPath, quiet: true });
 
