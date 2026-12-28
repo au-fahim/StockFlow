@@ -11,6 +11,15 @@ export class ApiError extends Error {
   }
 }
 
+const NO_REFRESH_PATHS = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/register/verify',
+  '/auth/register/resend',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+]);
+
 export async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const call = () =>
     fetch(`/api/v1${path}`, {
@@ -20,13 +29,17 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
         : {}),
     });
   let response = await call();
-  if (response.status === 401 && !['/auth/login', '/auth/register'].includes(path)) {
+  if (response.status === 401 && !NO_REFRESH_PATHS.has(path)) {
     const refreshed = await fetch('/api/v1/auth/refresh', { method: 'POST' });
     if (refreshed.ok) response = await call();
   }
   const json = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new ApiError(json.message || 'Request failed', response.status, json.errors);
+    const fallback =
+      response.status >= 500
+        ? 'Unable to reach the server. Please try again.'
+        : 'Request failed';
+    throw new ApiError(json.message || fallback, response.status, json.errors);
   }
   return json.data as T;
 }
