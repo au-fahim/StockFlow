@@ -4,7 +4,6 @@ import send from '../../utils/sendResponse';
 import { StorefrontService } from './storefront.service';
 import { currentBusinessMember } from '../../middlewares/auth';
 import { storefrontBranchParamsSchema, storefrontCategoryQuerySchema, storefrontListQuerySchema, storefrontProductParamsSchema, storefrontSlugSchema } from './storefront.validation';
-import { z } from 'zod';
 import { createHmac } from 'node:crypto';
 import config from '../../config';
 import AppError from '../../utils/appError';
@@ -55,14 +54,12 @@ const getBranchAvailability = catchAsync(async (req, res) => {
 
 const updateBranding = catchAsync(async (req, res) => {
   const member = currentBusinessMember(req);
-  const businessId = z.uuid().parse(req.params.businessId);
-  send(res, { message: 'Storefront branding updated successfully', data: await StorefrontService.updateBranding(businessId, member.id, member.role as 'ADMIN' | 'MANAGER', req.body) });
+  send(res, { message: 'Storefront branding updated successfully', data: await StorefrontService.updateBranding(member.businessId, member.id, member.role as 'ADMIN' | 'MANAGER', req.body) });
 });
 
 const cloudinaryUploadSignature = catchAsync(async (req, res) => {
   const member = currentBusinessMember(req);
-  const businessId = z.uuid().parse(req.params.businessId);
-  await StorefrontService.assertCanManageStorefront(businessId, member.id, member.role as 'ADMIN' | 'MANAGER');
+  await StorefrontService.assertCanManageStorefront(member.businessId, member.id, member.role as 'ADMIN' | 'MANAGER');
   const { cloudName, apiKey, apiSecret } = config.cloudinary;
   if (!cloudName || !apiKey || !apiSecret) throw new AppError(httpStatus.SERVICE_UNAVAILABLE, 'Cloudinary is not configured. Add CLOUDINARY_* values to backend/.env and restart the API.');
   const timestamp = Math.floor(Date.now() / 1000);
