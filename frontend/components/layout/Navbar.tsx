@@ -11,6 +11,7 @@ import CartSidebar from '@/components/cart/CartSidebar';
 import SearchForm from '@/components/layout/SearchForm';
 import { categories, COLLECTIONS } from '@/lib/products';
 import { formatPrice, mainNav, site } from '@/lib/site';
+import { useStorefrontBranding } from '@/lib/useStorefrontBranding';
 
 const iconButton =
   'relative inline-flex items-center justify-center w-11 h-11 rounded-full text-ink hover:bg-well transition-colors';
@@ -21,6 +22,7 @@ export default function Navbar() {
   const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
   const { cartCount, toggleCart } = useCart();
   const pathname = usePathname();
+  const branding = useStorefrontBranding();
   const badgeControls = useAnimationControls();
   const shopToggleRef = useRef<HTMLButtonElement>(null);
 
@@ -88,9 +90,9 @@ export default function Navbar() {
         }`}
       >
         <div className="container mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-6">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Daisy home">
-            <Image src="/logo.png" alt="" width={34} height={34} className="object-contain" />
-            <span className="logo-text text-[34px] leading-none text-ink">Daisy</span>
+          <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label={`${branding?.name ?? site.name} home`}>
+            {branding?.logoUrl ? <img src={branding.logoUrl} alt="" width={34} height={34} className="max-w-10 object-contain" /> : <Image src="/logo.png" alt="" width={34} height={34} className="object-contain" />}
+            <span className="logo-text text-[34px] leading-none text-ink">{branding?.name ?? site.name}</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-8" aria-label="Main">

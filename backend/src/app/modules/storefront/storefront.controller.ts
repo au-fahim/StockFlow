@@ -2,13 +2,20 @@ import type { Request } from 'express';
 import { catchAsync } from '../../utils/catchAsync';
 import send from '../../utils/sendResponse';
 import { StorefrontService } from './storefront.service';
+import { currentBusinessMember } from '../../middlewares/auth';
 import { storefrontBranchParamsSchema, storefrontCategoryQuerySchema, storefrontListQuerySchema, storefrontProductParamsSchema, storefrontSlugSchema } from './storefront.validation';
+import { z } from 'zod';
 
 const slug = (req: Request) => storefrontSlugSchema.parse(req.params.businessSlug);
 
 const getStorefront = catchAsync(async (req, res) => send(res, {
   message: 'Storefront retrieved successfully',
   data: await StorefrontService.getStorefront(slug(req)),
+}));
+
+const getDefaultStorefront = catchAsync(async (_req, res) => send(res, {
+  message: 'Storefront retrieved successfully',
+  data: await StorefrontService.getDefaultStorefront(),
 }));
 
 const listProducts = catchAsync(async (req, res) => {
@@ -42,4 +49,10 @@ const getBranchAvailability = catchAsync(async (req, res) => {
   send(res, { message: 'Storefront branch availability retrieved successfully', data: await StorefrontService.getBranchAvailability(params.businessSlug, params.branchId) });
 });
 
-export const StorefrontController = { getStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability };
+const updateBranding = catchAsync(async (req, res) => {
+  const member = currentBusinessMember(req);
+  const businessId = z.uuid().parse(req.params.businessId);
+  send(res, { message: 'Storefront branding updated successfully', data: await StorefrontService.updateBranding(businessId, member.id, member.role as 'ADMIN' | 'MANAGER', req.body) });
+});
+
+export const StorefrontController = { getStorefront, getDefaultStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability, updateBranding };
