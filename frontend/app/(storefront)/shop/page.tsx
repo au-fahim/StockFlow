@@ -3,6 +3,7 @@ import LiveCatalog from '@/components/storefront/LiveCatalog';
 
 export const metadata: Metadata = { title: 'Shop' };
 
-export default function ShopPage() {
-  return <LiveCatalog title="Shop all products" />;
+export default async function ShopPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const { category } = await searchParams;
+  return <LiveCatalog title="Shop all products" categorySlug={category} />;
 }

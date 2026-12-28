@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { useCart } from '@/app/context/CartContext';
 import { api } from '@/lib/api';
@@ -14,10 +13,8 @@ export type StorefrontInfo = { id: string; name: string; slug: string; logoUrl: 
 export type StoreVariant = { id: string; variantName: string; attributes: unknown; price: string; availableQuantity: number };
 export type StoreProduct = { id: string; name: string; slug: string; sku: string; description: string | null; category: { id: string; name: string; slug: string }; images: { id: string; url: string; sortOrder: number }[]; variants: StoreVariant[] };
 
-export default function LiveCatalog({ title = 'Shop our products', limit }: { title?: string; limit?: number }) {
+export default function LiveCatalog({ title = 'Shop our products', limit, categorySlug }: { title?: string; limit?: number; categorySlug?: string }) {
   const { addToCart, cartItems } = useCart();
-  const searchParams = useSearchParams();
-  const categorySlug = searchParams.get('category');
   const [store, setStore] = useState<StorefrontInfo | null>(null);
   const [branchId, setBranchId] = useState('');
   const [products, setProducts] = useState<StoreProduct[]>([]);
