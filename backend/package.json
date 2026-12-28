@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "dev:local": "node --env-file=.local.env --import tsx --watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -19,14 +20,19 @@
     "test:orders-pos": "node --import tsx --test tests/orders-pos.integration.test.ts",
     "test:staff-scope": "node --import tsx --test tests/staff-branch-scope.integration.test.ts",
     "db:generate": "prisma generate",
+    "db:generate:local": "node --env-file=.local.env node_modules/prisma/build/index.js generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
+    "db:deploy:local": "node --env-file=.local.env node_modules/prisma/build/index.js migrate deploy",
     "setup": "npm run db:deploy && npm run db:generate",
+    "setup:local": "npm run db:deploy:local && npm run db:generate:local",
     "postinstall": "prisma generate",
     "test": "vitest run",
     "bootstrap": "tsx scripts/bootstrap.ts",
+    "bootstrap:local": "node --env-file=.local.env --import tsx scripts/bootstrap.ts",
     "db:seed:demo": "tsx scripts/demoSeed.ts",
-    "db:seed:storefront-demo": "tsx scripts/seedStorefrontDemo.ts"
+    "db:seed:storefront-demo": "tsx scripts/seedStorefrontDemo.ts",
+    "db:seed:storefront-demo:local": "node --env-file=.local.env --import tsx scripts/seedStorefrontDemo.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.0.0",

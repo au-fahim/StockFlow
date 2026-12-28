@@ -60,16 +60,18 @@ This starts PostgreSQL on port `5433`, Redis on `6379`, and Mailpit on `8025` (S
 
 ### 2. Configure and start the backend
 
-```bash
+```powershell
 cd backend
-copy .env.example .env
+Copy-Item .local.env.example .local.env
 npm ci
-npm run setup
-npm run bootstrap
-npm run dev
+npm run setup:local
+npm run bootstrap:local
+# Optional: add the presentation-only storefront catalog
+npm run db:seed:storefront-demo:local
+npm run dev:local
 ```
 
-Edit `backend/.env` before bootstrap to set the local Admin name, email, and password. Keep secrets in `.env`; never commit it. To enable image uploads, add the Cloudinary cloud name, API key, and API secret to this file. The API runs at `http://localhost:5000` by default.
+Edit `backend/.local.env` before bootstrap to set the local Admin name, email, and password. This file points to Docker PostgreSQL on `localhost:5433` and is ignored by Git, keeping local development separate from production `.env` settings. To enable local Cloudinary uploads, add the Cloudinary cloud name, API key, and API secret to this local file. The API runs at `http://localhost:5000` by default.
 
 ### 3. Start the frontend
 

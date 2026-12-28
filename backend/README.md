@@ -5,7 +5,7 @@ The backend uses Node.js 24, TypeScript, Express 5, PostgreSQL 17, Redis 8, and 
 ## Setup
 
 1. Install Node.js 24 and Docker Desktop. From this directory, enable Node 24 with `nvm use` if you use nvm-windows.
-2. Copy `.env.example` to `.env` and keep its values local. The example PostgreSQL URL matches the Compose port mapping.
+2. Copy `.local.env.example` to `.local.env` for local development. This file uses the Compose PostgreSQL URL and stays out of Git. Keep `.env` separate for other environments.
 3. From the repository root, start the data services:
 
    ```powershell
@@ -16,8 +16,9 @@ The backend uses Node.js 24, TypeScript, Express 5, PostgreSQL 17, Redis 8, and 
 
    ```powershell
    npm install
-   npx prisma migrate dev --name init
-   npm run db:generate
+   Copy-Item .local.env.example .local.env
+   # Update ADMIN_PASSWORD in .local.env before bootstrapping.
+   npm run setup:local
    ```
 
 5. Check and start the server:
@@ -26,7 +27,7 @@ The backend uses Node.js 24, TypeScript, Express 5, PostgreSQL 17, Redis 8, and 
    npm run typecheck
    npm run lint
    npm run build
-   npm run dev
+   npm run dev:local
    ```
 
    `GET /` returns `server is running`. Run `npm start` to serve the compiled build.
@@ -38,17 +39,18 @@ The backend uses Node.js 24, TypeScript, Express 5, PostgreSQL 17, Redis 8, and 
    an audit log in one transaction, guarded by a PostgreSQL advisory lock. If a business already
    exists, it does nothing and the admin environment values can be removed. To run it by hand:
    set `BUSINESS_NAME`, `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` (minimum 8 characters)
-   in `.env` (dummy examples in `.env.example`), then run `npm run bootstrap`.
+   in `.local.env`, then run `npm run bootstrap:local`. To add the demo storefront products, run
+   `npm run db:seed:storefront-demo:local`.
 
 For Vercel, set `backend/` as the project root directory and provide the backend environment variables in the Vercel project. `src/app.ts` exports the Express app in the entrypoint format Vercel currently detects; `src/server.ts` is the local listener.
 
 ## Troubleshooting
 
 - **Docker services are not healthy:** check `docker compose ps` and `docker compose logs postgres redis`. Ensure host ports 5433 and 6379 are available.
-- **Database connection fails:** make sure Compose is healthy, `.env` exists in `backend/`, and `DATABASE_URL` uses `localhost:5433`.
+- **Database connection fails:** make sure Compose is healthy, `backend/.local.env` exists, and its `DATABASE_URL` uses `localhost:5433`.
 - **Prisma cannot find its schema:** use the npm scripts from `backend/`; `prisma.config.ts` points Prisma 7 to `prisma/schema/` and `prisma/migrations/`.
 - **Generated Prisma Client is missing:** run `npm run db:generate`. The generated client is intentionally ignored by Git.
-- **Port is already in use:** set another valid `PORT` in `backend/.env`.
+- **Port is already in use:** set another valid `PORT` in `backend/.local.env`.
 
 ## Migrations
 
