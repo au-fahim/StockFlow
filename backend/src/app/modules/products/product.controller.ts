@@ -5,13 +5,14 @@ import { catchAsync } from '../../utils/catchAsync';
 import send from '../../utils/sendResponse';
 import { ProductService } from './product.service';
 import {
-    businessIdSchema, imageIdSchema, productIdSchema, productListQuerySchema, variantIdSchema,
+    branchAvailabilitySchema, branchIdSchema, businessIdSchema, imageIdSchema, productIdSchema, productListQuerySchema, variantIdSchema,
 } from './product.validation';
 
 const id = (schema: typeof businessIdSchema, value: unknown) => schema.parse(value);
 const businessId = (req: Request) => id(businessIdSchema, req.params.businessId);
 const productId = (req: Request) => id(productIdSchema, req.params.productId);
 const variantId = (req: Request) => id(variantIdSchema, req.params.variantId);
+const branchId = (req: Request) => id(branchIdSchema, req.params.branchId);
 const imageId = (req: Request) => id(imageIdSchema, req.params.imageId);
 const actor = (req: Request) => ({ userId: currentUser(req).userId, memberId: currentBusinessMember(req).id });
 
@@ -24,6 +25,18 @@ const listProducts = catchAsync(async (req, res) => {
     send(res, { message: 'Products retrieved successfully', data: result.items, meta: { page: result.pagination.page, limit: result.pagination.limit, dataCount: result.pagination.total, totalPages: result.pagination.pages } });
 });
 const getProduct = catchAsync(async (req, res) => send(res, { message: 'Product retrieved successfully', data: await ProductService.getProduct(businessId(req), productId(req)) }));
+const listBranchAvailability = catchAsync(async (req, res) => send(res, {
+    message: 'Product branch availability retrieved successfully',
+    data: await ProductService.listBranchAvailability(businessId(req), productId(req)),
+}));
+const setBranchAvailability = catchAsync(async (req, res) => {
+    const a = actor(req);
+    const payload = branchAvailabilitySchema.parse(req.body);
+    send(res, {
+        message: 'Product branch availability updated successfully',
+        data: await ProductService.setBranchAvailability(businessId(req), productId(req), branchId(req), a.userId, a.memberId, payload.isAvailable),
+    });
+});
 const updateProduct = catchAsync(async (req, res) => {
     const a = actor(req);
     send(res, { message: 'Product updated successfully', data: await ProductService.updateProduct(businessId(req), productId(req), a.userId, a.memberId, req.body) });
@@ -62,7 +75,7 @@ const deleteImage = catchAsync(async (req, res) => {
 });
 
 export const ProductController = {
-    createProduct, listProducts, getProduct, updateProduct, archiveProduct,
+    createProduct, listProducts, getProduct, updateProduct, archiveProduct, listBranchAvailability, setBranchAvailability,
     listVariants, getVariant, createVariant, updateVariant, archiveVariant,
     listImages, createImage, updateImage, deleteImage,
 };

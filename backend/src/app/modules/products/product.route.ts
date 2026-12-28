@@ -4,7 +4,7 @@ import { requireBusinessRole } from '../../middlewares/requireBusinessRole';
 import validateRequest from '../../middlewares/validateRequest';
 import { ProductController } from './product.controller';
 import {
-    createImageSchema, createProductSchema, createVariantSchema, updateImageSchema,
+    branchAvailabilitySchema, createImageSchema, createProductSchema, createVariantSchema, updateImageSchema,
     updateProductSchema, updateVariantSchema,
 } from './product.validation';
 
@@ -15,6 +15,8 @@ const admin = requireBusinessRole('ADMIN');
 router.get('/', requireAuth, businessMember, ProductController.listProducts);
 router.post('/', requireAuth, admin, validateRequest(createProductSchema), ProductController.createProduct);
 router.get('/:productId', requireAuth, businessMember, ProductController.getProduct);
+router.get('/:productId/branches', requireAuth, admin, ProductController.listBranchAvailability);
+router.put('/:productId/branches/:branchId/availability', requireAuth, admin, validateRequest(branchAvailabilitySchema), ProductController.setBranchAvailability);
 router.patch('/:productId', requireAuth, admin, validateRequest(updateProductSchema), ProductController.updateProduct);
 router.delete('/:productId', requireAuth, admin, ProductController.archiveProduct);
 

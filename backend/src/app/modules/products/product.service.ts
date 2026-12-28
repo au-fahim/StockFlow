@@ -129,6 +129,84 @@ const getProduct = async (businessId: string, productId: string) => {
     return product;
 };
 
+const listBranchAvailability = async (businessId: string, productId: string) => {
+    await getProduct(businessId, productId);
+    const branches = await prisma.branch.findMany({
+        where: { businessId, status: 'ACTIVE', deletedAt: null },
+        orderBy: [{ name: 'asc' }, { code: 'asc' }],
+        select: {
+            id: true,
+            name: true,
+            code: true,
+            branchProducts: {
+                where: { productId },
+                select: { status: true, isAvailable: true },
+            },
+        },
+    });
+    return branches.map((branch) => {
+        const setting = branch.branchProducts[0];
+        return {
+            branchId: branch.id,
+            branchName: branch.name,
+            branchCode: branch.code,
+            isAvailable: setting?.status === 'ACTIVE' && setting.isAvailable,
+            status: setting?.status ?? null,
+        };
+    });
+};
+
+const setBranchAvailability = async (
+    businessId: string,
+    productId: string,
+    branchId: string,
+    actorUserId: string,
+    actorMemberId: string,
+    isAvailable: boolean,
+) => prisma.$transaction(async (tx) => {
+    const product = await ensureProduct(tx, businessId, productId);
+    const branch = await tx.branch.findFirst({
+        where: { id: branchId, businessId, status: 'ACTIVE', deletedAt: null },
+        select: { id: true, name: true },
+    });
+    if (!branch) throw notFound('Active branch');
+    if (isAvailable && product.status !== 'PUBLISHED') {
+        throw new AppError(httpStatus.BAD_REQUEST, 'Publish this product before making it available at a branch');
+    }
+
+    const setting = await tx.branchProduct.upsert({
+        where: { branchId_productId: { branchId, productId } },
+        create: {
+            branchId,
+            productId,
+            isAvailable,
+            status: isAvailable ? 'ACTIVE' : 'INACTIVE',
+            updatedById: actorMemberId,
+        },
+        update: {
+            isAvailable,
+            status: isAvailable ? 'ACTIVE' : 'INACTIVE',
+            updatedById: actorMemberId,
+        },
+    });
+    await auditLog(tx, {
+        businessId,
+        branchId,
+        actorUserId,
+        actorMemberId,
+        action: isAvailable ? 'PRODUCT_ENABLED_FOR_BRANCH' : 'PRODUCT_DISABLED_FOR_BRANCH',
+        entityType: 'BranchProduct',
+        entityId: setting.id,
+        metadata: { productId, branchName: branch.name, isAvailable },
+    });
+    return {
+        branchId,
+        branchName: branch.name,
+        isAvailable: setting.status === 'ACTIVE' && setting.isAvailable,
+        status: setting.status,
+    };
+});
+
 const updateProduct = async (businessId: string, productId: string, actorUserId: string, actorMemberId: string, payload: TUpdateProductPayload) =>
     prisma.$transaction(async (tx) => {
         await ensureProduct(tx, businessId, productId);
@@ -243,7 +321,7 @@ const deleteImage = async (businessId: string, productId: string, imageId: strin
     });
 
 export const ProductService = {
-    createProduct, listProducts, getProduct, updateProduct, archiveProduct,
+    createProduct, listProducts, getProduct, updateProduct, archiveProduct, listBranchAvailability, setBranchAvailability,
     listVariants, getVariant, createVariant, updateVariant, archiveVariant,
     listImages, createImage, updateImage, deleteImage,
 };

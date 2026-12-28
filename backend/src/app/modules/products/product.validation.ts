@@ -9,6 +9,11 @@ export const productIdSchema = z.uuid('Product ID must be a valid UUID');
 export const variantIdSchema = z.uuid('Variant ID must be a valid UUID');
 export const imageIdSchema = z.uuid('Image ID must be a valid UUID');
 export const businessIdSchema = z.uuid('Business ID must be a valid UUID');
+export const branchIdSchema = z.uuid('Branch ID must be a valid UUID');
+
+export const branchAvailabilitySchema = z.object({
+    isAvailable: z.boolean(),
+}).strict();
 
 export const productListQuerySchema = z.object({
     search: z.string().trim().max(100).optional(),
@@ -72,3 +77,4 @@ export type TCreateVariantPayload = z.infer<typeof createVariantSchema>;
 export type TUpdateVariantPayload = z.infer<typeof updateVariantSchema>;
 export type TCreateImagePayload = z.infer<typeof createImageSchema>;
 export type TUpdateImagePayload = z.infer<typeof updateImageSchema>;
+export type TBranchAvailabilityPayload = z.infer<typeof branchAvailabilitySchema>;
