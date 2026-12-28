@@ -6,6 +6,8 @@ export interface CartItem {
   /** Line id: product id + size, so different sizes are separate lines. */
   id: string;
   productId: string;
+  variantId?: string;
+  branchId?: string;
   slug: string;
   name: string;
   price: number;
@@ -32,10 +34,10 @@ interface CartContextType {
   cartTotal: number;
 }
 
-const STORAGE_KEY = 'daisy-cart-v2';
+const STORAGE_KEY = 'stockflow-cart-v1';
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const lineId = (productId: string, size?: string) => (size ? `${productId}__${size}` : productId);
+const lineId = (productId: string, size?: string, variantId?: string) => variantId ?? (size ? `${productId}__${size}` : productId);
 
 function isValidItem(value: unknown): value is CartItem {
   const v = value as CartItem;
@@ -50,6 +52,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       localStorage.removeItem('cart'); // legacy cart with ids that no longer exist
+      localStorage.removeItem('daisy-cart-v2');
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed: unknown = JSON.parse(stored);
@@ -74,7 +77,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback<CartContextType['addToCart']>((input, options) => {
     const { quantity = 1, ...item } = input;
-    const id = lineId(item.productId, item.size);
+    const id = lineId(item.productId, item.size, item.variantId);
     setCartItems((prev) => {
       const existing = prev.find((i) => i.id === id);
       if (existing) return prev.map((i) => (i.id === id ? { ...i, quantity: i.quantity + quantity } : i));

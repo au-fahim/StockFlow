@@ -79,5 +79,6 @@ export default {
   },
   // Which business the public storefront belongs to. Empty = the first business.
   store_slug: env.STORE_BUSINESS_SLUG,
+  cloudinary: { cloudName: env.CLOUDINARY_CLOUD_NAME?.trim() || '', apiKey: env.CLOUDINARY_API_KEY?.trim() || '', apiSecret: env.CLOUDINARY_API_SECRET?.trim() || '' },
   ai: { base_url: env.AI_BASE_URL, api_key: env.AI_API_KEY, model: env.AI_MODEL },
 };

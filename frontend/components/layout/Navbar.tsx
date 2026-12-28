@@ -9,9 +9,9 @@ import { m, AnimatePresence, useAnimationControls } from 'framer-motion';
 import { useCart } from '@/app/context/CartContext';
 import CartSidebar from '@/components/cart/CartSidebar';
 import SearchForm from '@/components/layout/SearchForm';
-import { categories, COLLECTIONS } from '@/lib/products';
 import { formatPrice, mainNav, site } from '@/lib/site';
 import { useStorefrontBranding } from '@/lib/useStorefrontBranding';
+import { api } from '@/lib/api';
 
 const iconButton =
   'relative inline-flex items-center justify-center w-11 h-11 rounded-full text-ink hover:bg-well transition-colors';
@@ -20,11 +20,18 @@ export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
+  const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
   const { cartCount, toggleCart } = useCart();
   const pathname = usePathname();
   const branding = useStorefrontBranding();
   const badgeControls = useAnimationControls();
   const shopToggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    void api<{ slug: string }>('/storefront').then((store) => api<{ id: string; name: string; slug: string }[]>(`/storefront/${store.slug}/categories`)).then((rows) => { if (active) setCategories(rows); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   // Replay a small spring "bump" on the badge whenever the cart count changes.
   useEffect(() => {
@@ -158,13 +165,8 @@ export default function Navbar() {
                             </div>
                           </div>
                           <div className="border-l border-line pl-8">
-                            <p className="eyebrow mb-3">Edit</p>
+                            <p className="eyebrow mb-3">Browse</p>
                             <div className="flex flex-col gap-1">
-                              {Object.entries(COLLECTIONS).map(([key, label]) => (
-                                <Link key={key} href={`/shop?collection=${key}`} className="py-1.5 text-sm text-ink/80 hover:text-ink whitespace-nowrap">
-                                  {label}
-                                </Link>
-                              ))}
                               <Link href="/shop" className="py-1.5 text-sm font-semibold text-accent hover:underline whitespace-nowrap">
                                 Shop all &rarr;
                               </Link>

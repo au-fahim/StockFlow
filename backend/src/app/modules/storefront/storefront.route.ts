@@ -17,5 +17,6 @@ router.get('/storefront/:businessSlug/branches', publicReadLimit, StorefrontCont
 router.get('/storefront/:businessSlug/branches/:branchId/availability', publicReadLimit, StorefrontController.getBranchAvailability);
 router.get('/storefront/:businessSlug/products/:slug', publicReadLimit, StorefrontController.getProduct);
 router.put('/businesses/:businessId/storefront-branding', requireAuth, requireBusinessRole('ADMIN', 'MANAGER'), validateRequest(storefrontBrandingSchema), StorefrontController.updateBranding);
+router.post('/businesses/:businessId/cloudinary/upload-signature', requireAuth, requireBusinessRole('ADMIN', 'MANAGER'), StorefrontController.cloudinaryUploadSignature);
 
 export const StorefrontRoutes = router;
