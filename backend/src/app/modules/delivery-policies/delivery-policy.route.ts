@@ -12,11 +12,11 @@ businessRouter.patch('/:policyId', DeliveryPolicyController.updateBusinessPolicy
 businessRouter.delete('/:policyId', DeliveryPolicyController.deactivateBusinessPolicy);
 
 const branchRouter = Router({ mergeParams: true });
-branchRouter.use(requireAuth, requireBranchAccess('ADMIN', 'MANAGER'));
-branchRouter.get('/branches/:branchId/delivery-policies', DeliveryPolicyController.listBranchPolicies);
-branchRouter.post('/branches/:branchId/delivery-policies', DeliveryPolicyController.createBranchPolicy);
-branchRouter.patch('/branches/:branchId/delivery-policies/:policyId', DeliveryPolicyController.updateBranchPolicy);
-branchRouter.delete('/branches/:branchId/delivery-policies/:policyId', DeliveryPolicyController.deactivateBranchPolicy);
+const branchAccess = requireBranchAccess('ADMIN', 'MANAGER');
+branchRouter.get('/branches/:branchId/delivery-policies', requireAuth, branchAccess, DeliveryPolicyController.listBranchPolicies);
+branchRouter.post('/branches/:branchId/delivery-policies', requireAuth, branchAccess, DeliveryPolicyController.createBranchPolicy);
+branchRouter.patch('/branches/:branchId/delivery-policies/:policyId', requireAuth, branchAccess, DeliveryPolicyController.updateBranchPolicy);
+branchRouter.delete('/branches/:branchId/delivery-policies/:policyId', requireAuth, branchAccess, DeliveryPolicyController.deactivateBranchPolicy);
 
 export const BusinessDeliveryPolicyRoutes = businessRouter;
 export const BranchDeliveryPolicyRoutes = branchRouter;
