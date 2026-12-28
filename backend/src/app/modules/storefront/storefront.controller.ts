@@ -4,7 +4,7 @@ import send from '../../utils/sendResponse';
 import { StorefrontService } from './storefront.service';
 import { currentBusinessMember } from '../../middlewares/auth';
 import { storefrontBranchParamsSchema, storefrontCategoryQuerySchema, storefrontListQuerySchema, storefrontProductParamsSchema, storefrontSlugSchema } from './storefront.validation';
-import { createHmac } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import config from '../../config';
 import AppError from '../../utils/appError';
 import httpStatus from 'http-status';
@@ -64,7 +64,8 @@ const cloudinaryUploadSignature = catchAsync(async (req, res) => {
   if (!cloudName || !apiKey || !apiSecret) throw new AppError(httpStatus.SERVICE_UNAVAILABLE, 'Cloudinary is not configured. Add CLOUDINARY_* values to backend/.env and restart the API.');
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = 'stockflow/products';
-  const signature = createHmac('sha1', apiSecret).update(`folder=${folder}&timestamp=${timestamp}`).digest('hex');
+  const stringToSign = `folder=${folder}&timestamp=${timestamp}`;
+  const signature = createHash('sha1').update(`${stringToSign}${apiSecret}`).digest('hex');
   send(res, { message: 'Cloudinary upload signature created', data: { cloudName, apiKey, timestamp, folder, signature } });
 });
 
