@@ -480,7 +480,7 @@ describe('password reset OTP', () => {
 
     expect(mocks.userFindUnique).toHaveBeenCalledWith({ where: { email: email.toLowerCase() } });
     expect(mocks.sendPasswordResetOtp).toHaveBeenCalledTimes(1);
-    expect(mocks.sendPasswordResetOtp.mock.firstCall?.[0]).toBe(email.toLowerCase());
+    expect(mocks.sendPasswordResetOtp.mock.calls[0]?.[0]).toBe(email.toLowerCase());
     expect(mocks.sendRegistrationOtp).not.toHaveBeenCalled();
 
     const deliveredOtp = lastSentResetOtp();

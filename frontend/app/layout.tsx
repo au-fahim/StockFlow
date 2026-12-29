@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import './globals.css';
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
 import AppProviders from '@/components/providers/AppProviders';
 import { site, siteUrl } from '@/lib/site';
 
@@ -40,10 +38,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        suppressHydrationWarning
-        className={`${inter.variable} ${playfair.variable} font-sans antialiased min-h-screen flex flex-col text-ink bg-surface overflow-x-hidden`}
-      >
+      <body suppressHydrationWarning className={`${inter.variable} ${playfair.variable} font-sans antialiased min-h-screen overflow-x-hidden`}>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-ink focus:text-white focus:px-4 focus:py-2 focus:rounded-full"
@@ -51,11 +46,7 @@ export default function RootLayout({
           Skip to content
         </a>
         <AppProviders>
-          <Navbar />
-          <main id="main" className="flex-grow">
-            {children}
-          </main>
-          <Footer />
+          {children}
         </AppProviders>
       </body>
     </html>

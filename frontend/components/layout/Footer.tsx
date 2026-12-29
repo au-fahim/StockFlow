@@ -1,9 +1,12 @@
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
 import NewsletterForm from '@/components/forms/NewsletterForm';
 import { Mail, Phone } from 'lucide-react';
 import { FaFacebookF, FaTiktok, FaXTwitter, FaInstagram, FaYoutube } from 'react-icons/fa6';
 import { footerNav, phoneHref, site } from '@/lib/site';
+import { useStorefrontBranding } from '@/lib/useStorefrontBranding';
 
 const socialIcons = [
   { key: 'facebook', label: 'Facebook', Icon: FaFacebookF },
@@ -33,6 +36,7 @@ function LinkColumn({ title, links }: { title: string; links: { label: string; h
 }
 
 export default function Footer() {
+  const branding = useStorefrontBranding();
   const socials = socialIcons.filter((s) => site.socials[s.key]);
 
   return (
@@ -40,11 +44,11 @@ export default function Footer() {
       <div className="container mx-auto px-4 sm:px-6 pt-20 pb-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-14 border-b border-white/10">
           <div className="lg:col-span-5">
-            <Link href="/" className="inline-flex items-center gap-3 mb-6" aria-label="Daisy home">
-              <Image src="/logo.png" alt="" width={44} height={44} className="object-contain brightness-0 invert" />
-              <span className="logo-text text-5xl text-white leading-none">Daisy</span>
+            <Link href="/" className="inline-flex items-center gap-3 mb-6" aria-label={`${branding?.name ?? site.name} home`}>
+              {branding?.logoUrl ? <img src={branding.logoUrl} alt="" width={44} height={44} className="max-w-11 object-contain" /> : <Image src="/logo.png" alt="" width={44} height={44} className="object-contain brightness-0 invert" />}
+              <span className="logo-text text-5xl text-white leading-none">{branding?.name ?? site.name}</span>
             </Link>
-            <p className="font-display text-2xl text-white mb-2">Join the Daisy list</p>
+            <p className="font-display text-2xl text-white mb-2">Join the {branding?.name ?? site.name} list</p>
             <p className="text-sm mb-6 max-w-sm">New arrivals, styling notes and early access to the sale — once a week, never more.</p>
             <div className="max-w-sm">
               <NewsletterForm />

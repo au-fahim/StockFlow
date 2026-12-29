@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# StockFlow Frontend
 
-## Getting Started
+StockFlow is a commerce storefront and business management portal for a demo/assignment project. Customers can browse the shop, while business users manage branch operations according to their account role.
 
-First, run the development server:
+## Get started
+
+### Requirements
+
+- Node.js and npm
+- StockFlow backend running locally (the frontend API proxy defaults to `http://localhost:5000`)
+- Docker Desktop if you use the repository's Docker Compose services
+
+From this folder, install dependencies and start the frontend:
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). If the backend runs at another address, create `frontend/.env.local` with:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+API_URL=http://localhost:5000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Restart the frontend after changing the environment file. At the repository root, `docker compose up -d` starts the configured PostgreSQL, Redis, and Mailpit services; it does not start the frontend or backend.
 
-## Learn More
+## Explore the application
 
-To learn more about Next.js, take a look at the following resources:
+### Customer storefront
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Open the home page, browse **Shop**, and open a product for details.
+2. Add products to the cart and review the checkout screen.
+3. Register, verify the email code, or sign in at `/login` to access customer account pages such as profile, addresses, orders, and wishlist.
+4. Use the account and help pages to explore order and return information.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The storefront includes demo content. Checkout submission, order tracking, contact, and newsletter actions are not all connected to backend services yet; check the page feedback and project demo notes before treating them as completed transactions.
 
-## Deploy on Vercel
+### Admin portal
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Sign in at `/portal/login` with an account that has an **Admin** membership. Managers and Staff use this same portal login page; customer sign-in stays at `/login`.
+2. Open **Portal** (`/portal`) and select a business. Admins can view business-wide information and choose a branch where a workflow requires one.
+3. Use **Branches** to create or manage store branches.
+4. Open a branch's **Assignments** to assign active Managers or Staff to that branch.
+5. Use **Team** to create and manage Manager and Staff accounts, and **Catalog** to manage products.
+6. Review operational areas such as inventory, orders, POS, transfers, procurement, returns, and reports where enabled by the backend.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Manager portal
+
+1. Sign in with an active **Manager** membership assigned to a branch.
+2. Open **Portal** and select the assigned branch.
+3. Review branch activity and use permitted operational pages for inventory, orders, POS, transfers, procurement, returns, and reports.
+
+Managers do not create or manage branches, team accounts, or branch assignments. Those tasks belong to Admins.
+
+### Staff portal
+
+1. Sign in with an active **Staff** membership assigned to a branch.
+2. Open **Portal** and select the assigned branch.
+3. Use available day-to-day operational pages, including POS, orders, inventory, and other tasks enabled for the account.
+
+Staff access is limited by backend permissions. Ask an Admin to assign the account to an active branch if no branch is available.
+
+## Demo access and troubleshooting
+
+- No demo email/password is defined in this frontend README. Use credentials supplied by the project team, or create an account if the backend allows it.
+- Portal pages require the backend, a valid sign-in session, an active role membership, and (for Managers and Staff) a branch assignment.
+- If pages show an API or connection error, confirm that the backend is running and that `API_URL` points to its reachable address.
+- If sign-in redirects back to login, confirm the backend session/auth setup and account role.
+- The frontend development command uses Webpack for compatibility with the current Windows setup.
+
+## Useful commands
+
+```bash
+npm run dev    # Start local development
+npm run lint   # Check frontend lint rules
+npm run build  # Create a production build
+npm run start  # Serve a completed production build
+```
+
+## Project map
+
+- `app/(storefront)/` — customer-facing pages
+- `app/(portal)/portal/` — authenticated business portal pages
+- `components/` — shared storefront and portal UI
+- `lib/api.ts` — frontend client for the backend API
+- `public/` — images and static assets
+
+Role permissions and business rules are enforced by the backend. The frontend only presents the workflows available to the signed-in account.
