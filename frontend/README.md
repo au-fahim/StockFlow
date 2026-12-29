@@ -63,7 +63,8 @@ Staff access is limited by backend permissions. Ask an Admin to assign the accou
 
 ## Demo access and troubleshooting
 
-- No demo email/password is defined in this frontend README. Use credentials supplied by the project team, or create an account if the backend allows it.
+- The customer and portal login pages include one-click demo sign-in buttons below the manual sign-in form. Configure `NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL`, `NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD`, `NEXT_PUBLIC_DEMO_ADMIN_EMAIL`, and `NEXT_PUBLIC_DEMO_ADMIN_PASSWORD` in the frontend environment, then rebuild/redeploy the frontend.
+- These `NEXT_PUBLIC_` values are visible in the browser. Use dedicated, disposable demo accounts only; never use a personal or production administrator password. The corresponding customer and Admin accounts must already exist in the backend database.
 - Portal pages require the backend, a valid sign-in session, an active role membership, and (for Managers and Staff) a branch assignment.
 - If pages show an API or connection error, confirm that the backend is running and that `API_URL` points to its reachable address.
 - If sign-in redirects back to login, confirm the backend session/auth setup and account role.

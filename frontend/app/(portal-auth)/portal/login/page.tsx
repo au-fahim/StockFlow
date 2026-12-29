@@ -11,14 +11,16 @@ export default function PortalLoginPage() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const demoEmail = process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL ?? '';
+  const demoPassword = process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD ?? '';
+  const demoConfigured = Boolean(demoEmail && demoPassword);
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const login = async (loginEmail: string, loginPassword: string) => {
     setBusy(true);
     setError('');
 
     try {
-      await api('/auth/login', 'POST', { email, password });
+      await api('/auth/login', 'POST', { email: loginEmail, password: loginPassword });
       const me = await api<Me>('/auth/me');
       if (!me.memberships.some((membership) => ['ADMIN', 'MANAGER', 'STAFF'].includes(membership.role))) {
         await api('/auth/logout', 'POST').catch(() => undefined);
@@ -36,6 +38,11 @@ export default function PortalLoginPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void login(email, password);
   };
 
   return (
@@ -57,9 +64,14 @@ export default function PortalLoginPage() {
           </label>
           {error && <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-3 text-sm text-red-800">{error}</p>}
           <button type="submit" disabled={busy} className="w-full rounded-xl bg-[var(--portal-ink)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--portal-green)] disabled:cursor-wait disabled:opacity-60">
-            {busy ? 'Signing in…' : 'Sign in to portal'}
+            {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <div className="my-5 flex items-center gap-3 text-xs text-[var(--portal-muted)]"><span className="h-px flex-1 bg-[var(--portal-canvas)]"/><span>or use demo access</span><span className="h-px flex-1 bg-[var(--portal-canvas)]"/></div>
+        <button type="button" disabled={busy || !demoConfigured} onClick={() => void login(demoEmail, demoPassword)} className="w-full rounded-xl border px-4 py-3 text-sm font-semibold text-[var(--portal-ink)] hover:bg-[var(--portal-canvas)] disabled:cursor-not-allowed disabled:opacity-50">
+          Login as an Admin
+        </button>
+        {!demoConfigured && <p className="mt-2 text-center text-xs text-[var(--portal-muted)]">Demo admin sign-in is not configured for this deployment.</p>}
         <p className="mt-6 text-center text-sm text-[var(--portal-muted)]">
           Customer account? <Link href="/login" className="font-semibold text-[var(--portal-green)] hover:underline">Sign in here</Link>
         </p>

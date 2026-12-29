@@ -21,6 +21,7 @@ export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
   const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
+  const [customerSignedIn, setCustomerSignedIn] = useState(false);
   const { cartCount, toggleCart } = useCart();
   const pathname = usePathname();
   const branding = useStorefrontBranding();
@@ -30,6 +31,7 @@ export default function Navbar() {
   useEffect(() => {
     let active = true;
     void api<{ slug: string }>('/storefront').then((store) => api<{ id: string; name: string; slug: string }[]>(`/storefront/${store.slug}/categories`)).then((rows) => { if (active) setCategories(rows); }).catch(() => undefined);
+    void api('/auth/me').then(() => { if (active) setCustomerSignedIn(true); }).catch(() => { if (active) setCustomerSignedIn(false); });
     return () => { active = false; };
   }, []);
 
@@ -192,7 +194,7 @@ export default function Navbar() {
 
           <div className="flex items-center gap-1">
             <SearchForm className="hidden lg:block w-60 mr-2" />
-            <Link href="/login" className={`${iconButton} hidden md:inline-flex`} aria-label="Account">
+            <Link href={customerSignedIn ? '/dashboard/user' : '/login'} className={`${iconButton} hidden md:inline-flex`} aria-label={customerSignedIn ? 'My account' : 'Account'} title={customerSignedIn ? 'My account' : 'Account'}>
               <User size={21} strokeWidth={1.6} />
             </Link>
             <button type="button" onClick={toggleCart} className={iconButton} aria-label={`Open cart, ${cartCount} items`}>
@@ -243,8 +245,8 @@ export default function Navbar() {
                     </Link>
                   ))}
                 </div>
-                <Link href="/login" className="mt-5 pt-5 border-t border-line flex items-center gap-2 text-sm">
-                  <User size={18} /> Account
+                <Link href={customerSignedIn ? '/dashboard/user' : '/login'} className="mt-5 pt-5 border-t border-line flex items-center gap-2 text-sm">
+                  <User size={18} /> {customerSignedIn ? 'My account' : 'Account'}
                 </Link>
               </nav>
             </m.div>
