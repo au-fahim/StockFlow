@@ -24,6 +24,10 @@ export function usePayProviders() {
 /** Opens the payment page of the provider. */
 export const goToPayment = async (orderId: string, provider: PayProvider) => {
   const { url } = await api<{ url: string }>(`/me/orders/${orderId}/pay`, 'POST', { provider });
+  // A page restored by the Back button keeps its old state, so open the order instead.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) window.location.replace(`/dashboard/user/orders/${orderId}?payment=cancelled`);
+  }, { once: true });
   window.location.assign(url);
 };
 

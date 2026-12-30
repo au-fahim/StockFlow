@@ -90,7 +90,7 @@ const start = async (userId: string, orderId: string, provider: TProvider) => {
   if (!enabledProviders().includes(provider)) throw new AppError(status.BAD_REQUEST, 'This way to pay is not available');
   const id = await ownOrderId(userId, orderId);
   // An earlier attempt may have been paid without the shop knowing yet.
-  await syncOrder(id);
+  await syncOrder(id, provider);
   const { order, payment, replaced } = await prisma.$transaction(async (tx) => {
     const order = await lockOrder(tx, id);
     if (!canPayOnline(order)) throw conflict('This order can no longer be paid online');
@@ -107,7 +107,12 @@ const start = async (userId: string, orderId: string, provider: TProvider) => {
   });
   await Promise.all(replaced.map((item) => (item.provider === 'stripe' && item.providerPaymentId ? Stripe.closeSession(item.providerPaymentId) : undefined)));
   const page = await openPage(order, payment, provider);
-  await prisma.payment.update({ where: { id: payment.id }, data: { providerPaymentId: page.reference } });
+  const saved = await prisma.payment.updateMany({ where: { id: payment.id, status: 'PENDING' }, data: { providerPaymentId: page.reference } });
+  if (!saved.count) {
+    // Another tab started a newer attempt meanwhile. Only one page may stay open.
+    if (provider === 'stripe') await Stripe.closeSession(page.reference);
+    throw conflict('This payment was started again somewhere else. Please use the newest payment page');
+  }
   return { url: page.url };
 };
 
@@ -170,12 +175,21 @@ const settle = async (paymentId: string, result: TGatewayResult) => {
 
 const ask = (provider: TProvider, reference: string) => (provider === 'stripe' ? Stripe.check(reference) : SslCommerz.check(reference));
 
-/** Asks the gateways about unfinished attempts. Covers messages that never arrived. */
-const syncOrder = async (orderId: string) => {
+/**
+ * Asks the gateways about unfinished attempts. Covers messages that never arrived.
+ * With `needed`, trouble at another gateway is only logged: a late double payment is refunded anyway.
+ */
+const syncOrder = async (orderId: string, needed?: TProvider) => {
   const attempts = await prisma.payment.findMany({ where: { orderId, method: 'ONLINE', status: { in: ['PENDING', 'FAILED'] }, providerPaymentId: { not: null } } });
   const enabled = enabledProviders();
   for (const { id, provider, providerPaymentId } of attempts) {
-    if (isProvider(provider) && enabled.includes(provider) && providerPaymentId) await settle(id, await ask(provider, providerPaymentId));
+    if (!isProvider(provider) || !enabled.includes(provider) || !providerPaymentId) continue;
+    try {
+      await settle(id, await ask(provider, providerPaymentId));
+    } catch (error) {
+      if (!needed || needed === provider) throw error;
+      console.error(`Payment ${id} could not be checked:`, error instanceof Error ? error.message : error);
+    }
   }
 };
 

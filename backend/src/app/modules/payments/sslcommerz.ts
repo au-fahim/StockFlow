@@ -105,14 +105,15 @@ const checkRefund = async (refundId: string): Promise<TRefundResult> => {
   return { outcome: result.status === 'refunded' ? 'COMPLETED' : result.status === 'cancelled' ? 'FAILED' : 'PROCESSING', refundId };
 };
 
-const refund = async (input: { id: string; chargeId: string; amount: string; reason: string }): Promise<TRefundResult> => {
-  const result = read(refundSchema, 
+const refund = async (input: { id: string; attempt: number; chargeId: string; amount: string; reason: string }): Promise<TRefundResult> => {
+  const reference = `RF${input.id.replaceAll('-', '').slice(0, 26)}${String(input.attempt).padStart(2, '0')}`;
+  const result = read(refundSchema,
     await query(TRANSACTIONS, {
       bank_tran_id: input.chargeId,
       refund_amount: input.amount,
       refund_remarks: input.reason.slice(0, 255),
-      refund_trans_id: `RF${input.id.replaceAll('-', '').slice(0, 28)}`,
-      refe_id: `RF${input.id.replaceAll('-', '').slice(0, 28)}`,
+      refund_trans_id: reference,
+      refe_id: reference,
     }),
   );
   if (!['success', 'processing'].includes(result.status ?? '')) {

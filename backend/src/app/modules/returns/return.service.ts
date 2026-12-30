@@ -407,6 +407,7 @@ const listRefunds = async (auth: IAuthUser) => {
   if (businessIds.length === 0) throw new AppError(status.FORBIDDEN, 'Not allowed');
   const rows = await prisma.refund.findMany({
     where: { businessId: { in: businessIds } },
+    include: { payment: { select: { id: true, method: true, status: true, provider: true } } },
     orderBy: { createdAt: 'desc' },
     take: 100,
   });
@@ -457,30 +458,51 @@ const processOnlineRefund = async (actor: Actor, refund: Prisma.RefundGetPayload
   const { id, payment } = refund;
   if (!payment?.providerChargeId) throw conflict('This payment has no gateway reference to refund');
   const gateway = payment.provider === 'stripe' ? Stripe : SslCommerz;
-  const input = { id, chargeId: payment.providerChargeId, amountMinor: toMinor(refund.amount), amount: refund.amount.toFixed(2), reason: refund.reason };
-  const started = await prisma.refund.updateMany({ where: { id, status: 'APPROVED' }, data: { status: 'PROCESSING', authorizedBy: actor.memberId ?? null } });
+  const { attempt } = refund;
+  const input = { id, attempt, chargeId: payment.providerChargeId, amountMinor: toMinor(refund.amount), amount: refund.amount.toFixed(2), reason: refund.reason };
+  const started = await prisma.refund.updateMany({ where: { id, status: 'APPROVED', attempt }, data: { status: 'PROCESSING', sentAt: new Date(), authorizedBy: actor.memberId ?? null } });
   let result: TRefundResult;
   if (started.count) {
     // Without an answer the refund stays in process, because the money may already be on its way.
     result = await gateway.refund(input);
   } else {
     const current = await prisma.refund.findUniqueOrThrow({ where: { id } });
-    if (current.status !== 'PROCESSING') throw conflict('Refund is not approved');
+    if (current.status !== 'PROCESSING' || current.attempt !== attempt) throw conflict('Refund is not approved');
     if (current.providerRefundId) result = await gateway.checkRefund(current.providerRefundId);
     // Stripe recognises a repeated request; SSLCOMMERZ could pay twice.
-    else if (payment.provider === 'stripe') result = await gateway.refund(input);
-    else throw conflict('SSLCOMMERZ did not answer the first request. Check this refund in the SSLCOMMERZ merchant panel');
+    else if (payment.provider === 'stripe') result = await Stripe.refund(input, true);
+    else throw conflict('SSLCOMMERZ did not answer the first request. Check the SSLCOMMERZ merchant panel, then record here whether the money was sent');
   }
   const next = result.outcome === 'FAILED' ? 'APPROVED' : result.outcome;
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM payments WHERE id = ${payment.id}::uuid FOR UPDATE`;
-    const moved = await tx.refund.updateMany({ where: { id, status: 'PROCESSING' }, data: { status: next, providerRefundId: result.outcome === 'FAILED' ? null : result.refundId } });
+    const moved = await tx.refund.updateMany({ where: { id, status: 'PROCESSING', attempt }, data: { status: next, ...(result.outcome === 'FAILED' ? { providerRefundId: null, attempt: attempt + 1 } : { providerRefundId: result.refundId }) } });
     if (!moved.count) return;
     await syncRefundedPayment(tx, payment.id);
     await audit(tx, actor, `REFUND_${result.outcome}`, 'Refund', refund);
   });
   if (result.outcome === 'FAILED') throw conflict('The payment service refused this refund. Check the payment there, then try again');
   return next;
+};
+
+const LOST_ANSWER_MS = 2 * 60_000;
+/** An Admin records what the SSLCOMMERZ merchant panel shows when the answer to a refund was lost. */
+const resolveRefund = async (auth: IAuthUser, id: string, sent: boolean) => {
+  const businessIds = auth.memberships.filter((membership) => membership.role === 'ADMIN').map((membership) => membership.businessId);
+  const refund = await prisma.refund.findFirst({ where: { id, businessId: { in: businessIds } }, include: { payment: true } });
+  if (!refund) throw notFound('Refund');
+  const member = requireMember(auth, ['ADMIN'], refund.businessId);
+  const { payment, attempt } = refund;
+  if (payment?.provider !== 'sslcommerz' || refund.status !== 'PROCESSING' || refund.providerRefundId) throw conflict('This refund does not need a manual result');
+  if (refund.sentAt && Date.now() - refund.sentAt.getTime() < LOST_ANSWER_MS) throw conflict('This refund was sent less than two minutes ago. Please wait for the answer first');
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM payments WHERE id = ${payment.id}::uuid FOR UPDATE`;
+    const moved = await tx.refund.updateMany({ where: { id, status: 'PROCESSING', providerRefundId: null, attempt }, data: sent ? { status: 'COMPLETED' } : { status: 'APPROVED', attempt: attempt + 1 } });
+    if (!moved.count) throw conflict('This refund changed meanwhile. Reload the page');
+    await syncRefundedPayment(tx, payment.id);
+    await audit(tx, { userId: auth.userId, memberId: member.id }, sent ? 'REFUND_RECORDED_AS_SENT' : 'REFUND_RECORDED_AS_NOT_SENT', 'Refund', refund);
+  });
+  return sent ? 'COMPLETED' : 'APPROVED';
 };
 
 const moveRefund = async (
@@ -531,4 +553,5 @@ export const ReturnService = {
   getRefund,
   createRefund,
   moveRefund,
+  resolveRefund,
 };

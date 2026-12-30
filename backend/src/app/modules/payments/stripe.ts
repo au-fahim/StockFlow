@@ -21,7 +21,7 @@ const sessionSchema = z.object({
   amount_total: z.number().int().nullish(),
   currency: z.string().nullish(),
 });
-const refundSchema = z.object({ id: z.string(), status: z.string().nullish() });
+const refundSchema = z.object({ id: z.string(), status: z.string().nullish(), metadata: z.record(z.string(), z.string()).nullish() });
 const cardSchema = z.object({
   id: z.string(),
   customer: z.string().nullish(),
@@ -29,14 +29,14 @@ const cardSchema = z.object({
 });
 
 class StripeError extends Error {
-  constructor(readonly code: string, readonly param: string) {
+  constructor(readonly status: number, readonly code: string, readonly param: string) {
     super(`Stripe refused the request: ${code || 'unknown'}`);
   }
 }
 
 const call = async (method: 'GET' | 'POST', path: string, params: Record<string, string> = {}, idempotencyKey?: string) => {
   const query = new URLSearchParams(params);
-  const { ok, body } = await callGateway('Stripe', `${API}${path}${method === 'GET' && query.size ? `?${query}` : ''}`, {
+  const { ok, status: httpStatus, body } = await callGateway('Stripe', `${API}${path}${method === 'GET' && query.size ? `?${query}` : ''}`, {
     method,
     headers: {
       Authorization: `Bearer ${config.stripe.secretKey}`,
@@ -48,7 +48,7 @@ const call = async (method: 'GET' | 'POST', path: string, params: Record<string,
   if (ok) return body;
   const problem = errorSchema.safeParse(body).data?.error;
   console.error('Stripe refused a request:', problem?.type, problem?.code, problem?.param);
-  throw new StripeError(problem?.code ?? '', problem?.param ?? '');
+  throw new StripeError(httpStatus, problem?.code ?? '', problem?.param ?? '');
 };
 
 const readSession = (value: unknown): TGatewayResult => {
@@ -134,12 +134,26 @@ const readRefund = (value: unknown): TRefundResult => {
   return { outcome, refundId: refund.id };
 };
 
-const refund = async (input: { id: string; chargeId: string; amountMinor: number }): Promise<TRefundResult> => {
+/** `repeated` means that the answer to this same attempt was lost, so Stripe may already have the refund. */
+const refund = async (input: { id: string; attempt: number; chargeId: string; amountMinor: number }, repeated = false): Promise<TRefundResult> => {
+  const attempt = String(input.attempt);
   try {
-    return readRefund(await call('POST', '/refunds', { payment_intent: input.chargeId, amount: String(input.amountMinor) }, `refund-${input.id}`));
+    if (repeated) {
+      const { data } = z.object({ data: z.array(refundSchema) }).parse(await call('GET', '/refunds', { payment_intent: input.chargeId, limit: '100' }));
+      const made = data.find(({ metadata }) => metadata?.refund_id === input.id && metadata.attempt === attempt);
+      if (made) return readRefund(made);
+    }
+    return readRefund(await call('POST', '/refunds', {
+      payment_intent: input.chargeId,
+      amount: String(input.amountMinor),
+      'metadata[refund_id]': input.id,
+      'metadata[attempt]': attempt,
+    }, `refund-${input.id}-${attempt}`));
   } catch (error) {
-    if (error instanceof StripeError) return { outcome: 'FAILED', refundId: null };
-    throw error;
+    if (!(error instanceof StripeError)) throw error;
+    // These answers do not say whether the refund was made.
+    if ([409, 429].includes(error.status) || error.status >= 500) throw unavailable();
+    return { outcome: 'FAILED', refundId: null };
   }
 };
 

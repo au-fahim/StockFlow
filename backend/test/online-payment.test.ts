@@ -93,10 +93,24 @@ describe('Stripe requests', () => {
     await expect(Stripe.removeCard('cus_old', 'pm_1')).rejects.toThrow('Saved card not found');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+  it.each([409, 429, 500])('does not call a refund refused when Stripe answers %i', async (code) => {
+    answer({ error: { type: 'x' } }, code);
+    await expect(Stripe.refund({ id: 'r1', attempt: 1, chargeId: 'pi_1', amountMinor: 100 })).rejects.toThrow('did not answer');
+  });
+  it('finds a refund whose answer was lost instead of sending it again', async () => {
+    answer({ data: [{ id: 're_0', status: 'failed', metadata: { refund_id: 'r1', attempt: '1' } }, { id: 're_1', status: 'succeeded', metadata: { refund_id: 'r1', attempt: '2' } }] });
+    await expect(Stripe.refund({ id: 'r1', attempt: 2, chargeId: 'pi_1', amountMinor: 100 }, true)).resolves.toEqual({ outcome: 'COMPLETED', refundId: 're_1' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it('uses a new key for a new attempt', async () => {
+    answer({ id: 're_2', status: 'pending' });
+    await Stripe.refund({ id: 'r1', attempt: 2, chargeId: 'pi_1', amountMinor: 100 });
+    expect(fetchMock.mock.calls[0]?.[1].headers['Idempotency-Key']).toBe('refund-r1-2');
+  });
   it('sends a refund once per refund record', async () => {
     answer({ id: 're_1', status: 'succeeded' });
-    await expect(Stripe.refund({ id: 'r1', chargeId: 'pi_1', amountMinor: 100 })).resolves.toEqual({ outcome: 'COMPLETED', refundId: 're_1' });
-    expect(fetchMock.mock.calls[0]?.[1].headers['Idempotency-Key']).toBe('refund-r1');
+    await expect(Stripe.refund({ id: 'r1', attempt: 1, chargeId: 'pi_1', amountMinor: 100 })).resolves.toEqual({ outcome: 'COMPLETED', refundId: 're_1' });
+    expect(fetchMock.mock.calls[0]?.[1].headers['Idempotency-Key']).toBe('refund-r1-1');
   });
 });
 
@@ -124,7 +138,7 @@ describe('SSLCOMMERZ', () => {
   });
   it('waits for the bank after a refund request', async () => {
     answer({ status: 'success', refund_ref_id: 'rr1' });
-    await expect(SslCommerz.refund({ id: paymentId, chargeId: 'b1', amount: '10.00', reason: 'x' })).resolves.toEqual({ outcome: 'PROCESSING', refundId: 'rr1' });
+    await expect(SslCommerz.refund({ id: paymentId, attempt: 1, chargeId: 'b1', amount: '10.00', reason: 'x' })).resolves.toEqual({ outcome: 'PROCESSING', refundId: 'rr1' });
     answer({ status: 'refunded', refund_ref_id: 'rr1' });
     await expect(SslCommerz.checkRefund('rr1')).resolves.toEqual({ outcome: 'COMPLETED', refundId: 'rr1' });
   });

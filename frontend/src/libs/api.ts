@@ -331,7 +331,8 @@ export interface RefundRecord {
 }
 
 export interface RefundDetails extends RefundRecord {
-  payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string } | null;
+  providerRefundId: string | null;
+  payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string; provider: string | null } | null;
 }
 
 export interface Suspension {

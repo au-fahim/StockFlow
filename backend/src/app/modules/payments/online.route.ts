@@ -1,4 +1,4 @@
-import express, { Router } from 'express';
+import express, { type Request, Router } from 'express';
 import status from 'http-status';
 import { z } from 'zod';
 import config from '../../config';
@@ -44,11 +44,13 @@ GatewayRoutes.post('/sslcommerz/return', gatewayLimit, form, catchAsync(async (r
 
 /** Mounted under /me. */
 export const MyPaymentRoutes = Router();
-MyPaymentRoutes.post('/orders/:orderId/pay', requireAuth, rateLimit('payment-start', 20, 600), catchAsync(async (req, res) => {
+// Customers behind one address must not use up each other's attempts.
+const byUser = (req: Request) => currentUser(req).userId;
+MyPaymentRoutes.post('/orders/:orderId/pay', requireAuth, rateLimit('payment-start', 20, 600, byUser), catchAsync(async (req, res) => {
   const { provider } = startSchema.parse(req.body);
   send(res, { message: 'Payment started', data: await OnlinePaymentService.start(currentUser(req).userId, orderId.parse(req.params.orderId), provider) });
 }));
-MyPaymentRoutes.post('/orders/:orderId/payment-check', requireAuth, rateLimit('payment-check', 60, 600), catchAsync(async (req, res) => {
+MyPaymentRoutes.post('/orders/:orderId/payment-check', requireAuth, rateLimit('payment-check', 60, 600, byUser), catchAsync(async (req, res) => {
   send(res, { message: 'Payment checked', data: await OnlinePaymentService.refresh(currentUser(req).userId, orderId.parse(req.params.orderId)) });
 }));
 MyPaymentRoutes.get('/cards', requireAuth, catchAsync(async (req, res) => {

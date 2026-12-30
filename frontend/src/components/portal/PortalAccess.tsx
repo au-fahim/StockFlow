@@ -163,7 +163,8 @@ export function PortalAccessProvider({ children }: { children: React.ReactNode }
   const refreshBusiness = async () => {
     if (!membership) return;
     const latest = await api<Business>(`/businesses/${membership.businessId}`).catch(() => null);
-    if (latest) setBusiness(latest);
+    // The user may have switched to another business meanwhile.
+    if (latest) setBusiness((open) => (open && open.id !== latest.id ? open : latest));
   };
 
   const signOut = async () => {

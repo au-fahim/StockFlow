@@ -343,6 +343,7 @@ Each MVP order has one fulfillment branch. Storefront and POS use the same Order
 | POST   | `/refunds/:refundId/approve`          | Admin/explicitly authorized Admin  | Approve refund                |
 | POST   | `/refunds/:refundId/reject`           | Admin/explicitly authorized Admin  | Reject with reason            |
 | POST   | `/refunds/:refundId/process`          | Authorized payment service/Admin workflow  | Submit/record approved refund |
+| POST   | `/refunds/:refundId/resolve`          | Admin                              | Record whether an unanswered SSLCOMMERZ refund was sent (`sent`: true or false) |
 
 Gateway payment success/failure is authoritative only after verified server-side callback/webhook. No user can manually mark gateway payment successful. Verify provider signature, store provider event ID, process idempotently, reject invalid transitions, and never trust frontend redirect alone. Do not store card number/CVV. Offline collection must be authorized and audited. Derive order-level payment status from payment transactions. Refunds must be tied to valid payments and audited.
 
