@@ -4,6 +4,7 @@ import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
 import { removeUndefined } from '../../utils/removeUndefined';
+import { adjustBalances, lockBalances } from '../../utils/stock';
 import type {
   TGoodsReceiptListQuery,
   TPurchaseOrderListQuery,
@@ -283,24 +284,19 @@ const approveGoodsReceipt = async (businessId: string, receiptId: string, actor:
   if (actor.role === 'STAFF') throw new AppError(httpStatus.FORBIDDEN, 'Manager or Admin access required to approve a goods receipt');
   if (!['SUBMITTED', 'DISCREPANCY'].includes(receipt.status)) throw conflict('Only submitted receipts can be approved');
   const order = await getPurchaseOrderForUpdate(tx, businessId, receipt.purchaseOrderId);
-  const movements: Array<{ variantId: string; quantity: number }> = [];
-  for (const item of receipt.items) {
-    if (item.receivedQty > 0) {
-      await tx.inventoryBalance.upsert({
-        where: { branchId_variantId: { branchId: receipt.branchId, variantId: item.variantId } },
-        create: { branchId: receipt.branchId, variantId: item.variantId, quantityOnHand: item.receivedQty, quantityDamaged: item.damagedQty },
-        update: { quantityOnHand: { increment: item.receivedQty }, quantityDamaged: { increment: item.damagedQty } },
-      });
-      await tx.inventoryLedgerEntry.create({ data: { businessId, branchId: receipt.branchId, variantId: item.variantId, movementType: 'PURCHASE_RECEIPT', quantityDelta: item.receivedQty, referenceType: 'GoodsReceipt', referenceId: receipt.id, actorId: actor.userId, reason: item.reason ?? receipt.discrepancyReason } });
-      movements.push({ variantId: item.variantId, quantity: item.receivedQty });
-    }
+  const receivedItems = receipt.items.filter((item) => item.receivedQty > 0);
+  const movements = receivedItems.map((item) => ({ variantId: item.variantId, quantity: item.receivedQty }));
+  if (receivedItems.length) {
+    await lockBalances(tx, receipt.branchId, receivedItems.map((item) => item.variantId));
+    await adjustBalances(tx, receipt.branchId, receivedItems.map((item) => ({ variantId: item.variantId, onHand: item.receivedQty, damaged: item.damagedQty })));
+    await tx.inventoryLedgerEntry.createMany({ data: receivedItems.map((item) => ({ businessId, branchId: receipt.branchId, variantId: item.variantId, movementType: 'PURCHASE_RECEIPT' as const, quantityDelta: item.receivedQty, referenceType: 'GoodsReceipt', referenceId: receipt.id, actorId: actor.userId, reason: item.reason ?? receipt.discrepancyReason })) });
   }
   const updatedReceipt = await tx.goodsReceipt.update({ where: { id: receiptId }, data: { status: 'APPROVED', approvedByMemberId: actor.memberId, approvedAt: new Date() }, include: goodsReceiptInclude });
   const totals = await tx.goodsReceiptItem.groupBy({ by: ['purchaseOrderItemId'], where: { purchaseOrderItem: { purchaseOrderId: order.id }, goodsReceipt: { status: 'APPROVED' } }, _sum: { acceptedQty: true } });
   const acceptedByItem = new Map(totals.map((item) => [item.purchaseOrderItemId, item._sum.acceptedQty ?? 0]));
   const complete = order.items.every((item) => (acceptedByItem.get(item.id) ?? 0) >= item.quantity);
   await tx.purchaseOrder.update({ where: { id: order.id }, data: { status: complete ? 'RECEIVED' : 'PARTIALLY_RECEIVED' } });
-  await auditLog(tx, { businessId, branchId: receipt.branchId, actorUserId: actor.userId, actorMemberId: actor.memberId, action: 'GOODS_RECEIPT_APPROVED', entityType: 'GoodsReceipt', entityId: receipt.id, metadata: { movements: movements as unknown as Prisma.InputJsonValue } });
+  await auditLog(tx, { businessId, branchId: receipt.branchId, actorUserId: actor.userId, actorMemberId: actor.memberId, action: 'GOODS_RECEIPT_APPROVED', entityType: 'GoodsReceipt', entityId: receipt.id, metadata: { movements } });
   return updatedReceipt;
 });
 

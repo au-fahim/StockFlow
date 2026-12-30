@@ -4,6 +4,7 @@ import { Prisma } from '../../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
+import { adjustBalances, lockBalances } from '../../utils/stock';
 import { storeBusiness } from '../../utils/store';
 import { CustomerService } from '../customers/customer.service';
 import { DeliveryPolicyService } from '../delivery-policies/delivery-policy.service';
@@ -37,16 +38,26 @@ const ensureActiveBranch = async (tx: Tx, businessId: string, branchId: string) 
   return branch;
 };
 
-const findPurchasableVariant = async (tx: Tx, businessId: string, branchId: string, variantId: string) => {
-  const variant = await tx.productVariant.findFirst({
-    where: { id: variantId, businessId, status: 'ACTIVE', deletedAt: null, product: { status: 'PUBLISHED', deletedAt: null, category: { status: 'ACTIVE', deletedAt: null }, branchProducts: { some: { branchId, status: 'ACTIVE', isAvailable: true } } } },
+const findPurchasableVariants = async (tx: Tx, businessId: string, branchId: string, variantIds: string[]) => {
+  const variants = await tx.productVariant.findMany({
+    where: { id: { in: variantIds }, businessId, status: 'ACTIVE', deletedAt: null, product: { status: 'PUBLISHED', deletedAt: null, category: { status: 'ACTIVE', deletedAt: null }, branchProducts: { some: { branchId, status: 'ACTIVE', isAvailable: true } } } },
     include: { product: { include: { branchProducts: { where: { branchId, status: 'ACTIVE', isAvailable: true }, select: { priceOverride: true } } } }, inventoryBalances: { where: { branchId } } },
   });
-  if (!variant) throw badRequest('Product variant is not available at this branch');
-  const balance = variant.inventoryBalances[0];
-  const quantityAvailable = balance ? Math.max(0, balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged) : 0;
-  const price = variant.product.branchProducts[0]?.priceOverride ?? variant.basePrice;
-  return { variant, balance, quantityAvailable, price };
+  const byId = new Map(variants.map((variant) => [variant.id, variant]));
+  return variantIds.map((variantId) => {
+    const variant = byId.get(variantId);
+    if (!variant) throw badRequest('Product variant is not available at this branch');
+    const balance = variant.inventoryBalances[0];
+    const quantityAvailable = balance ? Math.max(0, balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged) : 0;
+    const price = variant.product.branchProducts[0]?.priceOverride ?? variant.basePrice;
+    return { variant, balance, quantityAvailable, price };
+  });
+};
+
+const findPurchasableVariant = async (tx: Tx, businessId: string, branchId: string, variantId: string) => {
+  const [found] = await findPurchasableVariants(tx, businessId, branchId, [variantId]);
+  if (!found) throw badRequest('Product variant is not available at this branch');
+  return found;
 };
 
 const cartInclude = {
@@ -195,11 +206,11 @@ const quoteFor = async (tx: Tx, businessId: string, customerId: string, cart: { 
     deliveryCharge = resolvedPolicy.fee;
     deliveryPolicy = { policyId: resolvedPolicy.policyId, name: resolvedPolicy.name };
   }
-  const items = [];
-  for (const line of cart.items) {
-    const resolved = await findPurchasableVariant(tx, businessId, branch.id, line.variantId);
-    items.push({ variantId: line.variantId, productName: resolved.variant.product.name, sku: resolved.variant.product.sku, variantName: resolved.variant.variantName, quantity: line.quantity, unitPrice: resolved.price, lineTotal: resolved.price.mul(line.quantity), quantityAvailable: resolved.quantityAvailable, available: resolved.quantityAvailable >= line.quantity });
-  }
+  const resolved = await findPurchasableVariants(tx, businessId, branch.id, cart.items.map((line) => line.variantId));
+  const items = resolved.map(({ variant, price, quantityAvailable }, index) => {
+    const quantity = cart.items[index]?.quantity ?? 0;
+    return { variantId: variant.id, productName: variant.product.name, sku: variant.product.sku, variantName: variant.variantName, quantity, unitPrice: price, lineTotal: price.mul(quantity), quantityAvailable, available: quantityAvailable >= quantity };
+  });
   const cents = items.reduce((sum, line) => sum + Math.round(line.unitPrice.toNumber() * 100) * line.quantity, 0);
   const subtotal = new Prisma.Decimal(cents).div(100);
   return { branch, address, deliveryPolicy, fulfillmentType: input.fulfillmentType, paymentMethod: input.paymentMethod, items, subtotal, discountTotal: new Prisma.Decimal(0), deliveryCharge, grandTotal: subtotal.add(deliveryCharge), valid: items.length > 0 && items.every((line) => line.available) };
@@ -233,15 +244,10 @@ const checkout = async (userId: string, input: TCheckout, idempotencyKey: string
       const cart = await getCartForCheckout(tx, business.id, customer.id);
       const quote = await quoteFor(tx, business.id, customer.id, cart, input);
       if (!quote.valid) throw conflict('Branch does not have enough available stock for every item');
-      const variantIds = cart.items.map((item) => item.variantId).sort();
-      for (const variantId of variantIds) {
-        await tx.inventoryBalance.upsert({ where: { branchId_variantId: { branchId: quote.branch.id, variantId } }, create: { branchId: quote.branch.id, variantId }, update: {} });
-        await tx.$queryRaw`SELECT id FROM inventory_balances WHERE branch_id = ${quote.branch.id}::uuid AND variant_id = ${variantId}::uuid FOR UPDATE`;
-      }
-      const resolved = [];
-      for (const line of cart.items) resolved.push({ ...line, ...(await findPurchasableVariant(tx, business.id, quote.branch.id, line.variantId)) });
-      const balances = await tx.inventoryBalance.findMany({ where: { branchId: quote.branch.id, variantId: { in: variantIds } } });
-      const balanceByVariant = new Map(balances.map((balance) => [balance.variantId, balance]));
+      const variantIds = cart.items.map((item) => item.variantId);
+      const balanceByVariant = await lockBalances(tx, quote.branch.id, variantIds);
+      const found = await findPurchasableVariants(tx, business.id, quote.branch.id, variantIds);
+      const resolved = found.map((item, index) => ({ ...item, variantId: item.variant.id, quantity: cart.items[index]?.quantity ?? 0 }));
       for (const item of resolved) {
         const balance = balanceByVariant.get(item.variantId);
         if (!balance || balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged < item.quantity) throw conflict('Branch stock changed; review the cart and try again');
@@ -263,19 +269,15 @@ const checkout = async (userId: string, input: TCheckout, idempotencyKey: string
           grandTotal: quote.grandTotal,
           idempotencyKey,
           placedAt: new Date(),
-          items: { create: lines },
+          items: { createMany: { data: lines } },
+          statusHistory: { create: { fromStatus: null, toStatus: 'PENDING_BRANCH_CONFIRMATION', actorUserId: userId, reason: 'Online checkout completed' } },
           payments: { create: { businessId: business.id, method: input.paymentMethod, status: 'PENDING', amount: quote.grandTotal, idempotencyKey: `checkout:${idempotencyKey}` } },
         },
         include: { items: true, payments: true, branch: { select: { id: true, name: true, code: true } } },
       });
-      await tx.orderStatusHistory.create({ data: { orderId: order.id, fromStatus: null, toStatus: 'PENDING_BRANCH_CONFIRMATION', actorUserId: userId, reason: 'Online checkout completed' } });
-      for (const item of resolved) {
-        const balance = balanceByVariant.get(item.variantId);
-        if (!balance) throw conflict('Branch inventory balance is unavailable');
-        await tx.inventoryBalance.update({ where: { id: balance.id }, data: { quantityReserved: { increment: item.quantity } } });
-        await tx.stockReservation.create({ data: { orderId: order.id, branchId: quote.branch.id, variantId: item.variantId, quantity: item.quantity, status: 'ACTIVE' } });
-        await tx.inventoryLedgerEntry.create({ data: { businessId: business.id, branchId: quote.branch.id, variantId: item.variantId, movementType: 'ORDER_RESERVATION', quantityDelta: 0, referenceType: 'Order', referenceId: order.id, actorId: userId } });
-      }
+      await adjustBalances(tx, quote.branch.id, resolved.map((item) => ({ variantId: item.variantId, reserved: item.quantity })));
+      await tx.stockReservation.createMany({ data: resolved.map((item) => ({ orderId: order.id, branchId: quote.branch.id, variantId: item.variantId, quantity: item.quantity, status: 'ACTIVE' as const })) });
+      await tx.inventoryLedgerEntry.createMany({ data: resolved.map((item) => ({ businessId: business.id, branchId: quote.branch.id, variantId: item.variantId, movementType: 'ORDER_RESERVATION' as const, quantityDelta: 0, referenceType: 'Order', referenceId: order.id, actorId: userId })) });
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
       await auditLog(tx, { businessId: business.id, branchId: quote.branch.id, actorUserId: userId, action: 'ONLINE_ORDER_CREATED', entityType: 'Order', entityId: order.id, metadata: { orderNumber: order.orderNumber, total: quote.grandTotal.toFixed(2), itemCount: lines.length, reservationExpiry: null } });
       return order;

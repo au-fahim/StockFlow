@@ -36,6 +36,12 @@ const errorHandler = async (
         } else if (err.code === "P2025") {
             message =
                 "An operation failed because it depends on one or more records that were required but not found.";
+        } else if (err.code === "P2028" || err.code === "P2034") {
+            statusCode = status.SERVICE_UNAVAILABLE;
+            message = "The server took too long to save this, so nothing was changed. Please try again.";
+        } else {
+            statusCode = status.INTERNAL_SERVER_ERROR;
+            message = "The database could not complete this request. Please try again.";
         }
     } else if (err instanceof Prisma.PrismaClientInitializationError) {
         errorName = err.name;
