@@ -2,6 +2,10 @@
 
 # dependencies
 /node_modules
+**/node_modules/
+**/dist/
+**/.env
+/backend/src/generated/prisma/
 /.pnp
 .pnp.*
 .yarn/*
@@ -33,6 +37,7 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
+**/.local.env
 
 # vercel
 .vercel
@@ -46,3 +51,6 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# generated plan PDFs
+/docs/pdf/

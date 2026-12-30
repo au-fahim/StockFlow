@@ -1,0 +1,222 @@
+import httpStatus from 'http-status';
+import type { Prisma } from '../../../generated/prisma/client.js';
+import { prisma } from '../../lib/prisma';
+import AppError from '../../utils/appError';
+import { auditLog } from '../../utils/auditLog';
+import { storeBusiness } from '../../utils/store';
+import { returnDays } from '../returns/return.service';
+import type { TStorefrontListQuery } from './storefront.validation';
+
+const notFound = () => new AppError(httpStatus.NOT_FOUND, 'Storefront resource not found');
+
+const getBusiness = async (businessSlug: string) => {
+  const business = await prisma.business.findFirst({
+    where: { slug: businessSlug, status: 'ACTIVE' },
+    select: { id: true, name: true, slug: true, settings: true },
+  });
+  if (!business) throw notFound();
+  return business;
+};
+
+const updateBranding = async (businessId: string, memberId: string, role: 'ADMIN' | 'MANAGER', input: { name: string; logoUrl: string | null; faviconUrl: string | null; description: string; managerMemberIds?: string[]; heroSlides: { id: string; title: string; subtitle: string; imageUrl: string; href: string; ctaLabel: string }[]; promoCards: { id: string; title: string; subtitle: string; imageUrl: string; href: string; ctaLabel: string }[]; homeSections: { highlighted: string[]; trending: string[]; newArrivals: string[]; mostWanted: string[]; hotSelling: string[] } }) => {
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { id: true, name: true, settings: true } });
+  if (!business) throw notFound();
+  const settings = (business.settings && typeof business.settings === 'object' && !Array.isArray(business.settings) ? business.settings : {}) as Record<string, unknown>;
+  const current = (settings.storefront && typeof settings.storefront === 'object' && !Array.isArray(settings.storefront) ? settings.storefront : {}) as Record<string, unknown>;
+  const allowedManagers = Array.isArray(current.managerMemberIds) ? current.managerMemberIds.filter((id): id is string => typeof id === 'string') : [];
+  if (role !== 'ADMIN' && !allowedManagers.includes(memberId)) throw new AppError(httpStatus.FORBIDDEN, 'You do not have permission to manage storefront branding');
+  let managerMemberIds = allowedManagers;
+  if (role === 'ADMIN' && input.managerMemberIds) {
+    const managers = await prisma.businessMember.findMany({ where: { id: { in: input.managerMemberIds }, businessId, role: 'MANAGER', status: 'ACTIVE' }, select: { id: true } });
+    if (managers.length !== new Set(input.managerMemberIds).size) throw new AppError(httpStatus.BAD_REQUEST, 'Only active managers in this business can be granted storefront access');
+    managerMemberIds = managers.map(({ id }) => id);
+  }
+  const storefront = { ...input, name: input.name.trim(), description: input.description.trim(), managerMemberIds };
+  const updatedSettings = { ...settings, storefront };
+  const member = await prisma.businessMember.findFirst({ where: { id: memberId, businessId }, select: { userId: true } });
+  if (!member) throw new AppError(httpStatus.FORBIDDEN, 'Business membership is not active');
+  await prisma.$transaction(async (tx) => {
+    await tx.business.update({ where: { id: businessId }, data: { settings: updatedSettings } });
+    await auditLog(tx, { businessId, actorUserId: member.userId, actorMemberId: memberId, action: 'STOREFRONT_BRANDING_UPDATED', entityType: 'Business', entityId: businessId, metadata: { managerAccessCount: managerMemberIds.length } });
+  });
+  return { businessName: business.name, ...storefront };
+};
+
+const assertCanManageStorefront = async (businessId: string, memberId: string, role: 'ADMIN' | 'MANAGER') => {
+  if (role === 'ADMIN') return;
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { settings: true } });
+  const settings = business?.settings && typeof business.settings === 'object' && !Array.isArray(business.settings) ? business.settings as Record<string, unknown> : {};
+  const storefront = settings.storefront && typeof settings.storefront === 'object' && !Array.isArray(settings.storefront) ? settings.storefront as Record<string, unknown> : {};
+  const ids = Array.isArray(storefront.managerMemberIds) ? storefront.managerMemberIds : [];
+  if (!ids.includes(memberId)) throw new AppError(httpStatus.FORBIDDEN, 'You do not have permission to manage storefront settings');
+};
+
+const ensureBranch = async (businessId: string, branchId: string) => {
+  const branch = await prisma.branch.findFirst({
+    where: { id: branchId, businessId, status: 'ACTIVE', deletedAt: null },
+    select: { id: true, name: true, code: true, address: true, phone: true },
+  });
+  if (!branch) throw notFound();
+  return branch;
+};
+
+const publicProductWhere = (businessId: string, branchId?: string): Prisma.ProductWhereInput => ({
+  businessId,
+  status: 'PUBLISHED',
+  deletedAt: null,
+  category: { status: 'ACTIVE', deletedAt: null },
+  variants: { some: { status: 'ACTIVE', deletedAt: null } },
+  ...(branchId ? {
+    branchProducts: { some: { branchId, status: 'ACTIVE', isAvailable: true } },
+  } : {}),
+});
+
+const productSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  sku: true,
+  description: true,
+  category: { select: { id: true, name: true, slug: true } },
+  images: { orderBy: [{ sortOrder: 'asc' as const }, { id: 'asc' as const }], select: { id: true, variantId: true, url: true, sortOrder: true } },
+  variants: {
+    where: { status: 'ACTIVE' as const, deletedAt: null },
+    orderBy: { createdAt: 'asc' as const },
+    select: {
+      id: true,
+      variantName: true,
+      attributes: true,
+      basePrice: true,
+      images: { orderBy: [{ sortOrder: 'asc' as const }, { id: 'asc' as const }], select: { id: true, url: true, sortOrder: true } },
+      inventoryBalances: { where: { branch: { status: 'ACTIVE', deletedAt: null } }, select: { branchId: true, quantityOnHand: true, quantityReserved: true, quantityDamaged: true } },
+    },
+  },
+  branchProducts: { where: { status: 'ACTIVE' as const, isAvailable: true }, select: { branchId: true, priceOverride: true } },
+} satisfies Prisma.ProductSelect;
+
+const shapeProduct = (product: Prisma.ProductGetPayload<{ select: typeof productSelect }>, branchId?: string) => ({
+  id: product.id,
+  name: product.name,
+  slug: product.slug,
+  sku: product.sku,
+  description: product.description,
+  category: product.category,
+  images: product.images,
+  variants: product.variants.map((variant) => {
+    const branchProduct = branchId ? product.branchProducts.find((item) => item.branchId === branchId) : undefined;
+    const balance = branchId ? variant.inventoryBalances.find((item) => item.branchId === branchId) : undefined;
+    return {
+      id: variant.id,
+      variantName: variant.variantName,
+      attributes: variant.attributes,
+      price: branchProduct?.priceOverride ?? variant.basePrice,
+      images: variant.images,
+      ...(branchId ? { availableQuantity: balance ? Math.max(0, balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged) : 0 } : {}),
+    };
+  }),
+});
+
+const getStorefront = async (businessSlug: string) => {
+  const business = await getBusiness(businessSlug);
+  const settings = business.settings && typeof business.settings === 'object' && !Array.isArray(business.settings) ? business.settings as Record<string, unknown> : {};
+  const storefront = settings.storefront && typeof settings.storefront === 'object' && !Array.isArray(settings.storefront) ? settings.storefront as Record<string, unknown> : {};
+  const branches = await prisma.branch.findMany({
+    where: { businessId: business.id, status: 'ACTIVE', deletedAt: null },
+    select: { id: true, name: true, code: true, address: true, phone: true },
+    orderBy: [{ name: 'asc' }, { code: 'asc' }],
+  });
+  return { id: business.id, name: typeof storefront.name === 'string' ? storefront.name : business.name, slug: business.slug, logoUrl: typeof storefront.logoUrl === 'string' ? storefront.logoUrl : null, faviconUrl: typeof storefront.faviconUrl === 'string' ? storefront.faviconUrl : null, description: typeof storefront.description === 'string' ? storefront.description : '', heroSlides: Array.isArray(storefront.heroSlides) ? storefront.heroSlides : [], promoCards: Array.isArray(storefront.promoCards) ? storefront.promoCards : [], homeSections: storefront.homeSections ?? {}, returnWindowDays: returnDays(settings), branches };
+};
+
+const getDefaultStorefront = async () => {
+  const business = await storeBusiness();
+  return getStorefront(business.slug);
+};
+
+const listProducts = async (businessSlug: string, query: TStorefrontListQuery) => {
+  const business = await getBusiness(businessSlug);
+  if (query.branchId) await ensureBranch(business.id, query.branchId);
+  const where: Prisma.ProductWhereInput = {
+    ...publicProductWhere(business.id, query.branchId),
+    ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    ...(query.search ? { OR: [
+      { name: { contains: query.search, mode: 'insensitive' } },
+      { description: { contains: query.search, mode: 'insensitive' } },
+      { sku: { contains: query.search, mode: 'insensitive' } },
+    ] } : {}),
+  };
+  const [total, products] = await Promise.all([
+    prisma.product.count({ where }),
+    prisma.product.findMany({
+      where,
+      select: productSelect,
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      skip: (query.page - 1) * query.limit,
+      take: query.limit,
+    }),
+  ]);
+  return {
+    items: products.map((product) => shapeProduct(product, query.branchId)),
+    pagination: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit) },
+  };
+};
+
+const listCategories = async (businessSlug: string, branchId?: string) => {
+  const business = await getBusiness(businessSlug);
+  if (branchId) await ensureBranch(business.id, branchId);
+  return prisma.category.findMany({
+    where: {
+      businessId: business.id,
+      status: 'ACTIVE',
+      deletedAt: null,
+      products: { some: publicProductWhere(business.id, branchId) },
+    },
+    select: { id: true, name: true, slug: true, parentId: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+  });
+};
+
+const listBranches = async (businessSlug: string) => {
+  const business = await getBusiness(businessSlug);
+  return prisma.branch.findMany({
+    where: { businessId: business.id, status: 'ACTIVE', deletedAt: null },
+    select: { id: true, name: true, code: true, address: true, phone: true },
+    orderBy: [{ name: 'asc' }, { code: 'asc' }],
+  });
+};
+
+const getProduct = async (businessSlug: string, productSlug: string, branchId?: string) => {
+  const business = await getBusiness(businessSlug);
+  if (branchId) await ensureBranch(business.id, branchId);
+  const product = await prisma.product.findFirst({
+    where: { ...publicProductWhere(business.id, branchId), slug: productSlug },
+    select: productSelect,
+  });
+  if (!product) throw notFound();
+  return shapeProduct(product, branchId);
+};
+
+const getBranchAvailability = async (businessSlug: string, branchId: string) => {
+  const business = await getBusiness(businessSlug);
+  const branch = await ensureBranch(business.id, branchId);
+  const balances = await prisma.inventoryBalance.findMany({
+    where: {
+      branchId: branch.id,
+      variant: {
+        status: 'ACTIVE',
+        deletedAt: null,
+        product: publicProductWhere(business.id, branchId),
+      },
+    },
+    select: { variantId: true, quantityOnHand: true, quantityReserved: true, quantityDamaged: true },
+  });
+  return {
+    branch,
+    variants: balances.map((balance) => ({
+      variantId: balance.variantId,
+      availableQuantity: Math.max(0, balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged),
+    })),
+  };
+};
+
+export const StorefrontService = { getStorefront, getDefaultStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability, updateBranding, assertCanManageStorefront };

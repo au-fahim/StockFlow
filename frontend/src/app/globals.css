@@ -1,0 +1,398 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Enable class-based dark mode */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =========================================================
+   THEME TOKENS
+   ========================================================= */
+
+@theme inline {
+  /* Fonts */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-serif), ui-serif, Georgia, serif;
+  --font-logo: var(--font-display-serif), ui-serif, Georgia, serif;
+
+  /* Shadcn semantic colors */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Sidebar */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Daisy design tokens — original palette, restored for all existing pages */
+  --color-surface: var(--surface);
+  --color-well: var(--well);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  /* Legacy secondary text color; shadcn surfaces use --muted / --muted-foreground */
+  --color-muted: #625D56;
+  --color-accent: var(--brand);
+  --color-accent-hover: var(--brand-hover);
+  --color-signal: var(--signal);
+  --color-success: var(--success);
+
+  /* Compatibility aliases */
+  --color-price: var(--ink);
+  --color-sale: var(--signal);
+
+  /* Radius */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Animation */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-heading: var(--font-sans);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* =========================================================
+   LIGHT THEME — DEFAULT
+   ========================================================= */
+
+:root {
+  /* Shadcn — Light Theme */
+  color-scheme: light;
+
+  /* Daisy design tokens (palette drawn from the catalog photography) */
+  --surface: #FBF9F6;     /* page background */
+  --well: #F2EEE8;        /* image wells, subtle panels */
+  --line: #E6E0D8;        /* borders, dividers */
+  --ink: #1C1A17;         /* primary text, dark surfaces */
+  --brand: #2B5687;       /* primary actions only */
+  --brand-hover: #234873;
+  --signal: #B3261E;      /* sale / discount */
+  --success: #2E7D4F;     /* confirmation */
+  --radius: 0.625rem;
+
+  --background: #FBF9F6;
+  --foreground: #1C1A17;
+
+  --card: #FFFFFF;
+  --card-foreground: #1C1A17;
+
+  --popover: #FFFFFF;
+  --popover-foreground: #1C1A17;
+
+  --primary: #2B5687;
+  --primary-foreground: #FFFFFF;
+
+  --secondary: #F2EEE8;
+  --secondary-foreground: #1C1A17;
+
+  --muted: #F2EEE8;
+  --muted-foreground: #625D56;
+
+  --accent: #EEE9E1;
+  --accent-foreground: #1C1A17;
+
+  --destructive: #B3261E;
+  --destructive-foreground: #FFFFFF;
+
+  --border: #E6E0D8;
+  --input: #E6E0D8;
+  --ring: #2B5687;
+
+  /* Sidebar */
+  --sidebar: #F5F1EB;
+  --sidebar-foreground: #1C1A17;
+  --sidebar-primary: #2B5687;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EEE9E1;
+  --sidebar-accent-foreground: #1C1A17;
+  --sidebar-border: #E6E0D8;
+  --sidebar-ring: #2B5687;
+
+  /* Charts */
+  --chart-1: #2B5687;
+  --chart-2: #625D56;
+  --chart-3: #8C8174;
+  --chart-4: #B6A48F;
+  --chart-5: #B3261E;
+}
+
+/* =========================================================
+   DARK THEME
+   ========================================================= */
+
+.dark {
+  color-scheme: dark;
+
+  /* Shadcn — Dark Theme */
+
+  --background: #101010;
+  --foreground: #F5F1EB;
+
+  --card: #191919;
+  --card-foreground: #F5F1EB;
+
+  --popover: #202020;
+  --popover-foreground: #F5F1EB;
+
+  --primary: #78A6DB;
+  --primary-foreground: #101010;
+
+  --secondary: #252525;
+  --secondary-foreground: #F5F1EB;
+
+  --muted: #252525;
+  --muted-foreground: #AAA49B;
+
+  --accent: #303030;
+  --accent-foreground: #F5F1EB;
+
+  --destructive: #F07168;
+  --destructive-foreground: #190B09;
+
+  --border: #303030;
+  --input: #383838;
+  --ring: #78A6DB;
+
+  /* Sidebar */
+  --sidebar: #151515;
+  --sidebar-foreground: #F5F1EB;
+  --sidebar-primary: #78A6DB;
+  --sidebar-primary-foreground: #101010;
+  --sidebar-accent: #252525;
+  --sidebar-accent-foreground: #F5F1EB;
+  --sidebar-border: #303030;
+  --sidebar-ring: #78A6DB;
+
+  /* Charts */
+  --chart-1: #78A6DB;
+  --chart-2: #AAA49B;
+  --chart-3: #8C8174;
+  --chart-4: #65B987;
+  --chart-5: #F07168;
+}
+
+/* =========================================================
+   BASE STYLES
+   ========================================================= */
+
+@layer base {
+
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border);
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--foreground);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 25%, transparent);
+  }
+}
+
+/* =========================================================
+   CUSTOM BRAND COMPONENTS
+   ========================================================= */
+
+.logo-text {
+  font-family: var(--font-logo);
+  font-style: italic;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.eyebrow {
+  @apply text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground;
+}
+
+/* Buttons */
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 h-12 px-7 text-sm font-semibold tracking-wide rounded-full select-none;
+  transition:
+    transform 200ms var(--ease-out-soft),
+    box-shadow 250ms var(--ease-out-soft),
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  @apply opacity-50 pointer-events-none;
+}
+
+.btn-primary {
+  @apply bg-primary text-primary-foreground;
+  box-shadow:
+    0 1px 0 0 rgb(255 255 255 / 0.15) inset,
+    0 8px 24px -8px color-mix(in srgb, var(--brand) 70%, transparent);
+}
+
+.btn-primary:hover {
+  background: var(--brand-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    0 1px 0 0 rgb(255 255 255 / 0.15) inset,
+    0 14px 34px -10px color-mix(in srgb, var(--brand) 85%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--brand) 12%, transparent);
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.btn-dark {
+  background: #1C1A17;
+  color: #FFFFFF;
+}
+
+.btn-dark:hover {
+  background: #000000;
+}
+
+.dark .btn-dark {
+  background: #F5F1EB;
+  color: #101010;
+}
+
+.dark .btn-dark:hover {
+  background: #DCD6CC;
+}
+
+.btn-outline {
+  @apply border border-foreground/20 bg-transparent text-foreground hover:border-foreground;
+}
+
+.btn-light {
+  @apply bg-white text-ink hover:bg-well;
+}
+
+.link-underline {
+  @apply underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground transition-colors;
+}
+
+/* Hero entrance */
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-in {
+  animation: hero-in 0.7s var(--ease-out-soft) both;
+  animation-delay: calc(0.1s + var(--i, 0) * 0.08s);
+}
+
+/* Hide scrollbars */
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

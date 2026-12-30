@@ -1,0 +1,78 @@
+enum StockTransferStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  DISPATCHED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  DISCREPANCY
+  CANCELLED
+}
+
+enum StockTransferEventType {
+  REQUESTED
+  APPROVED
+  REJECTED
+  CANCELLED
+  DISPATCHED
+  RECEIVED
+  DISCREPANCY_REPORTED
+}
+
+model StockTransfer {
+  id                  String             @id @default(uuid()) @db.Uuid
+  businessId          String             @map("business_id") @db.Uuid
+  sourceBranchId      String             @map("source_branch_id") @db.Uuid
+  destinationBranchId String             @map("destination_branch_id") @db.Uuid
+  requestedById       String             @map("requested_by_id") @db.Uuid
+  approvedById        String?            @map("approved_by_id") @db.Uuid
+  rejectedById        String?            @map("rejected_by_id") @db.Uuid
+  status              StockTransferStatus @default(REQUESTED)
+  reason              String?
+  decisionReason      String?            @map("decision_reason")
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  approvedAt          DateTime?          @map("approved_at") @db.Timestamptz(6)
+  dispatchedAt        DateTime?          @map("dispatched_at") @db.Timestamptz(6)
+  receivedAt          DateTime?          @map("received_at") @db.Timestamptz(6)
+  items               StockTransferItem[]
+  events              StockTransferEvent[]
+
+  @@index([businessId, status, createdAt])
+  @@index([sourceBranchId, status])
+  @@index([destinationBranchId, status])
+  @@index([requestedById])
+  @@map("stock_transfers")
+}
+
+model StockTransferItem {
+  id            String        @id @default(uuid()) @db.Uuid
+  transferId    String        @map("transfer_id") @db.Uuid
+  variantId     String        @map("variant_id") @db.Uuid
+  requestedQty  Int           @map("requested_qty")
+  approvedQty   Int?          @map("approved_qty")
+  dispatchedQty Int           @default(0) @map("dispatched_qty")
+  receivedQty   Int           @default(0) @map("received_qty")
+  acceptedQty   Int           @default(0) @map("accepted_qty")
+  damagedQty    Int           @default(0) @map("damaged_qty")
+  transfer      StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@unique([transferId, variantId])
+  @@index([variantId])
+  @@map("stock_transfer_items")
+}
+
+model StockTransferEvent {
+  id         String                 @id @default(uuid()) @db.Uuid
+  transferId String                 @map("transfer_id") @db.Uuid
+  actorId    String?                @map("actor_id") @db.Uuid
+  eventType  StockTransferEventType @map("event_type")
+  reason     String?
+  metadata   Json?
+  createdAt  DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  transfer   StockTransfer          @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId, createdAt])
+  @@index([actorId])
+  @@map("stock_transfer_events")
+}

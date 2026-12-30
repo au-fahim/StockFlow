@@ -1,0 +1,56 @@
+# Render blueprint: deploys the development branch after CI passes.
+services:
+  - type: keyvalue
+    name: stockflow-redis
+    plan: free
+    ipAllowList: []
+  - type: web
+    name: stockflow-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    branch: development
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --include=dev
+    # tsx, because the compiled ESM output cannot resolve extensionless imports.
+    startCommand: npm run db:deploy && npx tsx src/server.ts
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_VERSION, value: '24' }
+      - { key: NODE_ENV, value: production }
+      - { key: ENVIRONMENT, value: production }
+      # External PostgreSQL URL (postgresql://..., not prisma+postgres://); include SSL params if required.
+      - { key: DATABASE_URL, sync: false }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: stockflow-redis, property: connectionString }
+      - { key: JWT_ACCESS_SECRET, generateValue: true }
+      - { key: JWT_REFRESH_SECRET, generateValue: true }
+      - { key: FRONTEND_URL, sync: false }
+      - { key: SMTP_HOST, sync: false }
+      - { key: SMTP_PORT, sync: false }
+      - { key: SMTP_SECURE, sync: false }
+      - { key: SMTP_REQUIRE_TLS, sync: false }
+      - { key: SMTP_USER, sync: false }
+      - { key: SMTP_PASS, sync: false }
+      - { key: MAIL_FROM, sync: false }
+      - { key: AI_BASE_URL, sync: false }
+      - { key: AI_API_KEY, sync: false }
+      - { key: AI_MODEL, sync: false }
+      # First-boot bootstrap only (creates the first business and admin when none exist).
+      - { key: BUSINESS_NAME, sync: false }
+      - { key: ADMIN_NAME, sync: false }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
+  - type: web
+    name: stockflow-web
+    runtime: node
+    plan: free
+    rootDir: frontend
+    branch: development
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start -- -p $PORT
+    envVars:
+      - { key: NODE_VERSION, value: '24' }
+      - { key: API_URL, sync: false }
+      - { key: NEXT_PUBLIC_SOCKET_URL, sync: false }
