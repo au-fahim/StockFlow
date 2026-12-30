@@ -22,7 +22,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"stockflow admin 2\",\n  \"email\": \"stockflowadmin2@gmail.com\",\n  \"password\": \"@123456789#\",\n  \"phone\": \"+8801712345678\"\n}",
+              "raw": "{\n  \"name\": \"stockflow admin 2\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"phone\": \"+8801712345678\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -49,7 +49,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"name\":\"hasib\",\r\n    \"email\":\"hasibadi22@gmail.com\",\r\n    \"password\":\"m25012023A\",\r\n    \"phone\":\"0192121212\"\r\n}",
+                  "raw": "{\r\n    \"name\":\"hasib\",\r\n    \"email\":\"{{email}}\",\r\n    \"password\":\"{{password}}\",\r\n    \"phone\":\"0192121212\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -88,7 +88,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"stockflowadmin@gmail.com\",\n  \"password\": \"12345678\"\n}",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -115,7 +115,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"email\":\"hasibadi@gmail.com\",\r\n    \"password\":\"m25012023A\"\r\n}",
+                  "raw": "{\r\n    \"email\":\"{{email}}\",\r\n    \"password\":\"{{password}}\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -295,7 +295,7 @@
               "_postman_previewlanguage": "json",
               "header": null,
               "cookie": [],
-              "body": "{\r\n    \"success\": true,\r\n    \"message\": \"Current user\",\r\n    \"data\": {\r\n        \"userId\": \"cdfc42ca-2151-48dc-81c6-bc0c8207c503\",\r\n        \"sessionId\": \"147a702b-df26-444d-8f5c-2a02c8f8baaf\",\r\n        \"name\": \"hasib\",\r\n        \"email\": \"hasibadi@gmail.com\",\r\n        \"memberships\": [],\r\n        \"membership\": null\r\n    }\r\n}"
+              "body": "{\r\n    \"success\": true,\r\n    \"message\": \"Current user\",\r\n    \"data\": {\r\n        \"userId\": \"cdfc42ca-2151-48dc-81c6-bc0c8207c503\",\r\n        \"sessionId\": \"147a702b-df26-444d-8f5c-2a02c8f8baaf\",\r\n        \"name\": \"hasib\",\r\n        \"email\": \"{{email}}\",\r\n        \"memberships\": [],\r\n        \"membership\": null\r\n    }\r\n}"
             }
           ]
         },
@@ -338,7 +338,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"email\":\"hasibadi@gmail.com\"\r\n}",
+                  "raw": "{\r\n    \"email\":\"{{email}}\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -377,7 +377,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"455384\",\n  \"newPassword\": \"m25012023A\"\n}",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"455384\",\n  \"newPassword\": \"{{newPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -404,7 +404,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"email\":\"hasibadi@gmail.com\",\r\n    \"otp\":\"105498\",\r\n    \"newPassword\":\"m25012023A\"\r\n}",
+                  "raw": "{\r\n    \"email\":\"{{email}}\",\r\n    \"otp\":\"105498\",\r\n    \"newPassword\":\"{{newPassword}}\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -443,7 +443,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"currentPassword\": \"m25012023A\",\n  \"newPassword\": \"12345678\"\n}",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -470,7 +470,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"currentPassword\":\"m25012023A\",\r\n    \"newPassword\":\"m25012023a\"\r\n}",
+                  "raw": "{\r\n    \"currentPassword\":\"{{password}}\",\r\n    \"newPassword\":\"{{newPassword}}\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -598,7 +598,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\": \"stockflowadmin2@gmail.com\",\r\n    \"otp\": \"885892\"\r\n}",
+              "raw": "{\r\n    \"email\": \"{{email}}\",\r\n    \"otp\": \"885892\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -625,7 +625,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"email\": \"hasibadi22@gmail.com\",\r\n    \"otp\": \"857237\"\r\n}",
+                  "raw": "{\r\n    \"email\": \"{{email}}\",\r\n    \"otp\": \"857237\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -660,7 +660,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"email\":\"hasibadi@gmail.com\"\r\n}",
+              "raw": "{\r\n    \"email\":\"{{email}}\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -687,7 +687,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"email\":\"hasibadi@gmail.com\"\r\n}",
+                  "raw": "{\r\n    \"email\":\"{{email}}\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -926,7 +926,7 @@
               "_postman_previewlanguage": "json",
               "header": null,
               "cookie": [],
-              "body": "{\r\n    \"success\": true,\r\n    \"message\": \"Business members retrieved successfully\",\r\n    \"data\": [\r\n        {\r\n            \"id\": \"58b10fcf-3ec8-448e-919a-b5e507d05757\",\r\n            \"businessId\": \"4a7842d1-8dcc-4cd8-b537-888e09c75dba\",\r\n            \"userId\": \"409df40f-26cd-4070-86c3-69f6e6d4b71f\",\r\n            \"role\": \"ADMIN\",\r\n            \"status\": \"ACTIVE\",\r\n            \"createdById\": null,\r\n            \"joinedAt\": \"2026-12-27T06:06:18.953Z\",\r\n            \"deactivatedAt\": null,\r\n            \"updatedAt\": \"2026-12-27T06:06:18.956Z\",\r\n            \"user\": {\r\n                \"id\": \"409df40f-26cd-4070-86c3-69f6e6d4b71f\",\r\n                \"name\": \"Stockflow Admin\",\r\n                \"email\": \"stockflowadmin@gmail.com\",\r\n                \"phone\": null\r\n            },\r\n            \"assignments\": []\r\n        }\r\n    ]\r\n}"
+              "body": "{\r\n    \"success\": true,\r\n    \"message\": \"Business members retrieved successfully\",\r\n    \"data\": [\r\n        {\r\n            \"id\": \"58b10fcf-3ec8-448e-919a-b5e507d05757\",\r\n            \"businessId\": \"4a7842d1-8dcc-4cd8-b537-888e09c75dba\",\r\n            \"userId\": \"409df40f-26cd-4070-86c3-69f6e6d4b71f\",\r\n            \"role\": \"ADMIN\",\r\n            \"status\": \"ACTIVE\",\r\n            \"createdById\": null,\r\n            \"joinedAt\": \"2026-12-27T06:06:18.953Z\",\r\n            \"deactivatedAt\": null,\r\n            \"updatedAt\": \"2026-12-27T06:06:18.956Z\",\r\n            \"user\": {\r\n                \"id\": \"409df40f-26cd-4070-86c3-69f6e6d4b71f\",\r\n                \"name\": \"Stockflow Admin\",\r\n                \"email\": \"{{email}}\",\r\n                \"phone\": null\r\n            },\r\n            \"assignments\": []\r\n        }\r\n    ]\r\n}"
             }
           ]
         },
@@ -942,7 +942,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"stockflowadmin2@gmail.com\"\n}",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -975,7 +975,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"stockflowadmin2@gmail.com\"\n}",
+                  "raw": "{\n  \"email\": \"{{email}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1046,7 +1046,7 @@
               "_postman_previewlanguage": "json",
               "header": null,
               "cookie": [],
-              "body": "{\r\n    \"success\": true,\r\n    \"message\": \"Business member retrieved successfully\",\r\n    \"data\": {\r\n        \"id\": \"a56097a7-4491-4c6b-9b3e-7f2692ae5b23\",\r\n        \"businessId\": \"4a7842d1-8dcc-4cd8-b537-888e09c75dba\",\r\n        \"userId\": \"3922e597-4c96-4c60-b59e-35f4a5e63f8f\",\r\n        \"role\": \"ADMIN\",\r\n        \"status\": \"ACTIVE\",\r\n        \"createdById\": \"58b10fcf-3ec8-448e-919a-b5e507d05757\",\r\n        \"joinedAt\": \"2026-12-27T06:32:33.116Z\",\r\n        \"deactivatedAt\": null,\r\n        \"updatedAt\": \"2026-12-27T06:32:33.118Z\",\r\n        \"user\": {\r\n            \"id\": \"3922e597-4c96-4c60-b59e-35f4a5e63f8f\",\r\n            \"name\": \"stockflow admin 2\",\r\n            \"email\": \"stockflowadmin2@gmail.com\",\r\n            \"phone\": \"+8801712345678\"\r\n        },\r\n        \"assignments\": [],\r\n        \"suspendedMemberships\": []\r\n    }\r\n}"
+              "body": "{\r\n    \"success\": true,\r\n    \"message\": \"Business member retrieved successfully\",\r\n    \"data\": {\r\n        \"id\": \"a56097a7-4491-4c6b-9b3e-7f2692ae5b23\",\r\n        \"businessId\": \"4a7842d1-8dcc-4cd8-b537-888e09c75dba\",\r\n        \"userId\": \"3922e597-4c96-4c60-b59e-35f4a5e63f8f\",\r\n        \"role\": \"ADMIN\",\r\n        \"status\": \"ACTIVE\",\r\n        \"createdById\": \"58b10fcf-3ec8-448e-919a-b5e507d05757\",\r\n        \"joinedAt\": \"2026-12-27T06:32:33.116Z\",\r\n        \"deactivatedAt\": null,\r\n        \"updatedAt\": \"2026-12-27T06:32:33.118Z\",\r\n        \"user\": {\r\n            \"id\": \"3922e597-4c96-4c60-b59e-35f4a5e63f8f\",\r\n            \"name\": \"stockflow admin 2\",\r\n            \"email\": \"{{email}}\",\r\n            \"phone\": \"+8801712345678\"\r\n        },\r\n        \"assignments\": [],\r\n        \"suspendedMemberships\": []\r\n    }\r\n}"
             }
           ]
         },
@@ -1401,7 +1401,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"email\": \"staff@example.com\",\r\n  \"password\": \"@123456789#\",\r\n  \"role\": \"STAFF\"\r\n}",
+              "raw": "{\r\n  \"email\": \"staff@example.com\",\r\n  \"password\": \"{{password}}\",\r\n  \"role\": \"STAFF\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1429,7 +1429,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n  \"email\": \"staff@example.com\",\r\n  \"password\": \"@123456789#\",\r\n  \"role\": \"STAFF\"\r\n}",
+                  "raw": "{\r\n  \"email\": \"staff@example.com\",\r\n  \"password\": \"{{password}}\",\r\n  \"role\": \"STAFF\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2393,7 +2393,7 @@
               "_postman_previewlanguage": "json",
               "header": null,
               "cookie": [],
-              "body": "{\r\n    \"success\": true,\r\n    \"message\": \"Member suspensions retrieved successfully\",\r\n    \"data\": [\r\n        {\r\n            \"id\": \"79fcf0a8-8c5b-4375-981b-a019830db85b\",\r\n            \"businessId\": \"4a7842d1-8dcc-4cd8-b537-888e09c75dba\",\r\n            \"businessMemberId\": \"860b7910-4247-464b-980a-acaeedab3fb3\",\r\n            \"branchId\": null,\r\n            \"reason\": \"Temporary access suspension\",\r\n            \"suspendedById\": \"58b10fcf-3ec8-448e-919a-b5e507d05757\",\r\n            \"status\": \"REVOKED\",\r\n            \"startsAt\": \"2026-12-27T08:25:14.715Z\",\r\n            \"endsAt\": null,\r\n            \"revokedAt\": \"2026-12-27T08:32:35.052Z\",\r\n            \"createdAt\": \"2026-12-27T08:25:14.715Z\",\r\n            \"branch\": null,\r\n            \"suspendedBy\": {\r\n                \"id\": \"58b10fcf-3ec8-448e-919a-b5e507d05757\",\r\n                \"businessId\": \"4a7842d1-8dcc-4cd8-b537-888e09c75dba\",\r\n                \"userId\": \"409df40f-26cd-4070-86c3-69f6e6d4b71f\",\r\n                \"role\": \"ADMIN\",\r\n                \"status\": \"ACTIVE\",\r\n                \"createdById\": null,\r\n                \"joinedAt\": \"2026-12-27T06:06:18.953Z\",\r\n                \"deactivatedAt\": null,\r\n                \"updatedAt\": \"2026-12-27T06:06:18.956Z\",\r\n                \"user\": {\r\n                    \"id\": \"409df40f-26cd-4070-86c3-69f6e6d4b71f\",\r\n                    \"name\": \"Stockflow Admin\",\r\n                    \"email\": \"stockflowadmin@gmail.com\"\r\n                }\r\n            }\r\n        }\r\n    ]\r\n}"
+              "body": "{\r\n    \"success\": true,\r\n    \"message\": \"Member suspensions retrieved successfully\",\r\n    \"data\": [\r\n        {\r\n            \"id\": \"79fcf0a8-8c5b-4375-981b-a019830db85b\",\r\n            \"businessId\": \"4a7842d1-8dcc-4cd8-b537-888e09c75dba\",\r\n            \"businessMemberId\": \"860b7910-4247-464b-980a-acaeedab3fb3\",\r\n            \"branchId\": null,\r\n            \"reason\": \"Temporary access suspension\",\r\n            \"suspendedById\": \"58b10fcf-3ec8-448e-919a-b5e507d05757\",\r\n            \"status\": \"REVOKED\",\r\n            \"startsAt\": \"2026-12-27T08:25:14.715Z\",\r\n            \"endsAt\": null,\r\n            \"revokedAt\": \"2026-12-27T08:32:35.052Z\",\r\n            \"createdAt\": \"2026-12-27T08:25:14.715Z\",\r\n            \"branch\": null,\r\n            \"suspendedBy\": {\r\n                \"id\": \"58b10fcf-3ec8-448e-919a-b5e507d05757\",\r\n                \"businessId\": \"4a7842d1-8dcc-4cd8-b537-888e09c75dba\",\r\n                \"userId\": \"409df40f-26cd-4070-86c3-69f6e6d4b71f\",\r\n                \"role\": \"ADMIN\",\r\n                \"status\": \"ACTIVE\",\r\n                \"createdById\": null,\r\n                \"joinedAt\": \"2026-12-27T06:06:18.953Z\",\r\n                \"deactivatedAt\": null,\r\n                \"updatedAt\": \"2026-12-27T06:06:18.956Z\",\r\n                \"user\": {\r\n                    \"id\": \"409df40f-26cd-4070-86c3-69f6e6d4b71f\",\r\n                    \"name\": \"Stockflow Admin\",\r\n                    \"email\": \"{{email}}\"\r\n                }\r\n            }\r\n        }\r\n    ]\r\n}"
             }
           ]
         }
@@ -8061,6 +8061,10 @@
     {
       "key": "password",
       "value": "Demo@12345"
+    },
+    {
+      "key": "newPassword",
+      "value": "NewDemo@12345"
     },
     {
       "key": "addressId",

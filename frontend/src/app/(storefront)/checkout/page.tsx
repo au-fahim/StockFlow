@@ -1,58 +1,209 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ApiError, api } from '@/libs/api';
-import { useCart } from '@/providers/CartContext';
+import { useEffect, useRef, useState } from 'react';
+import { api, ApiError, errorMessage, type CheckoutQuote, type CustomerAddress } from '@/libs/api';
 import { formatPrice } from '@/libs/site';
+import { useCart } from '@/providers/CartContext';
 
-type Address = { id: string; label: string | null; recipientName: string; phone: string; line1: string; city: string; isDefault: boolean };
-type Order = { orderNumber: string };
+type Placed = { id: string; orderNumber: string; orderStatus: string };
+type Attempt = { fingerprint: string; key: string; at: number };
+const ATTEMPT_KEY = 'stockflow-checkout-attempt';
+const ATTEMPT_MS = 30 * 60_000;
+
+/** A retry of the same order must reuse its key, or the customer could be given two orders. */
+const savedKey = (fingerprint: string) => {
+  const saved = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? 'null') as Attempt | null;
+  return saved?.fingerprint === fingerprint && Date.now() - saved.at < ATTEMPT_MS ? saved.key : null;
+};
+const newKey = (fingerprint: string) => {
+  const key = crypto.randomUUID();
+  sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify({ fingerprint, key, at: Date.now() } satisfies Attempt));
+  return key;
+};
+
+const syncCart = async (items: unknown[]) => {
+  await api('/cart', 'DELETE');
+  for (const item of items) await api('/cart/items', 'POST', item);
+};
+
+/** Finds the order of an earlier attempt whose answer was lost. With an empty cart the API can only return it, never create one. */
+const earlierOrder = async (body: unknown, key: string) => {
+  await api('/cart', 'DELETE');
+  try {
+    return await api<Placed>('/checkout', 'POST', body, { 'Idempotency-Key': key });
+  } catch (problem) {
+    // 400: the empty cart was refused, so no order exists. 409: the key belongs to another account.
+    if (problem instanceof ApiError && problem.status === 400) return 'NONE';
+    if (problem instanceof ApiError && problem.status === 409) return 'FOREIGN_KEY';
+    throw problem;
+  }
+};
+
+const submitOrder = async (request: string) => {
+  const { items, body } = JSON.parse(request);
+  let key = savedKey(request);
+  if (key) {
+    const earlier = await earlierOrder(body, key);
+    if (typeof earlier === 'object' && !['CANCELLED', 'REJECTED', 'EXPIRED'].includes(earlier.orderStatus)) return earlier;
+    if (earlier !== 'NONE') key = null;
+  }
+  key ??= newKey(request);
+  await syncCart(items);
+  return api<Placed>('/checkout', 'POST', body, { 'Idempotency-Key': key });
+};
+
+const signInAgain = (problem: unknown) => problem instanceof ApiError && problem.status === 401;
+const LOGIN = `/login?next=${encodeURIComponent('/checkout')}`;
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { cartItems, clearCart } = useCart();
-  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [addresses, setAddresses] = useState<CustomerAddress[] | null>(null);
   const [addressId, setAddressId] = useState('');
   const [fulfillment, setFulfillment] = useState<'PICKUP' | 'DELIVERY'>('PICKUP');
+  const [result, setResult] = useState<{ request: string; quote: CheckoutQuote | null; error: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [order, setOrder] = useState<Order | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [order, setOrder] = useState<Placed | null>(null);
+  // Cart writes run one after another; overlapping ones would add quantities twice.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  const branchId = cartItems[0]?.branchId;
+  const cartProblem = cartItems.some((item) => !item.variantId || !item.branchId)
+    ? 'Your bag contains an item that is no longer available. Remove it and add it again from the shop.'
+    : cartItems.some((item) => item.branchId !== branchId)
+      ? 'All items must come from one branch. Clear your bag and shop from a single branch.'
+      : '';
+  const needsAddress = fulfillment === 'DELIVERY' && !addressId;
+  const ready = Boolean(addresses && cartItems.length && !cartProblem && !needsAddress && !order);
+  const request = ready
+    ? JSON.stringify({
+        items: cartItems.map((item) => ({ branchId, variantId: item.variantId, quantity: item.quantity })),
+        body: { fulfillmentType: fulfillment, branchId, ...(fulfillment === 'DELIVERY' ? { addressId, paymentMethod: 'COD' } : { paymentMethod: 'PAY_AT_PICKUP' }) },
+      })
+    : '';
+
   useEffect(() => {
     let active = true;
-    void api('/auth/me').then(() => api<Address[]>('/me/addresses')).then((rows) => { if (active) { setAddresses(rows); setAddressId(rows.find((row) => row.isDefault)?.id ?? rows[0]?.id ?? ''); } }).catch((reason: unknown) => {
+    api<CustomerAddress[]>('/me/addresses')
+      .then((rows) => {
+        if (!active) return;
+        setAddresses(rows);
+        setAddressId(rows.find((row) => row.isDefault)?.id ?? rows[0]?.id ?? '');
+      })
+      .catch((problem: unknown) => {
+        if (!active) return;
+        if (signInAgain(problem)) router.replace(LOGIN);
+        else setError(errorMessage(problem, 'Could not load your account.'));
+      });
+    return () => { active = false; };
+  }, [router, attempt]);
+
+  useEffect(() => {
+    if (!request) return;
+    let active = true;
+    queue.current = queue.current.then(async () => {
       if (!active) return;
-      if (reason instanceof ApiError && reason.status === 401) router.replace(`/login?next=${encodeURIComponent('/checkout')}`);
-      else setError(reason instanceof Error ? reason.message : 'Could not load customer account.');
+      try {
+        const { items, body } = JSON.parse(request);
+        await syncCart(items);
+        const quote = await api<CheckoutQuote>('/checkout/quote', 'POST', body);
+        if (active) setResult({ request, quote, error: '' });
+      } catch (problem) {
+        if (!active) return;
+        if (signInAgain(problem)) router.replace(LOGIN);
+        else setResult({ request, quote: null, error: errorMessage(problem) });
+      }
     });
     return () => { active = false; };
-  }, [router]);
+  }, [request, router, attempt]);
+
+  const current = result?.request === request ? result : null;
+  const quote = current?.quote ?? null;
+
   const placeOrder = async () => {
-    setBusy(true); setError('');
+    setBusy(true);
+    setError('');
     try {
-      if (!cartItems.length || cartItems.some((item) => !item.variantId || !item.branchId)) throw new Error('Your cart contains an item that is no longer available. Return to the shop and add it again.');
-      const branchId = cartItems[0].branchId!;
-      if (cartItems.some((item) => item.branchId !== branchId)) throw new Error('Items must come from one branch. Clear your bag and shop from the same branch.');
-      await api('/cart', 'DELETE');
-      for (const item of cartItems) await api('/cart/items', 'POST', { branchId, variantId: item.variantId, quantity: item.quantity });
-      const headers = { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() };
-      const payload = JSON.stringify({ fulfillmentType: fulfillment, branchId, ...(fulfillment === 'DELIVERY' ? { addressId, paymentMethod: 'COD' } : { paymentMethod: 'PAY_AT_PICKUP' }) });
-      const callCheckout = () => fetch('/api/v1/checkout', { method: 'POST', credentials: 'same-origin', headers, body: payload });
-      let response = await callCheckout();
-      if (response.status === 401) {
-        const refreshed = await fetch('/api/v1/auth/refresh', { method: 'POST', credentials: 'same-origin' });
-        if (refreshed.ok) response = await callCheckout();
-      }
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.message || 'Checkout failed. Review your cart and try again.');
-      setOrder(body.data as Order); clearCart();
-    } catch (reason) {
-      if (reason instanceof ApiError && reason.status === 401) router.replace(`/login?next=${encodeURIComponent('/checkout')}`);
-      else setError(reason instanceof Error ? reason.message : 'Could not place order.');
-    } finally { setBusy(false); }
+      const submission = queue.current.then(() => submitOrder(request));
+      queue.current = submission.catch(() => undefined);
+      const placed = await submission;
+      sessionStorage.removeItem(ATTEMPT_KEY);
+      setOrder(placed);
+      clearCart();
+    } catch (problem) {
+      if (signInAgain(problem)) router.replace(LOGIN);
+      else setError(errorMessage(problem, 'Could not place the order.'));
+    } finally {
+      setBusy(false);
+    }
   };
-  if (order) return <main className="container mx-auto max-w-xl px-4 py-24 text-center"><h1 className="font-display text-4xl">Order placed</h1><p className="mt-4 text-muted">Order number <strong className="text-ink">{order.orderNumber}</strong></p><p className="mt-2 text-sm text-muted">The branch will confirm your order. Payment is collected {fulfillment === 'PICKUP' ? 'at pickup' : 'on delivery'}.</p><Link href="/dashboard/user/orders" className="btn btn-primary mt-8">View my orders</Link></main>;
-  if (!cartItems.length) return <main className="container mx-auto max-w-xl px-4 py-24 text-center"><h1 className="font-display text-4xl">Your bag is empty</h1><Link href="/shop" className="btn btn-primary mt-6">Browse products</Link></main>;
-  return <main className="container mx-auto max-w-3xl px-4 py-12 sm:px-6"><p className="eyebrow">Secure checkout</p><h1 className="mt-2 font-display text-4xl">Place your order</h1><p className="mt-3 text-sm text-muted">Orders are checked against current branch inventory before they are accepted.</p>{error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700">{error}</p>}<fieldset className="mt-8 rounded-2xl border bg-white p-5"><legend className="px-1 font-semibold">Fulfillment</legend><label className="flex gap-3 py-2 text-sm"><input type="radio" checked={fulfillment === 'PICKUP'} onChange={() => setFulfillment('PICKUP')}/>Pick up from the selected store branch</label><label className="flex gap-3 py-2 text-sm"><input type="radio" checked={fulfillment === 'DELIVERY'} onChange={() => setFulfillment('DELIVERY')}/>Delivery (cash on delivery)</label>{fulfillment === 'DELIVERY' && (addresses.length ? <label className="mt-3 block text-sm font-medium">Delivery address<select value={addressId} onChange={(event) => setAddressId(event.target.value)} className="mt-2 block w-full rounded-xl border p-3">{addresses.map((address) => <option key={address.id} value={address.id}>{address.label || address.recipientName} — {address.line1}, {address.city}</option>)}</select></label> : <p className="mt-3 text-sm text-muted">Add a saved address in <Link className="underline" href="/dashboard/user/addresses">your account</Link> before choosing delivery.</p>)}</fieldset><section className="mt-5 rounded-2xl border bg-white p-5"><h2 className="font-semibold">Order summary</h2><ul className="mt-4 divide-y">{cartItems.map((item) => <li key={item.id} className="flex justify-between gap-4 py-3 text-sm"><span>{item.name} · {item.size} × {item.quantity}</span><span className="font-medium">{formatPrice(item.price * item.quantity)}</span></li>)}</ul><button type="button" disabled={busy || (fulfillment === 'DELIVERY' && !addressId)} onClick={() => void placeOrder()} className="btn btn-primary mt-5 h-12 w-full disabled:opacity-50">{busy ? 'Submitting order…' : 'Place order'}</button><p className="mt-3 text-center text-xs text-muted">{fulfillment === 'DELIVERY' ? 'Cash on delivery' : 'Pay at pickup'} · No online card payment is configured</p></section></main>;
+
+  if (order) {
+    return (
+      <main className="container mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 className="font-display text-4xl">Order placed</h1>
+        <p className="mt-4 text-muted">Order number <strong className="text-ink">{order.orderNumber}</strong></p>
+        <p className="mt-2 text-sm text-muted">The branch will confirm your order. You pay {fulfillment === 'PICKUP' ? 'at pickup' : 'on delivery'}.</p>
+        <Link href={`/dashboard/user/orders/${order.id}`} className="btn btn-primary mt-8">View this order</Link>
+      </main>
+    );
+  }
+  if (!cartItems.length) {
+    return (
+      <main className="container mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 className="font-display text-4xl">Your bag is empty</h1>
+        <Link href="/shop" className="btn btn-primary mt-6">Browse products</Link>
+      </main>
+    );
+  }
+  const problem = error || cartProblem || current?.error;
+  const canReload = Boolean(current?.error || (error && !addresses));
+  const reload = () => {
+    setError('');
+    setResult(null);
+    setAttempt((value) => value + 1);
+  };
+  const unavailable = quote?.items.filter((item) => !item.available) ?? [];
+  return (
+    <main className="container mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <p className="eyebrow">Checkout</p>
+      <h1 className="mt-2 font-display text-4xl">Place your order</h1>
+      <p className="mt-3 text-sm text-muted">Prices and stock are checked with the branch before you order.</p>
+      {problem && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700">{problem}{canReload && <button type="button" onClick={reload} className="ml-3 font-semibold underline">Try again</button>}</p>}
+      <fieldset disabled={busy} className="mt-8 rounded-2xl border border-line bg-white p-5">
+        <legend className="px-1 font-semibold">How would you like to get it?</legend>
+        <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'PICKUP'} onChange={() => setFulfillment('PICKUP')} />Pick up from {quote?.branch.name ?? 'the branch'} (pay at pickup)</label>
+        <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'DELIVERY'} onChange={() => setFulfillment('DELIVERY')} />Delivery (cash on delivery)</label>
+        {fulfillment === 'DELIVERY' && addresses && (addresses.length ? (
+          <label className="mt-3 block text-sm font-medium">Delivery address
+            <select value={addressId} onChange={(event) => setAddressId(event.target.value)} className="mt-2 block w-full rounded-xl border border-line bg-white p-3">
+              {addresses.map((address) => <option key={address.id} value={address.id}>{address.label || address.recipientName} — {address.line1}, {address.city}</option>)}
+            </select>
+          </label>
+        ) : <p className="mt-3 text-sm text-muted">Add an address in <Link className="underline" href="/dashboard/user/addresses">your account</Link> before choosing delivery.</p>)}
+      </fieldset>
+      <section className="mt-5 rounded-2xl border border-line bg-white p-5">
+        <h2 className="font-semibold">Order summary</h2>
+        <ul className="mt-4 divide-y divide-line">
+          {(quote?.items.map((item) => ({ key: item.variantId, name: `${item.productName} · ${item.variantName}`, quantity: item.quantity, total: Number(item.lineTotal) }))
+            ?? cartItems.map((item) => ({ key: item.id, name: `${item.name} · ${item.size}`, quantity: item.quantity, total: item.price * item.quantity }))
+          ).map((item) => <li key={item.key} className="flex justify-between gap-4 py-3 text-sm"><span>{item.name} × {item.quantity}</span><span className="font-medium">{formatPrice(item.total)}</span></li>)}
+        </ul>
+        {unavailable.length > 0 && <p role="alert" className="mt-3 text-sm text-red-700">Not enough stock: {unavailable.map((item) => `${item.productName} (${item.quantityAvailable} left)`).join(', ')}. <Link href="/cart" className="underline">Change your bag</Link></p>}
+        {quote ? (
+          <dl className="mt-3 space-y-2 border-t border-line pt-4 text-sm">
+            <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd>{formatPrice(Number(quote.subtotal))}</dd></div>
+            {Number(quote.discountTotal) > 0 && <div className="flex justify-between"><dt className="text-muted">Discount</dt><dd>−{formatPrice(Number(quote.discountTotal))}</dd></div>}
+            {fulfillment === 'DELIVERY' && <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd>{Number(quote.deliveryCharge) ? formatPrice(Number(quote.deliveryCharge)) : 'Free'}</dd></div>}
+            <div className="flex justify-between text-lg font-semibold"><dt>Total</dt><dd>{formatPrice(Number(quote.grandTotal))}</dd></div>
+          </dl>
+        ) : ready && !current && <p role="status" className="mt-3 text-sm text-muted">Checking prices and stock…</p>}
+        <button type="button" disabled={busy || !quote?.valid} onClick={() => void placeOrder()} className="btn btn-primary mt-5 h-12 w-full disabled:opacity-50">{busy ? 'Placing order…' : 'Place order'}</button>
+      </section>
+    </main>
+  );
 }

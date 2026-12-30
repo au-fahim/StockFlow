@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/libs/api';
+import { nextPath } from '@/libs/nextPath';
 import { useAction } from '@/hook/useApi';
 
 export default function Login() {
@@ -18,11 +19,7 @@ export default function Login() {
 
   const signIn = async (loginEmail: string, loginPassword: string) => {
     await api('/auth/login', 'POST', { email: loginEmail, password: loginPassword });
-    const next = new URLSearchParams(window.location.search).get('next');
-    const destination = next === '/dashboard/user' || next?.startsWith('/dashboard/user/')
-      ? next
-      : '/dashboard/user';
-    router.replace(destination);
+    router.replace(nextPath('/dashboard/user'));
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -58,6 +55,8 @@ export default function Login() {
             />
           </div>
 
+          <p className="text-right text-sm"><Link href="/forgot-password" className="text-accent font-medium hover:underline">Forgot your password?</Link></p>
+
           {message && <p role="alert" className="text-sm text-red-600">{message}</p>}
 
           <button type="submit" className="btn btn-primary w-full" disabled={busy}>
@@ -72,7 +71,7 @@ export default function Login() {
         {!demoConfigured && <p className="mt-2 text-center text-xs text-muted">Demo customer sign-in is not configured for this deployment.</p>}
 
         <p className="mt-8 text-center text-muted">
-          Don&apos;t have an account? <Link href="/register" className="text-accent font-medium hover:underline">Sign Up</Link>
+          Don&apos;t have an account? <Link href="/register" onClick={(event) => { event.preventDefault(); router.push(`/register${window.location.search}`); }} className="text-accent font-medium hover:underline">Sign Up</Link>
         </p>
         <p className="mt-3 text-center text-sm text-muted">
           Admin, Manager, or Staff? <Link href="/portal/login" className="text-accent font-medium hover:underline">Open the management portal</Link>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/libs/api';
+import { nextPath } from '@/libs/nextPath';
 
 export default function Register() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function Register() {
     setError('');
     try {
       await api('/auth/register/verify', 'POST', { email, otp });
-      router.replace('/dashboard/user');
+      router.replace(nextPath('/dashboard/user'));
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not verify your email. Try again.');
     } finally {

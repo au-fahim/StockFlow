@@ -16,13 +16,11 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { ease, spring } from '@/libs/motion';
-import { formatPrice, site } from '@/libs/site';
+import { formatPrice } from '@/libs/site';
 
 export default function CartSidebar() {
   const { cartItems, isCartOpen, openCart, closeCart, removeFromCart, updateQuantity, cartTotal, cartCount } = useCart();
   const pathname = usePathname();
-  const remaining = site.freeShippingThreshold - cartTotal;
-  const progress = Math.min(100, (cartTotal / site.freeShippingThreshold) * 100);
 
   // Close the drawer after navigating (e.g. clicking a product or Checkout).
   useEffect(() => {
@@ -36,7 +34,7 @@ export default function CartSidebar() {
           <span className="text-muted">Subtotal</span>
           <span className="font-semibold text-xl tabular-nums">{formatPrice(cartTotal)}</span>
         </div>
-        <p className="text-xs text-muted mb-5">Shipping and taxes calculated at checkout.</p>
+        <p className="text-xs text-muted mb-5">Delivery is calculated at checkout.</p>
         <Link href="/checkout" onClick={closeCart} className="btn btn-primary w-full h-14 text-[15px]">
           <Lock size={16} aria-hidden="true" /> Checkout securely
         </Link>
@@ -90,34 +88,6 @@ export default function CartSidebar() {
             </div>
           ) : (
             <div className="px-6 pb-6">
-              {/* Free-shipping progress */}
-              <div className="py-5">
-                <p className="text-sm mb-2.5" aria-live="polite">
-                  {remaining > 0 ? (
-                    <>
-                      Add <span className="font-semibold">{formatPrice(remaining)}</span> for free shipping
-                    </>
-                  ) : (
-                    <span className="font-semibold text-success">You&apos;ve unlocked free shipping</span>
-                  )}
-                </p>
-                <div
-                  className="h-1.5 rounded-full bg-well overflow-hidden"
-                  role="progressbar"
-                  aria-label="Progress to free shipping"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(progress)}
-                >
-                  <m.div
-                    className={`h-full rounded-full origin-left ${remaining > 0 ? 'bg-accent' : 'bg-success'}`}
-                    initial={false}
-                    animate={{ scaleX: progress / 100 }}
-                    transition={spring.smooth}
-                  />
-                </div>
-              </div>
-
               <ul className="border-t border-line">
                 <AnimatePresence initial={false}>
                   {cartItems.map((item) => (

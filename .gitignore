@@ -51,3 +51,6 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# generated plan PDFs
+/docs/pdf/

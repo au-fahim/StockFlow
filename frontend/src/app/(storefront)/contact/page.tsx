@@ -24,13 +24,13 @@ export default function Contact() {
                 <p className="text-muted">Gulshan, Dhaka 1212, Bangladesh</p>
               </div>
             </div>
-            <div className="flex items-center space-x-4">
+            {site.phone && <div className="flex items-center space-x-4">
               <div className="w-12 h-12 bg-well rounded-full flex items-center justify-center text-accent"><Phone size={20} aria-hidden="true" /></div>
               <div>
                 <h4 className="font-bold">Call Us</h4>
                 <a href={phoneHref} className="text-muted hover:text-accent">{site.phone}</a>
               </div>
-            </div>
+            </div>}
             <div className="flex items-center space-x-4">
               <div className="w-12 h-12 bg-well rounded-full flex items-center justify-center text-accent"><Mail size={20} aria-hidden="true" /></div>
               <div>

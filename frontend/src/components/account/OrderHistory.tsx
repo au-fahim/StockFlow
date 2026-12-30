@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/libs/api';
 import { useAction, useData } from '@/hook/useApi';
@@ -43,7 +44,7 @@ export default function OrderHistory() {
         <article key={o.id} className={`${panel} text-sm`}>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-48">
-              <p className="font-bold">{o.orderNumber} · ৳{o.grandTotal}</p>
+              <p className="font-bold"><Link href={`/dashboard/user/orders/${o.id}`} className="underline">{o.orderNumber}</Link> · ৳{o.grandTotal}</p>
               <p>{o.items.map((i) => `${i.name} × ${i.quantity}`).join(', ')}</p>
               <p className="text-muted">
                 {new Date(o.placedAt).toLocaleDateString()} · {o.status.replaceAll('_', ' ')}

@@ -373,7 +373,7 @@ Only Admin create and authorize POs in MVP. Managers/Staff record physical quant
 | DELETE | `/me/addresses/:addressId`             | Owner                                             | Delete/archive address            |
 | POST   | `/me/addresses/:addressId/set-default` | Owner                                             | Set default address               |
 | POST   | `/returns`                             | Customer, own eligible order                      | Submit return/exchange request    |
-| GET    | `/returns`                             | Customer own records/business users in scope      | List requests                     |
+| GET    | `/returns`                             | Customer own records/business users in scope      | List requests; `?mine=true` returns only the caller's own |
 | GET    | `/returns/:returnId`                   | Customer owner/authorized business user           | Get request                       |
 | POST   | `/returns/:returnId/inspect`           | Authorized branch Staff/Manager                   | Inspect returned item             |
 | POST   | `/returns/:returnId/approve`           | Authorized Manager/Admin per policy | Approve                           |

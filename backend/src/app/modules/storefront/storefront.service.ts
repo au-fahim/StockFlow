@@ -4,6 +4,7 @@ import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
 import { storeBusiness } from '../../utils/store';
+import { returnDays } from '../returns/return.service';
 import type { TStorefrontListQuery } from './storefront.validation';
 
 const notFound = () => new AppError(httpStatus.NOT_FOUND, 'Storefront resource not found');
@@ -124,7 +125,7 @@ const getStorefront = async (businessSlug: string) => {
     select: { id: true, name: true, code: true, address: true, phone: true },
     orderBy: [{ name: 'asc' }, { code: 'asc' }],
   });
-  return { id: business.id, name: typeof storefront.name === 'string' ? storefront.name : business.name, slug: business.slug, logoUrl: typeof storefront.logoUrl === 'string' ? storefront.logoUrl : null, faviconUrl: typeof storefront.faviconUrl === 'string' ? storefront.faviconUrl : null, description: typeof storefront.description === 'string' ? storefront.description : '', heroSlides: Array.isArray(storefront.heroSlides) ? storefront.heroSlides : [], promoCards: Array.isArray(storefront.promoCards) ? storefront.promoCards : [], homeSections: storefront.homeSections ?? {}, branches };
+  return { id: business.id, name: typeof storefront.name === 'string' ? storefront.name : business.name, slug: business.slug, logoUrl: typeof storefront.logoUrl === 'string' ? storefront.logoUrl : null, faviconUrl: typeof storefront.faviconUrl === 'string' ? storefront.faviconUrl : null, description: typeof storefront.description === 'string' ? storefront.description : '', heroSlides: Array.isArray(storefront.heroSlides) ? storefront.heroSlides : [], promoCards: Array.isArray(storefront.promoCards) ? storefront.promoCards : [], homeSections: storefront.homeSections ?? {}, returnWindowDays: returnDays(settings), branches };
 };
 
 const getDefaultStorefront = async () => {

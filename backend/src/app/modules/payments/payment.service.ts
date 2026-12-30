@@ -8,6 +8,7 @@ import { auditLog } from '../../utils/auditLog';
 
 const notFound = () => new AppError(httpStatus.NOT_FOUND, 'Payment not found');
 const conflict = (message: string) => new AppError(httpStatus.CONFLICT, message);
+const CLOSED_ORDER_STATUSES = ['CANCELLED', 'REJECTED', 'EXPIRED', 'DELIVERY_FAILED'];
 
 const paymentInclude = { order: { include: { items: true, branch: { select: { id: true, name: true, code: true } }, customer: { select: { id: true, userId: true, name: true } } } }, refunds: { orderBy: { createdAt: 'asc' as const } }, events: { orderBy: { receivedAt: 'asc' as const } } };
 
@@ -43,17 +44,21 @@ const listOrderPayments = async (auth: IAuthUser, orderId: string) => {
   };
 };
 
-const transitionOfflinePayment = async (auth: IAuthUser, paymentId: string, action: 'collect' | 'verify' | 'reconcile', target?: 'PAID' | 'FAILED', reason?: string) => prisma.$transaction(async (tx) => {
-  const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM payments WHERE id = ${paymentId}::uuid FOR UPDATE`;
-  if (!locked.length) throw notFound();
-  const payment = await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, include: { order: { select: { businessId: true, branchId: true } } } });
+const transitionOfflinePayment = async (auth: IAuthUser, paymentId: string, action: 'collect' | 'verify' | 'reconcile', result?: 'PAID' | 'FAILED', reason?: string) => prisma.$transaction(async (tx) => {
+  const target = await tx.payment.findUnique({ where: { id: paymentId }, select: { orderId: true } });
+  if (!target) throw notFound();
+  // Lock the order first, as order transitions do, so it cannot be cancelled while the payment is recorded.
+  await tx.$queryRaw`SELECT id FROM orders WHERE id = ${target.orderId}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM payments WHERE id = ${paymentId}::uuid FOR UPDATE`;
+  const payment = await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, include: { order: { select: { businessId: true, branchId: true, orderStatus: true } } } });
   const adminOnly = action === 'reconcile';
   const member = requireMember(auth, adminOnly ? ['ADMIN'] : ['ADMIN', 'MANAGER', 'STAFF'], payment.businessId, payment.order.branchId);
   if (payment.method === 'ONLINE') throw new AppError(httpStatus.FORBIDDEN, 'Online payments can change only through a verified provider event');
   if (payment.status !== 'PENDING') throw conflict('Only pending payments can be changed');
+  if (CLOSED_ORDER_STATUSES.includes(payment.order.orderStatus)) throw conflict('Payments of a cancelled, rejected, expired or undelivered order cannot be changed');
   if (action === 'collect' && !['CASH', 'COD', 'PAY_AT_PICKUP'].includes(payment.method)) throw conflict('This payment method cannot be collected as cash');
   if (action === 'verify' && !['COD', 'PAY_AT_PICKUP'].includes(payment.method)) throw conflict('Only COD or pay-at-pickup payments can be verified offline');
-  const status = action === 'reconcile' ? target : 'PAID';
+  const status = action === 'reconcile' ? result : 'PAID';
   if (!status) throw new AppError(httpStatus.BAD_REQUEST, 'A reconciliation status is required');
   const updated = await tx.payment.update({
     where: { id: paymentId },

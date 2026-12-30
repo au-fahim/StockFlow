@@ -11,6 +11,7 @@ const groups = [
       { href: '/dashboard/user/orders', label: 'My Orders' },
       { href: '/dashboard/user/wishlist', label: 'Wishlist' },
       { href: '/dashboard/user/addresses', label: 'Saved Addresses' },
+      { href: '/dashboard/user/notifications', label: 'Notifications' },
       { href: '/dashboard/user/profile', label: 'Profile Settings' },
     ],
   },
@@ -29,7 +30,7 @@ export default function DashboardNav() {
             {group.title}
           </div>
           {group.links.map((link) => {
-            const active = pathname === link.href;
+            const active = pathname === link.href || (link.href !== '/dashboard/user' && pathname.startsWith(`${link.href}/`));
             return (
               <Link
                 key={link.href}

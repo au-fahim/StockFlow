@@ -4,13 +4,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Lock, Minus, Plus, X } from 'lucide-react';
 import { useCart } from '@/providers/CartContext';
-import { formatPrice, shippingFor, site } from '@/libs/site';
+import { formatPrice } from '@/libs/site';
+import ReturnWindow from '@/components/storefront/ReturnWindow';
 
 export default function CartPage() {
   const { cartItems, removeFromCart, updateQuantity, cartTotal, cartCount } = useCart();
-  const shipping = shippingFor(cartTotal);
-  const remaining = site.freeShippingThreshold - cartTotal;
-  const progress = Math.min(100, (cartTotal / site.freeShippingThreshold) * 100);
 
   return (
     <div className="bg-surface py-12 md:py-16">
@@ -90,43 +88,18 @@ export default function CartPage() {
               <div className="lg:sticky lg:top-28 rounded-3xl bg-white border border-line p-6 md:p-8">
                 <h2 className="font-display text-2xl mb-6">Summary</h2>
 
-                <div className="mb-6">
-                  <p className="text-sm mb-2">
-                    {remaining > 0 ? (
-                      <>
-                        You&apos;re <span className="font-semibold">{formatPrice(remaining)}</span> away from free shipping
-                      </>
-                    ) : (
-                      <span className="font-semibold text-success">You&apos;ve unlocked free shipping</span>
-                    )}
-                  </p>
-                  <div
-                    className="h-1.5 rounded-full bg-well overflow-hidden"
-                    role="progressbar"
-                    aria-valuenow={Math.round(progress)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label="Progress to free shipping"
-                  >
-                    <div
-                      className={`h-full rounded-full transition-[width] duration-500 ease-out ${remaining > 0 ? 'bg-accent' : 'bg-success'}`}
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                </div>
-
                 <dl className="space-y-3 text-[15px]">
                   <div className="flex justify-between">
                     <dt className="text-muted">Subtotal</dt>
                     <dd className="tabular-nums">{formatPrice(cartTotal)}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-muted">Shipping</dt>
-                    <dd className="tabular-nums">{shipping === 0 ? 'Free' : formatPrice(shipping)}</dd>
+                    <dt className="text-muted">Delivery</dt>
+                    <dd className="tabular-nums">Calculated at checkout</dd>
                   </div>
                   <div className="flex justify-between pt-4 border-t border-line text-lg font-semibold">
-                    <dt>Total</dt>
-                    <dd className="tabular-nums">{formatPrice(cartTotal + shipping)}</dd>
+                    <dt>Items total</dt>
+                    <dd className="tabular-nums">{formatPrice(cartTotal)}</dd>
                   </div>
                 </dl>
 
@@ -134,7 +107,7 @@ export default function CartPage() {
                   <Lock size={16} /> Checkout securely
                 </Link>
                 <p className="text-xs text-muted text-center mt-4">
-                  {site.returnWindowDays}-day returns · Secure payment
+                  <ReturnWindow />
                 </p>
               </div>
             </aside>

@@ -189,10 +189,10 @@ const create = async (userId: string, payload: z.infer<typeof createReturnSchema
 };
 
 /** Staff see authorized businesses/branches; customers see their own requests. */
-const scope = async (auth: IAuthUser) => {
-  const scopes: Prisma.ReturnRequestWhereInput[] = auth.memberships.map((member) => ({
+const scope = async (auth: IAuthUser, mine = false) => {
+  const scopes: Prisma.ReturnRequestWhereInput[] = (mine ? [] : auth.memberships).map((member) => ({
     businessId: member.businessId,
-    ...(member.role === 'STAFF' ? { branchId: { in: member.branchIds } } : {}),
+    ...(member.role !== 'ADMIN' ? { branchId: { in: member.branchIds } } : {}),
   }));
   const customer = await prisma.customerProfile.findFirst({
     where: { userId: auth.userId },
@@ -203,9 +203,9 @@ const scope = async (auth: IAuthUser) => {
   return { OR: scopes };
 };
 
-const list = async (auth: IAuthUser) => {
+const list = async (auth: IAuthUser, mine = false) => {
   const rows = await prisma.returnRequest.findMany({
-    where: await scope(auth),
+    where: await scope(auth, mine),
     include: { items: true },
     orderBy: { createdAt: 'desc' },
     take: 100,

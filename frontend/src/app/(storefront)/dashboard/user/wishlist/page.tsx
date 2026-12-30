@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
-import DashboardPlaceholder from '@/components/dashboard/DashboardPlaceholder';
+import Wishlist from '@/components/account/Wishlist';
 
-export const metadata: Metadata = { title: "Wishlist" };
+export const metadata: Metadata = { title: 'Wishlist' };
 
 export default function WishlistPage() {
   return (
-    <DashboardPlaceholder title="Wishlist" description="Save the pieces you love and find them here later." />
+    <div>
+      <h1 className="mb-8 font-display text-4xl">Wishlist</h1>
+      <Wishlist />
+    </div>
   );
 }

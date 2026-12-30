@@ -2,32 +2,19 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
-import { io } from 'socket.io-client';
+import { useNotifications, useUnreadCount } from '@/hook/useNotifications';
 import { api, type Me } from '@/libs/api';
 import { panel, small } from './ui';
-
-interface Note {
-  id: string;
-  title: string;
-  message: string;
-  readAt: string | null;
-}
 
 export default function AccountHeader() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [unread, setUnread] = useState(0);
+  const unread = useUnreadCount(Boolean(me));
+  const { data, markRead } = useNotifications(1);
+  const notes = data ?? [];
   const [open, setOpen] = useState(false);
-
-  const load = useCallback(() => {
-    api<Note[]>('/notifications').then(setNotes).catch(() => undefined);
-    api<{ count: number }>('/notifications/unread-count')
-      .then((r) => setUnread(r.count))
-      .catch(() => undefined);
-  }, []);
 
   useEffect(() => {
     api<Me>('/auth/me')
@@ -35,32 +22,6 @@ export default function AccountHeader() {
       .catch(() => router.replace('/login'));
   }, [router]);
 
-  useEffect(() => {
-    if (!me) return;
-    load();
-    // Polling is the fallback; the socket delivers new notifications immediately.
-    const timer = setInterval(load, 30_000);
-    const url = process.env.NEXT_PUBLIC_SOCKET_URL;
-    const socket = url
-      ? io(url, {
-          auth: (send) => {
-            api<{ token: string }>('/auth/socket-token')
-              .then(send)
-              .catch(() => send({}));
-          },
-        })
-      : null;
-    socket?.on('notification.created', load);
-    return () => {
-      clearInterval(timer);
-      socket?.disconnect();
-    };
-  }, [me, load]);
-
-  const read = async (id: string) => {
-    await api(`/notifications/${id}/read`, 'PATCH');
-    load();
-  };
   const logout = async () => {
     await api('/auth/logout', 'POST');
     window.location.assign('/login');
@@ -86,12 +47,13 @@ export default function AccountHeader() {
             {notes.length === 0 && <li className="p-2 text-sm text-muted">No notifications yet</li>}
             {notes.map((n) => (
               <li key={n.id}>
-                <button type="button" onClick={() => read(n.id)} className={`w-full text-left p-2 rounded hover:bg-well text-sm ${n.readAt ? 'text-muted' : ''}`}>
+                <button type="button" onClick={() => void markRead(n.id).catch(() => undefined)} className={`w-full text-left p-2 rounded hover:bg-well text-sm ${n.readAt ? 'text-muted' : ''}`}>
                   <span className="block font-semibold">{n.title}</span>
                   {n.message}
                 </button>
               </li>
             ))}
+            <li><Link href="/dashboard/user/notifications" onClick={() => setOpen(false)} className="block p-2 text-center text-sm font-semibold underline">See all</Link></li>
           </ul>
         )}
       </div>
