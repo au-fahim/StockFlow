@@ -81,7 +81,7 @@ export default function OrderPage() {
               loading={payments.loading}
               error={payments.error}
               empty="No payment recorded."
-              rows={(payments.data?.items ?? []).map((payment) => ({ key: payment.id, cells: [label(payment.method), money(payment.amount), <Badge key="status" value={payment.status} />, dateTime(payment.paidAt), payment.refunds.length ? payment.refunds.map((refund) => `${money(refund.amount)} (${label(refund.status)})`).join(', ') : '—', paymentActions(payment)] }))}
+              rows={(payments.data?.items ?? []).map((payment) => ({ key: payment.id, cells: [`${label(payment.method)}${payment.provider ? ` · ${payment.provider === 'stripe' ? 'Stripe' : 'SSLCOMMERZ'}` : ''}`, money(payment.amount), <Badge key="status" value={payment.status} />, dateTime(payment.paidAt), payment.refunds.length ? payment.refunds.map((refund) => `${money(refund.amount)} (${label(refund.status)})`).join(', ') : '—', paymentActions(payment)] }))}
             />
           </Card>
           <Card title="Status history"><Timeline items={data.statusHistory.map((item) => ({ id: item.id, title: label(item.toStatus), note: item.reason, at: item.createdAt }))} /></Card>

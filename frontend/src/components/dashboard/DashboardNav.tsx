@@ -10,6 +10,7 @@ const groups = [
       { href: '/dashboard/user', label: 'Overview' },
       { href: '/dashboard/user/orders', label: 'My Orders' },
       { href: '/dashboard/user/wishlist', label: 'Wishlist' },
+      { href: '/dashboard/user/cards', label: 'Saved cards' },
       { href: '/dashboard/user/addresses', label: 'Saved Addresses' },
       { href: '/dashboard/user/notifications', label: 'Notifications' },
       { href: '/dashboard/user/profile', label: 'Profile Settings' },

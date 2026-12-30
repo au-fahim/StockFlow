@@ -372,6 +372,7 @@ export interface Payment {
   orderId: string;
   method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE';
   status: PaymentStatus;
+  provider: 'stripe' | 'sslcommerz' | null;
   amount: string;
   paidAt: string | null;
   createdAt: string;
@@ -446,6 +447,7 @@ export interface CustomerOrder {
   grandTotal: string;
   placedAt: string;
   returnStatus: string | null;
+  canPay: boolean;
   canCancel: boolean;
   canReturn: boolean;
   items: { id: string; name: string; quantity: number; returnable: number }[];

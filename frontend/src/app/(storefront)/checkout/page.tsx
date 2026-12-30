@@ -7,11 +7,12 @@ import { api, ApiError, errorMessage, type CheckoutQuote, type CustomerAddress }
 import { formatPrice } from '@/libs/site';
 import { useCart } from '@/providers/CartContext';
 import { notify } from '@/libs/notify';
+import { goToPayment, providerInfo, usePayProviders, type PayProvider } from '@/components/account/PayOnline';
 import SearchSelect from '@/components/ui/SearchSelect';
 
 type PickupBranch = { id: string; name: string; address: string | null };
 type Placed = { id: string; orderNumber: string; orderStatus: string };
-type Confirmation = Placed & { branchName: string };
+type Confirmation = Placed & { branchName: string; unpaid: boolean };
 type Attempt = { fingerprint: string; key: string; at: number };
 const ATTEMPT_KEY = 'stockflow-checkout-attempt';
 const ATTEMPT_MS = 30 * 60_000;
@@ -67,11 +68,14 @@ export default function CheckoutPage() {
   const [addresses, setAddresses] = useState<CustomerAddress[] | null>(null);
   const [addressId, setAddressId] = useState('');
   const [fulfillment, setFulfillment] = useState<'PICKUP' | 'DELIVERY'>('PICKUP');
+  const providers = usePayProviders();
+  const [payWith, setPayWith] = useState<PayProvider | 'CASH'>('CASH');
   const [pickup, setPickup] = useState<{ items: string; branches: PickupBranch[]; error: string } | null>(null);
   const [chosenBranchId, setChosenBranchId] = useState('');
   const [result, setResult] = useState<{ request: string; quote: CheckoutQuote | null; error: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [leaving, setLeaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [order, setOrder] = useState<Confirmation | null>(null);
   // Cart writes run one after another; overlapping ones would add quantities twice.
@@ -92,7 +96,7 @@ export default function CheckoutPage() {
   const request = ready
     ? JSON.stringify({
         items: cartItems.map((item) => ({ branchId, variantId: item.variantId, quantity: item.quantity })),
-        body: { fulfillmentType: fulfillment, branchId, ...(fulfillment === 'DELIVERY' ? { addressId, paymentMethod: 'COD' } : { paymentMethod: 'PAY_AT_PICKUP' }) },
+        body: { fulfillmentType: fulfillment, branchId, ...(fulfillment === 'DELIVERY' ? { addressId } : {}), paymentMethod: payWith !== 'CASH' ? 'ONLINE' : fulfillment === 'DELIVERY' ? 'COD' : 'PAY_AT_PICKUP' },
       })
     : '';
 
@@ -152,7 +156,18 @@ export default function CheckoutPage() {
       queue.current = submission.catch(() => undefined);
       const placed = await submission;
       sessionStorage.removeItem(ATTEMPT_KEY);
-      setOrder({ ...placed, branchName: quote?.branch.name ?? 'the branch' });
+      if (payWith !== 'CASH') {
+        const opened = await goToPayment(placed.id, payWith).then(() => true, (problem: unknown) => {
+          notify.error(errorMessage(problem, 'Could not open the payment page.'));
+          return false;
+        });
+        clearCart();
+        if (opened) {
+          setLeaving(true);
+          return;
+        }
+      }
+      setOrder({ ...placed, branchName: quote?.branch.name ?? 'the branch', unpaid: payWith !== 'CASH' });
       clearCart();
     } catch (problem) {
       if (signInAgain(problem)) router.replace(LOGIN);
@@ -162,13 +177,14 @@ export default function CheckoutPage() {
     }
   };
 
+  if (leaving) return <main role="status" className="container mx-auto max-w-xl px-4 py-24 text-center text-muted">Opening the payment page…</main>;
   if (order) {
     return (
       <main className="container mx-auto max-w-xl px-4 py-24 text-center">
         <h1 className="font-display text-4xl">Order placed</h1>
         <p className="mt-4 text-muted">Order number <strong className="text-ink">{order.orderNumber}</strong></p>
-        <p className="mt-2 text-sm text-muted">The branch will confirm your order. You pay {fulfillment === 'PICKUP' ? `when you pick it up at ${order.branchName}` : 'on delivery'}.</p>
-        <Link href={`/dashboard/user/orders/${order.id}`} className="btn btn-primary mt-8">View this order</Link>
+        <p className="mt-2 text-sm text-muted">{order.unpaid ? 'This order is not paid yet. Open it to pay within about 30 minutes, or it will close.' : <>The branch will confirm your order. You pay {fulfillment === 'PICKUP' ? `when you pick it up at ${order.branchName}` : 'on delivery'}.</>}</p>
+        <Link href={`/dashboard/user/orders/${order.id}`} className="btn btn-primary mt-8">{order.unpaid ? 'Pay for this order' : 'View this order'}</Link>
       </main>
     );
   }
@@ -198,7 +214,7 @@ export default function CheckoutPage() {
       {problem && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-card p-4 text-sm text-red-700">{problem}{canReload && <button type="button" onClick={reload} className="ml-3 font-semibold underline">Try again</button>}</p>}
       <fieldset disabled={busy} className="mt-8 rounded-2xl border border-line bg-card p-5">
         <legend className="px-1 font-semibold">How would you like to get it?</legend>
-        <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'PICKUP'} onChange={() => setFulfillment('PICKUP')} />Pick up from a branch (pay at pickup)</label>
+        <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'PICKUP'} onChange={() => setFulfillment('PICKUP')} />Pick up from a branch{!providers.length && ' (pay at pickup)'}</label>
         {fulfillment === 'PICKUP' && !cartProblem && !pickupError && (
           <div className="mb-3 ml-6 text-sm">
             {!pickupReady ? <p role="status" className="text-muted">Checking which branches have your items…</p>
@@ -212,13 +228,24 @@ export default function CheckoutPage() {
               )}
           </div>
         )}
-        <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'DELIVERY'} onChange={() => setFulfillment('DELIVERY')} />Delivery (cash on delivery)</label>
+        <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'DELIVERY'} onChange={() => setFulfillment('DELIVERY')} />Delivery{!providers.length && ' (cash on delivery)'}</label>
         {fulfillment === 'DELIVERY' && addresses && (addresses.length ? (
           <label className="mt-3 block text-sm font-medium">Delivery address
             <SearchSelect value={addressId} onChange={setAddressId} placeholder="Choose an address" className="mt-2 w-full rounded-xl border border-line bg-card p-3" options={addresses.map((address) => ({ value: address.id, label: `${address.label || address.recipientName} — ${address.line1}, ${address.city}` }))} />
           </label>
         ) : <p className="mt-3 text-sm text-muted">Add an address in <Link className="underline" href="/dashboard/user/addresses">your account</Link> before choosing delivery.</p>)}
       </fieldset>
+      {providers.length > 0 && (
+        <fieldset disabled={busy} className="mt-5 rounded-2xl border border-line bg-card p-5">
+          <legend className="px-1 font-semibold">How would you like to pay?</legend>
+          {(['CASH', ...providers] as const).map((option) => (
+            <label key={option} className="flex gap-3 py-2 text-sm">
+              <input type="radio" name="payment" checked={payWith === option} onChange={() => setPayWith(option)} />
+              <span>{option === 'CASH' ? (fulfillment === 'PICKUP' ? 'Pay at pickup' : 'Cash on delivery') : <>{providerInfo[option].label}<span className="block text-muted">{providerInfo[option].note}</span></>}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <section className="mt-5 rounded-2xl border border-line bg-card p-5">
         <h2 className="font-semibold">Order summary</h2>
         <ul className="mt-4 divide-y divide-line">
@@ -235,7 +262,7 @@ export default function CheckoutPage() {
             <div className="flex justify-between text-lg font-semibold"><dt>Total</dt><dd>{formatPrice(Number(quote.grandTotal))}</dd></div>
           </dl>
         ) : ready && !current && <p role="status" className="mt-3 text-sm text-muted">Checking prices and stock…</p>}
-        <button type="button" disabled={busy || !quote?.valid} onClick={() => void placeOrder()} className="btn btn-primary mt-5 h-12 w-full disabled:opacity-50">{busy ? 'Placing order…' : 'Place order'}</button>
+        <button type="button" disabled={busy || !quote?.valid} onClick={() => void placeOrder()} className="btn btn-primary mt-5 h-12 w-full disabled:opacity-50">{busy ? 'Placing order…' : payWith === 'CASH' ? 'Place order' : 'Place order and pay'}</button>
       </section>
     </main>
   );

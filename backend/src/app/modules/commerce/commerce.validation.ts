@@ -11,13 +11,13 @@ export const checkoutSchema = z.object({
   fulfillmentType: z.enum(['PICKUP', 'DELIVERY']),
   branchId: uuid.optional(),
   addressId: uuid.optional(),
-  paymentMethod: z.enum(['PAY_AT_PICKUP', 'COD']),
+  paymentMethod: z.enum(['PAY_AT_PICKUP', 'COD', 'ONLINE']),
 }).strict().superRefine((value, context) => {
-  if (value.fulfillmentType === 'PICKUP' && value.paymentMethod !== 'PAY_AT_PICKUP') {
-    context.addIssue({ code: 'custom', path: ['paymentMethod'], message: 'Pickup checkout uses PAY_AT_PICKUP' });
+  if (value.fulfillmentType === 'PICKUP' && value.paymentMethod === 'COD') {
+    context.addIssue({ code: 'custom', path: ['paymentMethod'], message: 'Pickup checkout uses PAY_AT_PICKUP or ONLINE' });
   }
-  if (value.fulfillmentType === 'DELIVERY' && (!value.addressId || value.paymentMethod !== 'COD')) {
-    context.addIssue({ code: 'custom', path: ['addressId'], message: 'Delivery checkout requires an address and COD payment' });
+  if (value.fulfillmentType === 'DELIVERY' && (!value.addressId || value.paymentMethod === 'PAY_AT_PICKUP')) {
+    context.addIssue({ code: 'custom', path: ['addressId'], message: 'Delivery checkout requires an address and COD or ONLINE payment' });
   }
 });
 

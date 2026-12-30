@@ -98,8 +98,8 @@ for (const [action, [from, to]] of Object.entries(actions)) {
   RefundRoutes.post(
     `/:refundId/${action}`,
     catchAsync(async (req, res) => {
-      await ReturnService.moveRefund(currentUser(req), param(req, 'refundId'), from, to);
-      send(res, { message: `Refund ${to.toLowerCase()}` });
+      const result = await ReturnService.moveRefund(currentUser(req), param(req, 'refundId'), from, to);
+      send(res, { message: `Refund ${result.toLowerCase()}`, data: { status: result } });
     }),
   );
 }

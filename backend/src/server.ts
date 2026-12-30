@@ -2,6 +2,7 @@ import 'dotenv/config';
 import app from './app.js';
 import config from './app/config/index.js';
 import { startRealtime } from './app/lib/realtime';
+import { startPaymentExpiry } from './app/modules/payments/online.service';
 import { ensureBusiness } from './app/utils/ensureBusiness';
 
 const port = Number(config.port);
@@ -17,6 +18,7 @@ ensureBusiness()
     });
 
     startRealtime(server);
+    startPaymentExpiry();
 
     server.on('error', (error: Error) => {
       console.error('Failed to start the StockFlow backend:', error);

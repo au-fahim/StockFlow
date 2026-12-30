@@ -9,6 +9,11 @@ import { auditLog } from '../../utils/auditLog';
 import { CustomerService } from '../customers/customer.service';
 import { NotificationService } from '../notifications/notification.service';
 import { releaseReservation, restock } from './return.stock';
+import { toMinor, type TRefundResult } from '../payments/gateway';
+import { canPayOnline } from '../payments/online.service';
+import { openRefund, syncRefundedPayment } from '../payments/refund.ledger';
+import { SslCommerz } from '../payments/sslcommerz';
+import { Stripe } from '../payments/stripe';
 import type { createReturnSchema, inspectSchema } from './return.validation';
 
 export const DEFAULT_RETURN_DAYS = 30; // same as site.returnWindowDays on the storefront
@@ -51,7 +56,7 @@ const myOrders = async (userId: string) => {
   const business = await prisma.business.findUniqueOrThrow({ where: { id: customer.businessId } });
   const orders = await prisma.order.findMany({
     where: { customerId: customer.id },
-    include: { items: true },
+    include: { items: true, payments: { select: { method: true, status: true } } },
     orderBy: { placedAt: 'desc' },
     take: 50,
   });
@@ -82,6 +87,7 @@ const myOrders = async (userId: string) => {
       placedAt: order.placedAt,
       items,
       returnStatus: own[0]?.status ?? null,
+      canPay: canPayOnline(order),
       canCancel: order.orderStatus === 'PENDING_BRANCH_CONFIRMATION',
       canReturn:
         order.orderStatus === 'COMPLETED' &&
@@ -114,6 +120,10 @@ const cancelOrder = async (userId: string, orderId: string) => {
         actorId: userId,
       });
     }
+    await tx.stockReservation.updateMany({ where: { orderId: order.id, status: 'ACTIVE' }, data: { status: 'RELEASED', releasedAt: new Date() } });
+    // The update above holds the order, so a payment that arrives now waits and is refunded afterwards.
+    const paid = await tx.payment.findMany({ where: { orderId: order.id, status: { in: ['PAID', 'REFUND_PENDING'] } }, select: { id: true } });
+    for (const payment of paid) await openRefund(tx, payment.id, 'Order cancelled by the customer');
     await audit(tx, { userId }, 'ORDER_CANCELLED', 'Order', order);
   });
   await invalidateCatalog();
@@ -442,6 +452,37 @@ const createRefund = async (auth: IAuthUser, paymentId: string, amountInput: num
   });
 };
 
+/** Sends the money back through the gateway that took it. Running it again only checks the result. */
+const processOnlineRefund = async (actor: Actor, refund: Prisma.RefundGetPayload<{ include: { payment: true } }>) => {
+  const { id, payment } = refund;
+  if (!payment?.providerChargeId) throw conflict('This payment has no gateway reference to refund');
+  const gateway = payment.provider === 'stripe' ? Stripe : SslCommerz;
+  const input = { id, chargeId: payment.providerChargeId, amountMinor: toMinor(refund.amount), amount: refund.amount.toFixed(2), reason: refund.reason };
+  const started = await prisma.refund.updateMany({ where: { id, status: 'APPROVED' }, data: { status: 'PROCESSING', authorizedBy: actor.memberId ?? null } });
+  let result: TRefundResult;
+  if (started.count) {
+    // Without an answer the refund stays in process, because the money may already be on its way.
+    result = await gateway.refund(input);
+  } else {
+    const current = await prisma.refund.findUniqueOrThrow({ where: { id } });
+    if (current.status !== 'PROCESSING') throw conflict('Refund is not approved');
+    if (current.providerRefundId) result = await gateway.checkRefund(current.providerRefundId);
+    // Stripe recognises a repeated request; SSLCOMMERZ could pay twice.
+    else if (payment.provider === 'stripe') result = await gateway.refund(input);
+    else throw conflict('SSLCOMMERZ did not answer the first request. Check this refund in the SSLCOMMERZ merchant panel');
+  }
+  const next = result.outcome === 'FAILED' ? 'APPROVED' : result.outcome;
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM payments WHERE id = ${payment.id}::uuid FOR UPDATE`;
+    const moved = await tx.refund.updateMany({ where: { id, status: 'PROCESSING' }, data: { status: next, providerRefundId: result.outcome === 'FAILED' ? null : result.refundId } });
+    if (!moved.count) return;
+    await syncRefundedPayment(tx, payment.id);
+    await audit(tx, actor, `REFUND_${result.outcome}`, 'Refund', refund);
+  });
+  if (result.outcome === 'FAILED') throw conflict('The payment service refused this refund. Check the payment there, then try again');
+  return next;
+};
+
 const moveRefund = async (
   auth: IAuthUser,
   id: string,
@@ -457,10 +498,8 @@ const moveRefund = async (
   });
   if (!refund) throw notFound('Refund');
   const member = requireMember(auth, ['ADMIN'], refund.businessId);
+  if (to === 'COMPLETED' && refund.payment?.method === 'ONLINE') return processOnlineRefund({ userId: auth.userId, memberId: member.id }, refund);
   await prisma.$transaction(async (tx) => {
-    if (to === 'COMPLETED' && refund.payment?.method === 'ONLINE') {
-      throw conflict('Gateway refunds are unavailable until a payment provider is approved');
-    }
     await tx.$queryRaw`SELECT id FROM refunds WHERE id = ${id}::uuid AND business_id = ${refund.businessId}::uuid FOR UPDATE`;
     const won = await tx.refund.updateMany({
       where: { id, businessId: refund.businessId, status: from },
@@ -468,17 +507,14 @@ const moveRefund = async (
     });
     if (!won.count) throw conflict(`Refund is not ${from.toLowerCase()}`);
     if (refund.paymentId) {
-      const payments = await tx.refund.findMany({ where: { paymentId: refund.paymentId }, select: { status: true, amount: true } });
-      const completedAmount = payments.filter((item) => item.status === 'COMPLETED').reduce((sum, item) => sum.plus(item.amount), new Prisma.Decimal(0));
-      const hasOpenRefund = payments.some((item) => ['PENDING', 'APPROVED', 'PROCESSING'].includes(item.status));
-      const payment = await tx.payment.findUniqueOrThrow({ where: { id: refund.paymentId }, select: { amount: true } });
-      await tx.payment.update({ where: { id: refund.paymentId }, data: { status: completedAmount.gte(payment.amount) ? 'REFUNDED' : hasOpenRefund ? 'REFUND_PENDING' : 'PAID' } });
+      await syncRefundedPayment(tx, refund.paymentId);
     }
     await audit(tx, { userId: auth.userId, memberId: member.id }, `REFUND_${to}`, 'Refund', {
       businessId: refund.businessId,
       id,
     });
   });
+  return to;
 };
 
 export const ReturnService = {

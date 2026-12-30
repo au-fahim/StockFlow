@@ -5,6 +5,7 @@ import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
 import { adjustBalances, lockBalances } from '../../utils/stock';
+import { openRefund } from '../payments/refund.ledger';
 import type { TCartItemInput, TCreatePosOrderPayload, TOrderListQuery, TPosProductQuery } from './order.validation';
 
 type Actor = { userId: string; memberId: string; role: MembershipRole };
@@ -265,7 +266,7 @@ const getOrder = async (businessId: string, orderId: string, actor: Actor) => {
   return order;
 };
 
-const releaseActiveReservations = async (tx: Tx, orderId: string, actor: Actor) => {
+export const releaseActiveReservations = async (tx: Tx, orderId: string, actor: { userId: string | null }) => {
   const reservations = await tx.stockReservation.findMany({ where: { orderId, status: 'ACTIVE' } });
   for (const reservation of reservations) {
     await tx.inventoryBalance.update({ where: { branchId_variantId: { branchId: reservation.branchId, variantId: reservation.variantId } }, data: { quantityReserved: { decrement: reservation.quantity } } });
@@ -299,16 +300,14 @@ const transitionOrder = async (businessId: string, orderId: string, actor: Actor
   };
   if (!valid[order.orderStatus]?.includes(status)) throw conflict(`Order cannot move from ${order.orderStatus} to ${status}`);
   if ((status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') && !reason?.trim()) throw new AppError(httpStatus.BAD_REQUEST, 'A reason is required for this order transition');
+  if (status === 'CONFIRMED' && order.payments.some((payment) => payment.method === 'ONLINE') && !order.payments.some((payment) => payment.status === 'PAID')) throw conflict('This order is not paid yet. Confirm it after the online payment arrives');
   if (status === 'READY_FOR_PICKUP' && order.fulfillmentType !== 'PICKUP') throw conflict('Only pickup orders can be marked ready for pickup');
   if (status === 'OUT_FOR_DELIVERY' && order.fulfillmentType !== 'DELIVERY') throw conflict('Only delivery orders can be marked out for delivery');
   if (status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') await releaseActiveReservations(tx, order.id, actor);
   if (status === 'COMPLETED') await consumeActiveReservations(tx, order.id, actor);
   if (status === 'CANCELLED' || status === 'REJECTED') {
     const paidPayment = order.payments.find((payment) => payment.status === 'PAID');
-    if (paidPayment) {
-      await tx.payment.update({ where: { id: paidPayment.id }, data: { status: 'REFUND_PENDING' } });
-      await tx.refund.create({ data: { businessId, orderId, paymentId: paidPayment.id, amount: paidPayment.amount, reason: reason ?? `Order ${status.toLowerCase()}` } });
-    }
+    if (paidPayment) await openRefund(tx, paidPayment.id, reason ?? `Order ${status.toLowerCase()}`);
   }
   const updated = await tx.order.update({ where: { id: orderId }, data: { orderStatus: status, ...(status === 'COMPLETED' ? { completedAt: new Date() } : {}) }, include: orderInclude });
   await recordStatus(tx, orderId, order.orderStatus, status, actor, reason);

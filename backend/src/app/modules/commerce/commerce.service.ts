@@ -8,6 +8,8 @@ import { adjustBalances, lockBalances } from '../../utils/stock';
 import { storeBusiness } from '../../utils/store';
 import { CustomerService } from '../customers/customer.service';
 import { DeliveryPolicyService } from '../delivery-policies/delivery-policy.service';
+import { enabledProviders } from '../payments/gateway';
+import { PAYMENT_HOLD_MS } from '../payments/online.service';
 import type { TAddCartItem, TCheckout } from './commerce.validation';
 
 type Tx = Prisma.TransactionClient;
@@ -194,8 +196,7 @@ const checkoutBranch = async (tx: Tx, businessId: string, cartBranchId: string |
 const quoteFor = async (tx: Tx, businessId: string, customerId: string, cart: { branchId: string | null; items: Array<{ variantId: string; quantity: number }> }, input: TCheckout) => {
   const branch = await checkoutBranch(tx, businessId, cart.branchId, input);
   let address: { id: string; recipientName: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null } | null = null;
-  if (input.fulfillmentType === 'PICKUP' && input.paymentMethod !== 'PAY_AT_PICKUP') throw badRequest('Pickup checkout uses PAY_AT_PICKUP');
-  if (input.fulfillmentType === 'DELIVERY' && input.paymentMethod !== 'COD') throw badRequest('Delivery checkout uses COD');
+  if (input.paymentMethod === 'ONLINE' && !enabledProviders().length) throw badRequest('Online payment is not available');
   let deliveryCharge = new Prisma.Decimal(0);
   let deliveryPolicy: { policyId: string; name: string } | null = null;
   if (input.fulfillmentType === 'DELIVERY') {
@@ -252,6 +253,7 @@ const checkout = async (userId: string, input: TCheckout, idempotencyKey: string
         const balance = balanceByVariant.get(item.variantId);
         if (!balance || balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged < item.quantity) throw conflict('Branch stock changed; review the cart and try again');
       }
+      const payUntil = input.paymentMethod === 'ONLINE' ? new Date(Date.now() + PAYMENT_HOLD_MS) : null;
       const lines = resolved.map(({ variant, quantity, price }) => ({ variantId: variant.id, productNameSnapshot: variant.product.name, skuSnapshot: variant.product.sku, variantSnapshot: { variantName: variant.variantName, attributes: variant.attributes ?? null, barcode: variant.barcode }, unitPrice: price, quantity, discount: new Prisma.Decimal(0) }));
       const order = await tx.order.create({
         data: {
@@ -276,10 +278,10 @@ const checkout = async (userId: string, input: TCheckout, idempotencyKey: string
         include: { items: true, payments: true, branch: { select: { id: true, name: true, code: true } } },
       });
       await adjustBalances(tx, quote.branch.id, resolved.map((item) => ({ variantId: item.variantId, reserved: item.quantity })));
-      await tx.stockReservation.createMany({ data: resolved.map((item) => ({ orderId: order.id, branchId: quote.branch.id, variantId: item.variantId, quantity: item.quantity, status: 'ACTIVE' as const })) });
+      await tx.stockReservation.createMany({ data: resolved.map((item) => ({ orderId: order.id, branchId: quote.branch.id, variantId: item.variantId, quantity: item.quantity, status: 'ACTIVE' as const, expiresAt: payUntil })) });
       await tx.inventoryLedgerEntry.createMany({ data: resolved.map((item) => ({ businessId: business.id, branchId: quote.branch.id, variantId: item.variantId, movementType: 'ORDER_RESERVATION' as const, quantityDelta: 0, referenceType: 'Order', referenceId: order.id, actorId: userId })) });
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
-      await auditLog(tx, { businessId: business.id, branchId: quote.branch.id, actorUserId: userId, action: 'ONLINE_ORDER_CREATED', entityType: 'Order', entityId: order.id, metadata: { orderNumber: order.orderNumber, total: quote.grandTotal.toFixed(2), itemCount: lines.length, reservationExpiry: null } });
+      await auditLog(tx, { businessId: business.id, branchId: quote.branch.id, actorUserId: userId, action: 'ONLINE_ORDER_CREATED', entityType: 'Order', entityId: order.id, metadata: { orderNumber: order.orderNumber, total: quote.grandTotal.toFixed(2), itemCount: lines.length, reservationExpiry: payUntil?.toISOString() ?? null } });
       return order;
     });
   } catch (error) {

@@ -13,6 +13,7 @@ interface Order {
   grandTotal: string;
   placedAt: string;
   returnStatus: string | null;
+  canPay: boolean;
   canCancel: boolean;
   canReturn: boolean;
   items: { id: string; name: string; quantity: number; returnable: number }[];
@@ -51,6 +52,7 @@ export default function OrderHistory() {
                 {o.returnStatus && ` · Return ${o.returnStatus}`}
               </p>
             </div>
+            {o.canPay && <Link href={`/dashboard/user/orders/${o.id}`} className={small}>Pay now</Link>}
             {o.canCancel && (
               <button type="button" className={small} disabled={busy} onClick={() => run(() => api(`/me/orders/${o.id}/cancel`, 'POST'), 'Order cancelled')}>
                 Cancel order

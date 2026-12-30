@@ -324,10 +324,16 @@ Each MVP order has one fulfillment branch. Storefront and POS use the same Order
 
 | Method | Endpoint                              | Access                                     | Purpose                       |
 | ------ | ------------------------------------- | ------------------------------------------ | ----------------------------- |
-| POST   | `/payments/create-intent`             | Customer checkout flow                     | Create gateway intent/session |
+| GET    | `/payments/providers`                 | Public                                     | Online providers that are set up |
+| POST   | `/me/orders/:orderId/pay`             | Owning Customer                            | Start or retry an online payment; returns the gateway page |
+| POST   | `/me/orders/:orderId/payment-check`   | Owning Customer                            | Ask the gateway for the result |
+| GET    | `/me/cards`                           | Customer                                   | Cards saved at Stripe         |
+| DELETE | `/me/cards/:cardId`                   | Customer                                   | Remove a saved card           |
 | GET    | `/payments/:paymentId`                | Owning Customer/authorized business member | Payment detail/status         |
 | GET    | `/orders/:orderId/payments`           | Owning Customer/authorized business member | Order payments                |
-| POST   | `/payments/webhook/:provider`         | Provider only; signature verified          | Process provider event        |
+| POST   | `/payments/stripe/webhook`            | Stripe only; signature verified            | Process Stripe event          |
+| POST   | `/payments/sslcommerz/ipn`            | SSLCOMMERZ; result looked up at SSLCOMMERZ | Process SSLCOMMERZ message    |
+| POST   | `/payments/sslcommerz/return`         | Customer's browser, sent by SSLCOMMERZ     | Show the order after payment  |
 | POST   | `/payments/:paymentId/record-cash`    | Authorized POS/branch user                 | Record cash collection        |
 | POST   | `/payments/:paymentId/verify-offline` | Authorized business/branch user            | Verify offline payment        |
 | POST   | `/payments/:paymentId/reconcile`      | Admin                        | Reconcile payment             |
@@ -591,7 +597,7 @@ Only supported methods and authorized roles may use this endpoint. Record actor 
 
 ### 4.10 Payment webhook
 
-`POST /api/v1/payments/webhook/:provider`
+`POST /api/v1/payments/stripe/webhook` and `POST /api/v1/payments/sslcommerz/ipn`
 
 Provider-specific payload. The handler must verify signature (using raw body if required), validate merchant/transaction references, persist a unique provider event ID, process idempotently, validate state transition, update payment and derived order payment status transactionally, then acknowledge according to provider rules. A frontend redirect is not proof of payment.
 
@@ -689,7 +695,7 @@ OrderStatus:
   PENDING_BRANCH_CONFIRMATION | CONFIRMED | PROCESSING | READY_FOR_PICKUP
   | OUT_FOR_DELIVERY | COMPLETED | REJECTED | CANCELLED | EXPIRED | DELIVERY_FAILED
 
-PaymentMethod: CASH | COD | PAY_AT_PICKUP | ONLINE_GATEWAY | BANK_TRANSFER
+PaymentMethod: CASH | COD | PAY_AT_PICKUP | ONLINE
 PaymentStatus: PENDING | PAID | FAILED | REFUND_PENDING | REFUNDED
 ReturnStatus: REQUESTED | APPROVED | REJECTED | INSPECTED | COMPLETED | CANCELLED
 RefundStatus: PENDING | APPROVED | REJECTED | PROCESSING | COMPLETED | FAILED

@@ -5,6 +5,7 @@ model CustomerProfile {
   name              String
   phone             String?
   preferredBranchId String?           @map("preferred_branch_id") @db.Uuid
+  stripeCustomerId  String?           @unique @map("stripe_customer_id")
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
   business          Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
