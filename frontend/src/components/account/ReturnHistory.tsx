@@ -5,7 +5,7 @@ import type { ReturnRequest } from '@/libs/api';
 import { panel } from './ui';
 
 export default function ReturnHistory() {
-  const { data, error, loading } = useRemote<ReturnRequest[]>('/returns');
+  const { data, error, loading } = useRemote<ReturnRequest[]>('/returns?mine=true');
   return (
     <section className="mt-10">
       <h2 className="mb-4 font-display text-2xl">My returns</h2>

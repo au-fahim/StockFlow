@@ -18,12 +18,13 @@ export default function BusinessSettingsPage() {
     if (!data) return;
     const form = new FormData(event.currentTarget);
     const name = text(form, 'name');
+    const slug = text(form, 'slug');
     const saved = await submit(async () => {
       // PATCH replaces the whole settings object, so start from the newest copy.
       const latest = await api<Business>(`/businesses/${data.id}`);
       await api(`/businesses/${data.id}`, 'PATCH', {
         name,
-        slug: text(form, 'slug'),
+        ...(slug !== data.slug ? { slug } : {}),
         settings: { ...latest.settings, returnWindowDays: Number(form.get('returnWindowDays')) },
       });
     }, 'Business settings saved.');

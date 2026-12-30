@@ -7,17 +7,55 @@ import { api, ApiError, errorMessage, type CheckoutQuote, type CustomerAddress }
 import { formatPrice } from '@/libs/site';
 import { useCart } from '@/providers/CartContext';
 
-type Placed = { id: string; orderNumber: string };
+type Placed = { id: string; orderNumber: string; orderStatus: string };
+type Attempt = { fingerprint: string; key: string; at: number };
 const ATTEMPT_KEY = 'stockflow-checkout-attempt';
+const ATTEMPT_MS = 30 * 60_000;
 
 /** A retry of the same order must reuse its key, or the customer could be given two orders. */
-const attemptKey = (fingerprint: string) => {
-  const saved = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? 'null') as { fingerprint: string; key: string } | null;
-  if (saved?.fingerprint === fingerprint) return saved.key;
+const savedKey = (fingerprint: string) => {
+  const saved = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? 'null') as Attempt | null;
+  return saved?.fingerprint === fingerprint && Date.now() - saved.at < ATTEMPT_MS ? saved.key : null;
+};
+const newKey = (fingerprint: string) => {
   const key = crypto.randomUUID();
-  sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify({ fingerprint, key }));
+  sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify({ fingerprint, key, at: Date.now() } satisfies Attempt));
   return key;
 };
+
+const syncCart = async (items: unknown[]) => {
+  await api('/cart', 'DELETE');
+  for (const item of items) await api('/cart/items', 'POST', item);
+};
+
+/** Finds the order of an earlier attempt whose answer was lost. With an empty cart the API can only return it, never create one. */
+const earlierOrder = async (body: unknown, key: string) => {
+  await api('/cart', 'DELETE');
+  try {
+    return await api<Placed>('/checkout', 'POST', body, { 'Idempotency-Key': key });
+  } catch (problem) {
+    // 400: the empty cart was refused, so no order exists. 409: the key belongs to another account.
+    if (problem instanceof ApiError && problem.status === 400) return 'NONE';
+    if (problem instanceof ApiError && problem.status === 409) return 'FOREIGN_KEY';
+    throw problem;
+  }
+};
+
+const submitOrder = async (request: string) => {
+  const { items, body } = JSON.parse(request);
+  let key = savedKey(request);
+  if (key) {
+    const earlier = await earlierOrder(body, key);
+    if (typeof earlier === 'object' && !['CANCELLED', 'REJECTED', 'EXPIRED'].includes(earlier.orderStatus)) return earlier;
+    if (earlier !== 'NONE') key = null;
+  }
+  key ??= newKey(request);
+  await syncCart(items);
+  return api<Placed>('/checkout', 'POST', body, { 'Idempotency-Key': key });
+};
+
+const signInAgain = (problem: unknown) => problem instanceof ApiError && problem.status === 401;
+const LOGIN = `/login?next=${encodeURIComponent('/checkout')}`;
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -28,6 +66,7 @@ export default function CheckoutPage() {
   const [result, setResult] = useState<{ request: string; quote: CheckoutQuote | null; error: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [order, setOrder] = useState<Placed | null>(null);
   // Cart writes run one after another; overlapping ones would add quantities twice.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -57,16 +96,11 @@ export default function CheckoutPage() {
       })
       .catch((problem: unknown) => {
         if (!active) return;
-        if (problem instanceof ApiError && problem.status === 401) router.replace(`/login?next=${encodeURIComponent('/checkout')}`);
+        if (signInAgain(problem)) router.replace(LOGIN);
         else setError(errorMessage(problem, 'Could not load your account.'));
       });
     return () => { active = false; };
-  }, [router]);
-
-  const syncCart = async (items: unknown[]) => {
-    await api('/cart', 'DELETE');
-    for (const item of items) await api('/cart/items', 'POST', item);
-  };
+  }, [router, attempt]);
 
   useEffect(() => {
     if (!request) return;
@@ -79,11 +113,13 @@ export default function CheckoutPage() {
         const quote = await api<CheckoutQuote>('/checkout/quote', 'POST', body);
         if (active) setResult({ request, quote, error: '' });
       } catch (problem) {
-        if (active) setResult({ request, quote: null, error: errorMessage(problem) });
+        if (!active) return;
+        if (signInAgain(problem)) router.replace(LOGIN);
+        else setResult({ request, quote: null, error: errorMessage(problem) });
       }
     });
     return () => { active = false; };
-  }, [request]);
+  }, [request, router, attempt]);
 
   const current = result?.request === request ? result : null;
   const quote = current?.quote ?? null;
@@ -92,16 +128,15 @@ export default function CheckoutPage() {
     setBusy(true);
     setError('');
     try {
-      await queue.current;
-      const { items, body } = JSON.parse(request);
-      const key = attemptKey(request);
-      await syncCart(items);
-      const placed = await api<Placed>('/checkout', 'POST', body, { 'Idempotency-Key': key });
+      const submission = queue.current.then(() => submitOrder(request));
+      queue.current = submission.catch(() => undefined);
+      const placed = await submission;
       sessionStorage.removeItem(ATTEMPT_KEY);
       setOrder(placed);
       clearCart();
     } catch (problem) {
-      setError(errorMessage(problem, 'Could not place the order.'));
+      if (signInAgain(problem)) router.replace(LOGIN);
+      else setError(errorMessage(problem, 'Could not place the order.'));
     } finally {
       setBusy(false);
     }
@@ -126,14 +161,20 @@ export default function CheckoutPage() {
     );
   }
   const problem = error || cartProblem || current?.error;
+  const canReload = Boolean(current?.error || (error && !addresses));
+  const reload = () => {
+    setError('');
+    setResult(null);
+    setAttempt((value) => value + 1);
+  };
   const unavailable = quote?.items.filter((item) => !item.available) ?? [];
   return (
     <main className="container mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <p className="eyebrow">Checkout</p>
       <h1 className="mt-2 font-display text-4xl">Place your order</h1>
       <p className="mt-3 text-sm text-muted">Prices and stock are checked with the branch before you order.</p>
-      {problem && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700">{problem}</p>}
-      <fieldset className="mt-8 rounded-2xl border border-line bg-white p-5">
+      {problem && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700">{problem}{canReload && <button type="button" onClick={reload} className="ml-3 font-semibold underline">Try again</button>}</p>}
+      <fieldset disabled={busy} className="mt-8 rounded-2xl border border-line bg-white p-5">
         <legend className="px-1 font-semibold">How would you like to get it?</legend>
         <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'PICKUP'} onChange={() => setFulfillment('PICKUP')} />Pick up from {quote?.branch.name ?? 'the branch'} (pay at pickup)</label>
         <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'DELIVERY'} onChange={() => setFulfillment('DELIVERY')} />Delivery (cash on delivery)</label>

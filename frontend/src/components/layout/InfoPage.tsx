@@ -17,7 +17,7 @@ export default function InfoPage({
   currentHref,
 }: {
   title: string;
-  intro?: string;
+  intro?: React.ReactNode;
   sections?: InfoSection[];
   children?: React.ReactNode;
   currentHref: string;

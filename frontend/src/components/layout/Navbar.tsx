@@ -12,6 +12,7 @@ import SearchForm from '@/components/layout/SearchForm';
 import { mainNav, site } from '@/libs/site';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
 import { api } from '@/libs/api';
+import ReturnWindow from '@/components/storefront/ReturnWindow';
 
 const iconButton =
   'relative inline-flex items-center justify-center w-11 h-11 rounded-full text-ink hover:bg-well transition-colors';
@@ -88,7 +89,7 @@ export default function Navbar() {
       <div className="bg-ink text-white/90 text-xs tracking-wide py-2.5 text-center px-4">
         Pick up in store or get it delivered ·{' '}
         <Link href="/returns" className="underline underline-offset-2 hover:text-white">
-          {site.returnWindowDays}-day returns
+          <ReturnWindow />
         </Link>
       </div>
       <header

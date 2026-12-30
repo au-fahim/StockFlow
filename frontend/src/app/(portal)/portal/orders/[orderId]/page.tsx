@@ -8,7 +8,8 @@ import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputCla
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type BusinessOrder, type OrderPayments, type Payment } from '@/libs/api';
 
-const refundable = (payment: Payment) => Number(payment.amount) - payment.refunds.filter((refund) => !['REJECTED', 'FAILED'].includes(refund.status)).reduce((sum, refund) => sum + Number(refund.amount), 0);
+const CLOSED = ['CANCELLED', 'REJECTED', 'EXPIRED', 'DELIVERY_FAILED'];
+const refundable = (payment: Payment) => Math.round((Number(payment.amount) - payment.refunds.filter((refund) => !['REJECTED', 'FAILED'].includes(refund.status)).reduce((sum, refund) => sum + Number(refund.amount), 0)) * 100) / 100;
 
 export default function OrderPage() {
   const { orderId } = useParams<{ orderId: string }>();
@@ -37,7 +38,7 @@ export default function OrderPage() {
     else void run(() => api(`/payments/${dialog.payment.id}/reconcile`, 'POST', { status: text(form, 'status'), reason }), 'Payment reconciled.');
   };
   const paymentActions = (payment: Payment) => {
-    const offline = payment.method !== 'ONLINE' && payment.status === 'PENDING';
+    const offline = payment.method !== 'ONLINE' && payment.status === 'PENDING' && data !== null && !CLOSED.includes(data.orderStatus);
     const canRefund = isAdmin && ['PAID', 'REFUND_PENDING'].includes(payment.status) && refundable(payment) > 0;
     if (!offline && !canRefund) return '—';
     const confirmed = (path: string, question: string, success: string) => { if (window.confirm(question)) void run(() => api(`/payments/${payment.id}/${path}`, 'POST'), success); };

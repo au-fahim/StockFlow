@@ -1,5 +1,5 @@
 export const site = {
-  name: 'StockFlow Store',
+  name: 'StockFlow',
   description: 'Browse products available from our stores.',
   email: 'support@stockflow.local',
   phone: '',

@@ -5,7 +5,7 @@ import { prisma } from '../src/app/lib/prisma';
 async function main() {
   if (await prisma.business.findFirst()) return console.log('Already seeded');
   const passwordHash = await bcrypt.hash(process.env.SEED_PASSWORD || 'Demo@12345', 12);
-  const business = await prisma.business.create({ data: { name: 'Daisy Demo', slug: 'demo' } });
+  const business = await prisma.business.create({ data: { name: 'StockFlow', slug: 'demo' } });
   const branch = await prisma.branch.create({
     data: { businessId: business.id, name: 'Dhanmondi', code: 'DHK' },
   });

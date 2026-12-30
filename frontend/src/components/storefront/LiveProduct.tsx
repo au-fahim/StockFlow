@@ -38,7 +38,7 @@ export default function LiveProduct({ slug }: { slug: string }) {
       }
       if (!active) return;
       if (!item) throw new Error(bagBranch ? `This product is not sold at ${bagBranch.name}, the branch of the items in your bag.` : 'This product is not available at any branch.');
-      setBranch(selectedBranch); setProduct(item); setVariantId(item.variants[0]?.id ?? '');
+      setError(''); setBranch(selectedBranch); setProduct(item); setVariantId(item.variants[0]?.id ?? '');
       let previous: string[] = [];
       try { previous = JSON.parse(localStorage.getItem('stockflow-last-viewed') ?? '[]') as string[]; } catch { previous = []; }
       localStorage.setItem('stockflow-last-viewed', JSON.stringify([item.id, ...previous.filter((id) => id !== item.id)].slice(0, 12)));

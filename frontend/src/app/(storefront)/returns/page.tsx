@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import InfoPage from '@/components/layout/InfoPage';
-import { site } from '@/libs/site';
+import ReturnWindow from '@/components/storefront/ReturnWindow';
 
 export const metadata: Metadata = { title: 'Returns & refunds' };
 
@@ -9,7 +9,7 @@ export default function ReturnsPage() {
     <InfoPage
       currentHref="/returns"
       title="Returns & refunds"
-      intro={`Not quite right? Return unworn items with their tags attached within ${site.returnWindowDays} days of delivery.`}
+      intro={<>Not quite right? Return unworn items with their tags attached <ReturnWindow sentence />.</>}
       sections={[
         { heading: 'How to return', body: <p>Contact our team with your order number and we&apos;ll arrange a pickup or drop-off.</p> },
         { heading: 'Refunds', body: <p>Refunds are issued to your original payment method within 5–7 business days of us receiving your return.</p> },

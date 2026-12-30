@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import httpStatus from 'http-status';
 import type { Prisma } from '../../../generated/prisma/client.js';
+import config from '../../config';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
@@ -97,11 +98,18 @@ const updateBusiness = async (
   prisma.$transaction(async (tx) => {
     const business = await tx.business.findUnique({
       where: { id: businessId },
-      select: { id: true },
+      select: { id: true, slug: true },
     });
 
     if (!business) {
       throw new AppError(httpStatus.NOT_FOUND, 'Business not found');
+    }
+
+    if (payload.slug && payload.slug !== business.slug && business.slug === config.store_slug) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        'The server setting STORE_BUSINESS_SLUG uses this store address, so changing it here would take the online store offline',
+      );
     }
 
     if (payload.slug) {

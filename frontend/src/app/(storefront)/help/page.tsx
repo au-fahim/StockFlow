@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import InfoPage from '@/components/layout/InfoPage';
-import { site } from '@/libs/site';
+import ReturnWindow from '@/components/storefront/ReturnWindow';
 
 export const metadata: Metadata = { title: 'Help center' };
 
@@ -34,7 +34,7 @@ export default function HelpPage() {
           heading: 'Returns & exchanges',
           body: (
             <p>
-              You can return unworn items within {site.returnWindowDays} days. Read our{' '}
+              You can return unworn items <ReturnWindow sentence />. Read our{' '}
               <Link href="/returns" className="underline hover:text-accent">returns policy</Link> for details.
             </p>
           ),

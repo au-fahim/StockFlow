@@ -4,7 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Lock, Minus, Plus, X } from 'lucide-react';
 import { useCart } from '@/providers/CartContext';
-import { formatPrice, site } from '@/libs/site';
+import { formatPrice } from '@/libs/site';
+import ReturnWindow from '@/components/storefront/ReturnWindow';
 
 export default function CartPage() {
   const { cartItems, removeFromCart, updateQuantity, cartTotal, cartCount } = useCart();
@@ -106,7 +107,7 @@ export default function CartPage() {
                   <Lock size={16} /> Checkout securely
                 </Link>
                 <p className="text-xs text-muted text-center mt-4">
-                  {site.returnWindowDays}-day returns
+                  <ReturnWindow />
                 </p>
               </div>
             </aside>

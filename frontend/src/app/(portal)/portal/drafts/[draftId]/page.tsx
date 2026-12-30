@@ -36,7 +36,7 @@ export default function DraftPage() {
         title: text(form, 'title'),
         description: text(form, 'description') || null,
         categoryId: text(form, 'categoryId') || null,
-        attributes: parseAttributes(text(form, 'attributes')),
+        attributes: parseAttributes(text(form, 'attributes'), data?.attributes),
         tags: text(form, 'tags').split(',').map((tag) => tag.trim()).filter(Boolean),
         seoTitle: text(form, 'seoTitle') || null,
         seoDescription: text(form, 'seoDescription') || null,
@@ -55,7 +55,7 @@ export default function DraftPage() {
         ...(note ? { note } : {}),
         variants: rows.map((row) => {
           const cost = text(form, `cost-${row}`);
-          return { variantName: text(form, `name-${row}`), basePrice: Number(form.get(`price-${row}`)), barcode: text(form, `barcode-${row}`) || null, costPrice: cost ? Number(cost) : null };
+          return { variantName: text(form, `name-${row}`), basePrice: Number(form.get(`price-${row}`)), barcode: text(form, `barcode-${row}`) || null, costPrice: cost ? Number(cost) : null, attributes: data?.attributes ?? null };
         }),
       }),
       'Approved. The product is now published; make it available at a branch to sell it.',
@@ -94,7 +94,7 @@ export default function DraftPage() {
             </form>
           </Card>
           {data.status === 'IN_REVIEW' && isAdmin && (
-            <Card title="Review" description="Approving publishes the product straight away." actions={<button type="button" className={actionClass} onClick={() => setRejecting(true)}>Reject draft</button>}>
+            <Card title="Review" description="Approving publishes the product straight away. Every variant gets the attributes above." actions={<button type="button" className={actionClass} onClick={() => setRejecting(true)}>Reject draft</button>}>
               <form onSubmit={approve} className="space-y-4 p-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="SKU"><input name="sku" required maxLength={100} className={inputClass} /></Field>

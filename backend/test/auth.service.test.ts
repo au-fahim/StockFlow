@@ -627,15 +627,16 @@ describe('refresh-token rotation', () => {
           id: 'second-member',
           businessId: 'business-two',
           role: 'MANAGER',
-          branchIds: [],
+          branchIds: ['manager-branch'],
         },
       ],
     };
 
-    it('selects the requested business membership, lets managers cross branches, and restricts staff', () => {
-      expect(requireMember(auth, ['MANAGER'], 'business-two', 'unassigned-branch').id).toBe(
+    it('selects the requested business membership, and restricts managers and staff to assigned branches', () => {
+      expect(requireMember(auth, ['MANAGER'], 'business-two', 'manager-branch').id).toBe(
         'second-member',
       );
+      expect(() => requireMember(auth, ['MANAGER'], 'business-two', 'unassigned-branch')).toThrow();
       expect(requireMember(auth, ['STAFF'], 'business-one', 'assigned-branch').id).toBe(
         'first-member',
       );

@@ -31,7 +31,9 @@ export default function ProductDetailPage() {
   const saveProduct = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    void run(() => api(path!, 'PATCH', { name: text(form, 'name'), sku: text(form, 'sku'), categoryId: text(form, 'categoryId'), description: text(form, 'description') || null }), 'Product saved.');
+    const categoryId = text(form, 'categoryId');
+    // The API accepts only active categories, so a product in an inactive one is saved without sending it.
+    void run(() => api(path!, 'PATCH', { name: text(form, 'name'), sku: text(form, 'sku'), ...(categoryId !== data?.categoryId ? { categoryId } : {}), description: text(form, 'description') || null }), 'Product saved.');
   };
   const saveVariant = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -43,7 +45,7 @@ export default function ProductDetailPage() {
         basePrice: Number(form.get('basePrice')),
         costPrice: cost ? Number(cost) : null,
         barcode: text(form, 'barcode') || null,
-        attributes: parseAttributes(text(form, 'attributes')),
+        attributes: parseAttributes(text(form, 'attributes'), variant?.attributes),
       };
       return editing === 'new' ? api(`${path}/variants`, 'POST', payload) : api(`${path}/variants/${(editing as ProductVariant).id}`, 'PATCH', payload);
     }, 'Variant saved.');

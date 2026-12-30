@@ -117,7 +117,7 @@ export function requireMember(
   if (!member) {
     throw new AppError(status.FORBIDDEN, 'Not allowed');
   }
-  if (branchId && member.role === 'STAFF' && !member.branchIds.includes(branchId)) {
+  if (branchId && member.role !== 'ADMIN' && !member.branchIds.includes(branchId)) {
     throw new AppError(status.FORBIDDEN, 'Not allowed for this branch');
   }
   return member;

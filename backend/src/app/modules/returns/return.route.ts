@@ -24,7 +24,7 @@ router.post(
 router.get(
   '/',
   catchAsync(async (req, res) => {
-    send(res, { message: 'Returns', data: await ReturnService.list(currentUser(req)) });
+    send(res, { message: 'Returns', data: await ReturnService.list(currentUser(req), req.query.mine === 'true') });
   }),
 );
 router.get(

@@ -92,7 +92,7 @@ const main = async () => {
     : {};
   const demoStorefront = {
     ...currentStorefront,
-    name: typeof currentStorefront.name === 'string' && currentStorefront.name.trim() ? currentStorefront.name : 'StockFlow Market',
+    name: typeof currentStorefront.name === 'string' && currentStorefront.name.trim() ? currentStorefront.name : 'StockFlow',
     description: 'Discover everyday essentials across fashion, technology, beauty, and groceries. Demo catalog and prices are for presentation only.',
     heroSlides: [{ id: 'sf-demo-hero-01', title: 'Everyday finds, all in one place', subtitle: 'Explore a curated demo collection across the categories you love.', imageUrl: '/demo-products/apparel-hero.png', href: '/shop', ctaLabel: 'Explore the collection' }],
     promoCards: [{ id: 'sf-demo-promo-01', title: 'A little tech inspiration', subtitle: 'Explore accessories picked for work and play.', imageUrl: '/demo-products/earbuds-promo.png', href: '/shop', ctaLabel: 'Shop electronics' }],

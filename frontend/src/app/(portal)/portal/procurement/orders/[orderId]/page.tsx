@@ -10,6 +10,10 @@ import { api, type Product, type PurchaseOrder, type Supplier } from '@/libs/api
 
 interface Line { key: string; variantId: string; name?: string; quantity: string; unitCost: string }
 
+/** Keeps the saved record in the list, or the browser would silently select another one. */
+const withCurrent = <T extends { id: string; name: string }>(list: T[] | null, current: { id: string; name: string }) =>
+  list?.some((item) => item.id === current.id) ? list : [current, ...(list ?? [])];
+
 export default function PurchaseOrderPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const { business, branches, membership } = usePortalAccess();
@@ -72,8 +76,8 @@ export default function PurchaseOrderPage() {
           <Notice error={error || suppliers.error || products.error} />
           <form onSubmit={(event) => void save(event)} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Supplier"><select key={suppliers.data ? 'ready' : 'loading'} name="supplierId" required defaultValue={data.supplierId} className={inputClass}>{(suppliers.data ?? [data.supplier]).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
-              <Field label="Deliver to"><select name="destinationBranchId" required defaultValue={data.destinationBranchId} className={inputClass}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></Field>
+              <Field label="Supplier"><select key={suppliers.data ? 'ready' : 'loading'} name="supplierId" required defaultValue={data.supplierId} className={inputClass}>{withCurrent(suppliers.data, data.supplier).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
+              <Field label="Deliver to"><select name="destinationBranchId" required defaultValue={data.destinationBranchId} className={inputClass}>{withCurrent(branches, data.destinationBranch).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></Field>
             </div>
             <Field label="Find products"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Filter the product lists below" className={inputClass} /></Field>
             {lines.map((line) => (
