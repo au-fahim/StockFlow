@@ -81,10 +81,11 @@ npm run start  # Serve a completed production build
 
 ## Project map
 
-- `app/(storefront)/` — customer-facing pages
-- `app/(portal)/portal/` — authenticated business portal pages
-- `components/` — shared storefront and portal UI
-- `lib/api.ts` — frontend client for the backend API
+- `src/app/(storefront)/` — customer-facing pages
+- `src/app/(portal)/portal/` — authenticated business portal pages
+- `src/components/` — shared storefront and portal UI
+- `src/libs/api.ts` — frontend client for the backend API
+- `src/providers/`, `src/hook/`, `src/utils/`, and `src/types/` — shared application code
 - `public/` — images and static assets
 
 Role permissions and business rules are enforced by the backend. The frontend only presents the workflows available to the signed-in account.
