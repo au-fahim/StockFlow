@@ -42,7 +42,7 @@ async function request<T>(path: string, method: string, body?: unknown, headers?
   let response = await call();
   if (response.status === 401 && !NO_REFRESH.includes(path) && (await refreshSession())) response = await call();
   const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ApiError(json.message || 'Request failed', response.status);
+  if (!response.ok) throw new ApiError(json.message || `The server could not complete this request (error ${response.status}). Please try again.`, response.status);
   return json as Envelope<T>;
 }
 

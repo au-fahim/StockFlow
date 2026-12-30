@@ -19,6 +19,8 @@ export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     adapter,
+    // Prisma's 5 second default is too short for a remote database; the web proxy gives up after 30.
+    transactionOptions: { maxWait: 5_000, timeout: 20_000 },
   });
 
 if (config.environment !== 'production') {

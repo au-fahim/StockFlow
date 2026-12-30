@@ -4,6 +4,7 @@ import { Prisma, type MembershipRole, type OrderStatus } from '../../../generate
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
+import { adjustBalances, lockBalances } from '../../utils/stock';
 import type { TCartItemInput, TCreatePosOrderPayload, TOrderListQuery, TPosProductQuery } from './order.validation';
 
 type Actor = { userId: string; memberId: string; role: MembershipRole };
@@ -174,13 +175,7 @@ const createPosOrder = async (businessId: string, actor: Actor, payload: TCreate
         const customer = await tx.customerProfile.findFirst({ where: { id: payload.customerId, businessId }, select: { id: true } });
         if (!customer) throw new AppError(httpStatus.BAD_REQUEST, 'Customer does not belong to this business');
       }
-      const sortedVariantIds = [...payload.items.map((item) => item.variantId)].sort();
-      for (const variantId of sortedVariantIds) {
-        await tx.inventoryBalance.upsert({ where: { branchId_variantId: { branchId: payload.branchId, variantId } }, create: { branchId: payload.branchId, variantId }, update: {} });
-        await tx.$queryRaw`SELECT id FROM inventory_balances WHERE branch_id = ${payload.branchId}::uuid AND variant_id = ${variantId}::uuid FOR UPDATE`;
-      }
-      const lockedBalances = await tx.inventoryBalance.findMany({ where: { branchId: payload.branchId, variantId: { in: sortedVariantIds } } });
-      const balanceByVariant = new Map(lockedBalances.map((balance) => [balance.variantId, balance]));
+      const balanceByVariant = await lockBalances(tx, payload.branchId, payload.items.map((item) => item.variantId));
       for (const item of payload.items) {
         const balance = balanceByVariant.get(item.variantId);
         const available = balance ? balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged : 0;
@@ -215,21 +210,17 @@ const createPosOrder = async (businessId: string, actor: Actor, payload: TCreate
           idempotencyKey: payload.idempotencyKey,
           placedAt: new Date(),
           completedAt: new Date(),
-          items: { create: lines },
+          items: { createMany: { data: lines } },
+          statusHistory: { create: { fromStatus: null, toStatus: 'COMPLETED', actorUserId: actor.userId, actorMemberId: actor.memberId, reason: 'POS sale completed' } },
           payments: { create: { businessId, method: 'CASH', status: 'PAID', amount: total, idempotencyKey: `pos:${payload.idempotencyKey}`, collectedByMemberId: actor.memberId, paidAt: new Date() } },
         },
         include: orderInclude,
       });
-      await recordStatus(tx, order.id, null, 'COMPLETED', actor, 'POS sale completed');
-      for (const item of payload.items) {
-        const balance = balanceByVariant.get(item.variantId);
-        if (!balance) throw conflict('Branch inventory balance is unavailable');
-        await tx.inventoryBalance.update({ where: { id: balance.id }, data: { quantityOnHand: { decrement: item.quantity } } });
-        await tx.stockReservation.create({ data: { orderId: order.id, branchId: payload.branchId, variantId: item.variantId, quantity: item.quantity, status: 'CONSUMED', consumedAt: new Date() } });
-        await tx.inventoryLedgerEntry.create({ data: { businessId, branchId: payload.branchId, variantId: item.variantId, movementType: 'POS_SALE', quantityDelta: -item.quantity, referenceType: 'Order', referenceId: order.id, actorId: actor.userId } });
-      }
+      await adjustBalances(tx, payload.branchId, payload.items.map((item) => ({ variantId: item.variantId, onHand: -item.quantity })));
+      await tx.stockReservation.createMany({ data: payload.items.map((item) => ({ orderId: order.id, branchId: payload.branchId, variantId: item.variantId, quantity: item.quantity, status: 'CONSUMED' as const, consumedAt: new Date() })) });
+      await tx.inventoryLedgerEntry.createMany({ data: payload.items.map((item) => ({ businessId, branchId: payload.branchId, variantId: item.variantId, movementType: 'POS_SALE' as const, quantityDelta: -item.quantity, referenceType: 'Order', referenceId: order.id, actorId: actor.userId })) });
       await auditLog(tx, { businessId, branchId: payload.branchId, actorUserId: actor.userId, actorMemberId: actor.memberId, action: 'POS_ORDER_COMPLETED', entityType: 'Order', entityId: order.id, metadata: { orderNumber: order.orderNumber, total: total.toString(), itemCount: lines.length } });
-      return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
+      return order;
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
