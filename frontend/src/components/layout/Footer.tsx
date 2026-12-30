@@ -6,7 +6,9 @@ import NewsletterForm from '@/components/forms/NewsletterForm';
 import { Mail, Phone } from 'lucide-react';
 import { FaFacebookF, FaTiktok, FaXTwitter, FaInstagram, FaYoutube } from 'react-icons/fa6';
 import { footerNav, phoneHref, site } from '@/libs/site';
+import StoreLogo from '@/components/ui/StoreLogo';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
+import { brandOf } from '@/libs/branding';
 
 const socialIcons = [
   { key: 'facebook', label: 'Facebook', Icon: FaFacebookF },
@@ -36,7 +38,7 @@ function LinkColumn({ title, links }: { title: string; links: { label: string; h
 }
 
 export default function Footer() {
-  const branding = useStorefrontBranding();
+  const brand = brandOf(useStorefrontBranding());
   const socials = socialIcons.filter((s) => site.socials[s.key]);
 
   return (
@@ -44,11 +46,11 @@ export default function Footer() {
       <div className="container mx-auto px-4 sm:px-6 pt-20 pb-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-14 border-b border-white/10">
           <div className="lg:col-span-5">
-            <Link href="/" className="inline-flex items-center gap-3 mb-6" aria-label={`${branding?.name ?? site.name} home`}>
-              {branding?.logoUrl ? <img src={branding.logoUrl} alt="" width={44} height={44} className="max-w-11 object-contain" /> : <Image src="/logo.png" alt="" width={44} height={44} className="object-contain brightness-0 invert" />}
-              <span className="logo-text text-5xl text-white leading-none">{branding?.name ?? site.name}</span>
+            <Link href="/" className="inline-flex max-w-full items-center gap-3 mb-6" aria-label={`${brand.name} home`}>
+              <StoreLogo url={brand.logoUrl} size={44} fallback={<Image src="/logo.png" alt="" width={44} height={44} className="object-contain brightness-0 invert" />} />
+              <span className="logo-text min-w-0 wrap-anywhere text-4xl sm:text-5xl leading-none text-white">{brand.name}</span>
             </Link>
-            <p className="font-display text-2xl text-white mb-2">Join the {branding?.name ?? site.name} list</p>
+            <p className="font-display text-2xl text-white mb-2">Join the {brand.name} list</p>
             <p className="text-sm mb-6 max-w-sm">New arrivals, styling notes and early access to the sale — once a week, never more.</p>
             <div className="max-w-sm">
               <NewsletterForm />
@@ -96,7 +98,7 @@ export default function Footer() {
         </div>
 
         <div className="pt-8 flex flex-col-reverse md:flex-row gap-6 md:items-center justify-between text-xs text-white/55">
-          <p>&copy; {new Date().getFullYear()} {branding?.name ?? site.name}. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} {brand.name}. All rights reserved.</p>
           <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Legal">
             {footerNav.legal.map((link) => (
               <Link key={link.href} href={link.href} className="hover:text-white transition-colors">

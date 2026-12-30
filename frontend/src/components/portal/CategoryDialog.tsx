@@ -5,6 +5,7 @@ import { Field, inputClass, Modal, primaryClass, text } from '@/components/porta
 import { useSubmit } from '@/hook/useRemote';
 import { api, type Category } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
+import SearchSelect from '@/components/ui/SearchSelect';
 
 /** Renames, moves or deletes a category. */
 export default function CategoryDialog({ category, categories, onClose, onSaved }: { category: Category; categories: Category[]; onClose: () => void; onSaved: () => void }) {
@@ -24,7 +25,7 @@ export default function CategoryDialog({ category, categories, onClose, onSaved 
     <Modal title="Edit category" description="A category can be deleted only when it has no active subcategories or products." onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
         <Field label="Name"><input name="name" required defaultValue={category.name} className={inputClass} /></Field>
-        <Field label="Parent category"><select name="parentId" defaultValue={category.parentId ?? ''} className={inputClass}><option value="">None (top level)</option>{categories.filter((item) => !isBelow(item) && (item.status === 'ACTIVE' || item.id === category.parentId)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
+        <Field label="Parent category"><SearchSelect name="parentId" defaultValue={category.parentId ?? ''} className={inputClass} options={[{ value: '', label: 'None (top level)' }, ...categories.filter((item) => !isBelow(item) && (item.status === 'ACTIVE' || item.id === category.parentId)).map((item) => ({ value: item.id, label: item.name }))]} /></Field>
         <div className="flex justify-between gap-2"><button type="button" disabled={busy} onClick={() => void remove()} className="rounded-xl border px-4 py-2.5 text-sm font-semibold text-red-700">Delete</button><button type="submit" disabled={busy} className={primaryClass}>{busy ? 'Saving…' : 'Save category'}</button></div>
       </form>
     </Modal>

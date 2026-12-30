@@ -5,6 +5,7 @@ import { api, type BusinessMember, type Product } from '@/libs/api';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 import CloudinaryImageField from '@/components/portal/CloudinaryImageField';
 import { notify } from '@/libs/notify';
+import { useBranding } from '@/providers/BrandingProvider';
 
 type HomeItem = { id: string; title: string; subtitle: string; imageUrl: string; href: string; ctaLabel: string };
 type HomeSections = { highlighted: string[]; trending: string[]; newArrivals: string[]; mostWanted: string[]; hotSelling: string[] };
@@ -19,7 +20,8 @@ const sectionNames: { key: keyof HomeSections; label: string }[] = [
 ];
 
 export default function StorefrontSettingsPage() {
-  const { business, membership } = usePortalAccess();
+  const { business, membership, refreshBusiness } = usePortalAccess();
+  const { refresh: refreshBranding } = useBranding();
   const [form, setForm] = useState<Branding>({ name: '', logoUrl: null, faviconUrl: null, description: '', managerMemberIds: [], heroSlides: [], promoCards: [], homeSections: emptySections });
   const [managers, setManagers] = useState<BusinessMember[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -31,13 +33,15 @@ export default function StorefrontSettingsPage() {
   const [productQuery, setProductQuery] = useState('');
   const [pickerSection, setPickerSection] = useState<keyof HomeSections>('highlighted');
 
+  // Saving refreshes `business`; only a different business may reload the form.
+  const businessKey = business?.id;
   useEffect(() => {
-    if (!business || !membership) return;
+    if (!businessKey || !membership) return;
     let active = true;
     void Promise.all([
-      api<BusinessSettings>(`/businesses/${business.id}`),
-      membership.role === 'ADMIN' ? api<BusinessMember[]>(`/businesses/${business.id}/members?role=MANAGER&status=ACTIVE`) : Promise.resolve([]),
-      api<Product[]>(`/products/${business.id}?page=1&limit=100`),
+      api<BusinessSettings>(`/businesses/${businessKey}`),
+      membership.role === 'ADMIN' ? api<BusinessMember[]>(`/businesses/${businessKey}/members?role=MANAGER&status=ACTIVE`) : Promise.resolve([]),
+      api<Product[]>(`/products/${businessKey}?page=1&limit=100`),
     ]).then(([record, managerRows, productRows]) => {
       if (!active) return;
       const saved = record.settings?.storefront ?? {};
@@ -55,7 +59,7 @@ export default function StorefrontSettingsPage() {
       setProducts(productRows.filter((product) => product.status === 'PUBLISHED'));
     }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load storefront settings.')).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [business, membership]);
+  }, [businessKey, membership]);
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -71,6 +75,7 @@ export default function StorefrontSettingsPage() {
       const payload = { ...form, name: form.name.trim(), description: form.description.trim(), ...(membership?.role === 'ADMIN' ? {} : { managerMemberIds: undefined }) };
       await api(`/businesses/${businessId}/storefront-branding`, 'PUT', payload);
       notify.success('Storefront settings saved.');
+      await Promise.all([refreshBusiness(), refreshBranding()]);
     } catch (reason) { notify.error(reason instanceof Error ? reason.message : 'Could not save storefront settings.'); }
     finally { setSaving(false); }
   };
@@ -88,7 +93,7 @@ export default function StorefrontSettingsPage() {
     {error && <p role="alert" className="mb-4 rounded-xl border bg-card px-4 py-3 text-sm border-red-200 text-red-700">{error}</p>}
     {loading ? <p role="status" className="rounded-2xl border bg-card p-6 text-sm text-[var(--portal-muted)]">Loading storefront settings…</p> : <form onSubmit={(event) => void save(event)} className="overflow-hidden rounded-2xl border bg-card shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)]"><div role="tablist" aria-label="Storefront settings" className="no-scrollbar flex gap-1 overflow-x-auto border-b bg-[var(--portal-canvas)] p-2">{tabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold ${activeTab === tab.id ? 'bg-card text-[var(--portal-ink)] shadow-sm' : 'text-[var(--portal-muted)] hover:bg-white/70'}`}>{tab.label}</button>)}</div>
       <div className="min-h-96 space-y-5 p-5 sm:p-7">
-        {activeTab === 'identity' && <section className="max-w-2xl space-y-5"><div><h2 className="text-lg font-semibold">Website details</h2><p className="mt-1 text-sm text-[var(--portal-muted)]">Your store name and identity appear across the customer website.</p></div><label className="block text-sm font-semibold">Website name<input required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="mt-2 w-full rounded-xl border px-3 py-2.5 text-sm font-normal"/></label><CloudinaryImageField businessId={businessId} label="Store logo (URL or upload)" value={form.logoUrl ?? ''} onChange={(url) => setForm({ ...form, logoUrl: url || null })}/><CloudinaryImageField businessId={businessId} label="Favicon (URL or upload)" value={form.faviconUrl ?? ''} onChange={(url) => setForm({ ...form, faviconUrl: url || null })} accept="image/png,image/x-icon,image/vnd.microsoft.icon"/><label className="block text-sm font-semibold">Store description<textarea maxLength={500} rows={3} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="mt-2 w-full rounded-xl border px-3 py-2.5 text-sm font-normal"/></label></section>}
+        {activeTab === 'identity' && <section className="max-w-2xl space-y-5"><div><h2 className="text-lg font-semibold">Website details</h2><p className="mt-1 text-sm text-[var(--portal-muted)]">The name, logo and icon appear across the store, this portal, sign-in pages and receipts.</p></div><label className="block text-sm font-semibold">Website name<input required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className="mt-2 w-full rounded-xl border px-3 py-2.5 text-sm font-normal"/></label><CloudinaryImageField businessId={businessId} label="Store logo (URL or upload)" value={form.logoUrl ?? ''} onChange={(url) => setForm({ ...form, logoUrl: url || null })}/><CloudinaryImageField businessId={businessId} label="Favicon (URL or upload)" value={form.faviconUrl ?? ''} onChange={(url) => setForm({ ...form, faviconUrl: url || null })} accept="image/png,image/x-icon,image/vnd.microsoft.icon"/><label className="block text-sm font-semibold">Store description<textarea maxLength={500} rows={3} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="mt-2 w-full rounded-xl border px-3 py-2.5 text-sm font-normal"/></label></section>}
         {activeTab === 'hero' && imageItems('heroSlides', 'Home banner slides')}
         {activeTab === 'promos' && imageItems('promoCards', 'Brand promotions')}
         {activeTab === 'groups' && <section><div className="mb-5"><h2 className="text-lg font-semibold">Homepage product groups</h2><p className="mt-1 text-sm text-[var(--portal-muted)]">Search your published catalog and add only the products you want featured. Customers won’t see a full catalog checklist.</p></div><div className="space-y-4">{sectionNames.map(({ key, label }) => { const selected = products.filter((product) => form.homeSections[key].includes(product.id)); const results = products.filter((product) => !form.homeSections[key].includes(product.id) && `${product.name} ${product.sku}`.toLowerCase().includes(productQuery.toLowerCase())).slice(0, 8); return <article key={key} className="rounded-xl border p-4"><div className="flex items-center justify-between"><h3 className="text-sm font-semibold">{label}</h3><span className="rounded-full bg-[var(--portal-canvas)] px-2.5 py-1 text-xs text-[var(--portal-muted)]">{selected.length} selected</span></div><div className="mt-3 flex flex-wrap gap-2">{selected.map((product) => <span key={product.id} className="inline-flex items-center gap-2 rounded-full bg-[var(--portal-green-soft)] px-3 py-1.5 text-xs font-medium">{product.name}<button type="button" aria-label={`Remove ${product.name} from ${label}`} onClick={() => toggleProduct(key, product.id)} className="font-bold">×</button></span>)}{!selected.length && <p className="text-xs text-[var(--portal-muted)]">No products selected. Search below to add some.</p>}</div><div className="relative mt-4 max-w-xl"><input value={pickerSection === key ? productQuery : ''} onFocus={() => setPickerSection(key)} onChange={(event) => { setPickerSection(key); setProductQuery(event.target.value); }} placeholder={`Search published products for ${label.toLowerCase()}`} className="w-full rounded-xl border px-3 py-2.5 text-sm"/>{pickerSection === key && productQuery && <div className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border bg-card p-1 shadow-lg">{results.map((product) => <button key={product.id} type="button" onClick={() => { toggleProduct(key, product.id); setProductQuery(''); }} className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--portal-canvas)]"><span className="font-medium">{product.name}</span><span className="ml-2 text-xs text-[var(--portal-muted)]">{product.sku}</span></button>)}{!results.length && <p className="px-3 py-2 text-sm text-[var(--portal-muted)]">No matching products.</p>}</div>}</div></article>; })}</div></section>}

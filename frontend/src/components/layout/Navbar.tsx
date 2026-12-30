@@ -14,6 +14,8 @@ import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
 import { api } from '@/libs/api';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import ReturnWindow from '@/components/storefront/ReturnWindow';
+import StoreLogo from '@/components/ui/StoreLogo';
+import { brandOf } from '@/libs/branding';
 
 const iconButton =
   'relative inline-flex items-center justify-center w-11 h-11 rounded-full text-ink hover:bg-well transition-colors';
@@ -26,7 +28,7 @@ export default function Navbar() {
   const [customerSignedIn, setCustomerSignedIn] = useState(false);
   const { cartCount, toggleCart } = useCart();
   const pathname = usePathname();
-  const branding = useStorefrontBranding();
+  const brand = brandOf(useStorefrontBranding());
   const badgeControls = useAnimationControls();
   const shopToggleRef = useRef<HTMLButtonElement>(null);
 
@@ -101,9 +103,9 @@ export default function Navbar() {
         }`}
       >
         <div className="container mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-6">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label={`${branding?.name ?? site.name} home`}>
-            {branding?.logoUrl ? <img src={branding.logoUrl} alt="" width={34} height={34} className="max-w-10 object-contain" /> : <Image src="/logo.png" alt="" width={34} height={34} className="object-contain" />}
-            <span className="logo-text text-[34px] leading-none text-ink">{branding?.name ?? site.name}</span>
+          <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label={`${brand.name} home`}>
+            <StoreLogo url={brand.logoUrl} size={34} fallback={<Image src="/logo.png" alt="" width={34} height={34} className="object-contain" />} />
+            <span className="logo-text line-clamp-1 max-w-[46vw] break-all text-[28px] leading-tight text-ink sm:text-[34px] lg:max-w-72">{brand.name}</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-8" aria-label="Main">

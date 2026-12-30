@@ -8,6 +8,7 @@ import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { Badge, Card, DataTable, dateTime, Field, inputClass, PageHeader, primaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Category, type ProductDraft } from '@/libs/api';
+import SearchSelect from '@/components/ui/SearchSelect';
 
 export default function DraftsPage() {
   const router = useRouter();
@@ -65,7 +66,7 @@ export default function DraftsPage() {
           <form onSubmit={generate} className="space-y-4 p-5">
             <Field label="Product notes"><textarea name="text" rows={4} maxLength={2000} placeholder="Name, material, size, what is in the box…" className={inputClass} /></Field>
             {canUpload && business ? <CloudinaryImageField businessId={business.id} label="Product image (optional)" value={imageUrl} onChange={setImageUrl} /> : <Field label="Image URL (optional)"><input type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="https://…" className={inputClass} /></Field>}
-            <Field label="Category (optional)"><select name="categoryId" className={inputClass}><option value="">Let AI suggest one</option>{categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>
+            <Field label="Category (optional)"><SearchSelect name="categoryId" className={inputClass} options={[{ value: '', label: 'Let AI suggest one' }, ...(categories.data ?? []).map((category) => ({ value: category.id, label: category.name }))]} /></Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Brand"><input name="brandHint" maxLength={120} className={inputClass} /></Field>
               <Field label="Model"><input name="modelHint" maxLength={120} className={inputClass} /></Field>

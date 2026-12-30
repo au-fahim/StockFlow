@@ -20,6 +20,8 @@ interface PortalAccessValue {
   selectBusiness: (businessId: string) => void;
   selectBranch: (branchId: string | null) => void;
   reload: () => void;
+  /** Reads the business again without unmounting the open page. */
+  refreshBusiness: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -158,6 +160,12 @@ export function PortalAccessProvider({ children }: { children: React.ReactNode }
     else window.sessionStorage.removeItem(key);
   };
 
+  const refreshBusiness = async () => {
+    if (!membership) return;
+    const latest = await api<Business>(`/businesses/${membership.businessId}`).catch(() => null);
+    if (latest) setBusiness(latest);
+  };
+
   const signOut = async () => {
     try {
       await api('/auth/logout', 'POST');
@@ -186,6 +194,7 @@ export function PortalAccessProvider({ children }: { children: React.ReactNode }
     selectBusiness,
     selectBranch,
     reload: () => void loadMe(),
+    refreshBusiness,
     signOut,
   };
 

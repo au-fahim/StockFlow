@@ -9,6 +9,7 @@ import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Category, type Product, type ProductVariant } from '@/libs/api';
 import { formatAttributes, parseAttributes } from '@/utils/attributes';
 import { confirmAction } from '@/libs/confirm';
+import SearchSelect from '@/components/ui/SearchSelect';
 
 export default function ProductDetailPage() {
   const { productId } = useParams<{ productId: string }>();
@@ -80,9 +81,7 @@ export default function ProductDetailPage() {
               <Field label="Name"><input name="name" required maxLength={160} defaultValue={data.name} disabled={archived} className={inputClass} /></Field>
               <Field label="SKU"><input name="sku" required maxLength={100} defaultValue={data.sku} disabled={archived} className={inputClass} /></Field>
               <Field label="Category">
-                <select key={categories.data ? 'ready' : 'loading'} name="categoryId" required defaultValue={data.categoryId} disabled={archived} className={inputClass}>
-                  {(categories.data ?? [{ ...data.category, status: 'ACTIVE' as const }]).filter((item) => item.status === 'ACTIVE' || item.id === data.categoryId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
+                <SearchSelect key={categories.data ? 'ready' : 'loading'} name="categoryId" required defaultValue={data.categoryId} disabled={archived} className={inputClass} options={(categories.data ?? [{ ...data.category, status: 'ACTIVE' as const }]).filter((item) => item.status === 'ACTIVE' || item.id === data.categoryId).map((item) => ({ value: item.id, label: item.name }))} />
               </Field>
               <Field label="Description" className="sm:col-span-2"><textarea name="description" rows={4} maxLength={10000} defaultValue={data.description ?? ''} disabled={archived} className={inputClass} /></Field>
               {!archived && <div className="sm:col-span-2"><button type="submit" className={primaryClass} disabled={busy}>Save product</button></div>}

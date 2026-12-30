@@ -437,6 +437,12 @@
   }
 }
 
+@media print {
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}
+
 /* Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {

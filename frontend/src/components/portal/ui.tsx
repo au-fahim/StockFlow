@@ -153,7 +153,7 @@ export function Timeline({ items, empty = 'Nothing recorded yet.' }: { items: { 
 
 export function Modal({ title, description, onClose, children }: { title: string; description?: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.querySelector('[role=alertdialog]')) onClose(); };
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.querySelector('[role=alertdialog], [data-select-popup]')) onClose(); };
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [onClose]);

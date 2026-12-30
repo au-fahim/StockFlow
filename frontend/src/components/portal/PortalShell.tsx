@@ -8,6 +8,10 @@ import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import { useUnreadCount } from '@/hook/useNotifications';
+import SearchSelect from '@/components/ui/SearchSelect';
+import StoreLogo from '@/components/ui/StoreLogo';
+import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
+import { businessBrand } from '@/libs/branding';
 
 function PortalNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -59,12 +63,18 @@ function PortalNavigation({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+function usePortalBrand() {
+  const { business } = usePortalAccess();
+  return businessBrand(business, useStorefrontBranding());
+}
+
 function Brand() {
+  const { name, logoUrl } = usePortalBrand();
   return (
-    <Link href="/portal" className="flex items-center gap-3" aria-label="StockFlow portal home">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--portal-solid)] text-sm font-bold text-white">S</span>
-      <span>
-        <span className="block text-[15px] font-bold leading-tight tracking-tight text-[var(--portal-ink)]">StockFlow</span>
+    <Link href="/portal" className="flex min-w-0 items-center gap-3" aria-label={`${name} portal home`}>
+      <StoreLogo url={logoUrl} size={40} className="rounded-xl" fallback={<span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--portal-solid)] text-sm font-bold text-white">{name.charAt(0).toUpperCase()}</span>} />
+      <span className="min-w-0">
+        <span className="line-clamp-2 break-words text-[15px] font-bold leading-tight tracking-tight text-[var(--portal-ink)]">{name}</span>
         <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.13em] text-[var(--portal-muted)]">Management</span>
       </span>
     </Link>
@@ -88,13 +98,14 @@ function AccountCard() {
 
 export default function PortalShell({ children }: { children: React.ReactNode }) {
   const access = usePortalAccess();
+  const { name: brandName } = usePortalBrand();
   const needsBranch = access.membership?.role !== 'ADMIN';
   const unread = useUnreadCount(Boolean(access.me));
   const [menuOpen, setMenuOpen] = useState(false);
 
   let pageContent = children;
   if (access.authLoading || access.redirecting) {
-    pageContent = <p className="rounded-xl border bg-card p-5 text-sm text-[var(--portal-muted)]" role="status">Loading your StockFlow workspace…</p>;
+    pageContent = <p className="rounded-xl border bg-card p-5 text-sm text-[var(--portal-muted)]" role="status">Loading your workspace…</p>;
   } else if (access.contextError) {
     pageContent = (
       <section className="rounded-2xl border bg-card p-6" role="alert">
@@ -153,41 +164,35 @@ export default function PortalShell({ children }: { children: React.ReactNode })
                 </SheetContent>
               </Sheet>
               <div className="hidden min-[420px]:block lg:hidden"><Brand /></div>
-              <p className="hidden text-sm text-[var(--portal-muted)] lg:block"><span className="text-[var(--portal-ink)]">StockFlow</span><span className="mx-2">/</span>Workspace</p>
+              <p className="hidden text-sm text-[var(--portal-muted)] lg:block"><span className="text-[var(--portal-ink)]">{brandName}</span><span className="mx-2">/</span>Workspace</p>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
               {access.me && access.me.memberships.length > 1 && (
                 <label className="sr-only" htmlFor="portal-business">Business</label>
               )}
               {access.me && access.me.memberships.length > 1 && (
-                <select
+                <SearchSelect
                   id="portal-business"
                   aria-label="Business"
                   value={access.selectedBusinessId ?? ''}
-                  onChange={(event) => access.selectBusiness(event.target.value)}
+                  onChange={access.selectBusiness}
                   className="min-h-11 max-w-32 rounded-xl border bg-card px-3 py-2 text-xs font-medium text-[var(--portal-text)] sm:max-w-52"
-                >
-                  {access.me.memberships.map((item, index) => (
-                    <option key={item.id} value={item.businessId}>
-                      {access.businessNames[item.businessId] ?? `Business ${index + 1}`} · {item.role}
-                    </option>
-                  ))}
-                </select>
+                  options={access.me.memberships.map((item, index) => ({ value: item.businessId, label: `${access.businessNames[item.businessId] ?? `Business ${index + 1}`} · ${item.role}` }))}
+                />
               )}
               {access.branches.length > 0 && (
                 <>
                   <label className="sr-only" htmlFor="portal-branch">Branch</label>
-                  <select
+                  <SearchSelect
                     id="portal-branch"
                     aria-label="Branch"
                     value={access.selectedBranchId ?? ''}
-                    onChange={(event) => access.selectBranch(event.target.value || null)}
+                    onChange={(value) => access.selectBranch(value || null)}
                     disabled={access.contextLoading}
+                    placeholder="Select branch"
                     className="min-h-11 max-w-32 rounded-xl border bg-card px-3 py-2 text-xs font-medium text-[var(--portal-text)] sm:max-w-56"
-                  >
-                    {access.membership?.role === 'ADMIN' ? <option value="">All branches</option> : <option value="">Select branch</option>}
-                    {access.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-                  </select>
+                    options={[...(access.membership?.role === 'ADMIN' ? [{ value: '', label: 'All branches' }] : []), ...access.branches.map((branch) => ({ value: branch.id, label: branch.name }))]}
+                  />
                 </>
               )}
               {access.membership && <span className="hidden rounded-full bg-[var(--portal-green-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--portal-ink)] sm:inline">{access.membership.role}</span>}

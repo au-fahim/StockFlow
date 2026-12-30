@@ -72,13 +72,13 @@ body:has(.portal-theme) {
 }
 
 @media print {
-  .portal-theme {
+  .portal-theme,
+  .portal-theme > div {
+    min-height: 0;
     background: #fff;
   }
 
-  .portal-theme .receipt,
-  .portal-theme .receipt * {
-    background: #fff;
-    color: #000;
+  .portal-theme #main {
+    padding: 0;
   }
 }

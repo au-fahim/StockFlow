@@ -7,6 +7,7 @@ import { api, ApiError, errorMessage, type CheckoutQuote, type CustomerAddress }
 import { formatPrice } from '@/libs/site';
 import { useCart } from '@/providers/CartContext';
 import { notify } from '@/libs/notify';
+import SearchSelect from '@/components/ui/SearchSelect';
 
 type Placed = { id: string; orderNumber: string; orderStatus: string };
 type Attempt = { fingerprint: string; key: string; at: number };
@@ -181,9 +182,7 @@ export default function CheckoutPage() {
         <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'DELIVERY'} onChange={() => setFulfillment('DELIVERY')} />Delivery (cash on delivery)</label>
         {fulfillment === 'DELIVERY' && addresses && (addresses.length ? (
           <label className="mt-3 block text-sm font-medium">Delivery address
-            <select value={addressId} onChange={(event) => setAddressId(event.target.value)} className="mt-2 block w-full rounded-xl border border-line bg-card p-3">
-              {addresses.map((address) => <option key={address.id} value={address.id}>{address.label || address.recipientName} — {address.line1}, {address.city}</option>)}
-            </select>
+            <SearchSelect value={addressId} onChange={setAddressId} placeholder="Choose an address" className="mt-2 w-full rounded-xl border border-line bg-card p-3" options={addresses.map((address) => ({ value: address.id, label: `${address.label || address.recipientName} — ${address.line1}, ${address.city}` }))} />
           </label>
         ) : <p className="mt-3 text-sm text-muted">Add an address in <Link className="underline" href="/dashboard/user/addresses">your account</Link> before choosing delivery.</p>)}
       </fieldset>

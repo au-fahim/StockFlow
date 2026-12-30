@@ -7,6 +7,7 @@ import { ArrowLeft, UserRoundPlus, UsersRound } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { api, type Branch, type BranchAssignment, type BusinessMember } from '@/libs/api';
 import { notify } from '@/libs/notify';
+import SearchSelect from '@/components/ui/SearchSelect';
 
 const dateLabel = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
 
@@ -97,11 +98,7 @@ export default function BranchAssignmentsPage() {
             {branch.status !== 'ACTIVE' ? <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">Reactivate this branch before adding assignments.</p> : eligibleMembers.length === 0 ? <p className="rounded-xl bg-[var(--portal-canvas)] px-4 py-3 text-sm text-[var(--portal-muted)]">There are no unassigned active Manager or Staff memberships. Create a team account first or review existing assignments.</p> : (
               <form onSubmit={(event) => void createAssignment(event)} className="flex flex-col gap-3 sm:flex-row">
                 <label htmlFor="member-assignment" className="sr-only">Team member</label>
-                <select id="member-assignment" className="min-w-0 flex-1 rounded-xl border bg-card px-3.5 py-2.5 text-sm" value={memberId} onChange={(event) => setMemberId(event.target.value)} required>
-                  <option value="">Choose a team member</option>
-                  {eligibleMembers.filter((member) => member.role === 'MANAGER').length > 0 && <optgroup label="Managers">{eligibleMembers.filter((member) => member.role === 'MANAGER').map((member) => <option key={member.id} value={member.id}>{member.user.name} · {member.user.email}</option>)}</optgroup>}
-                  {eligibleMembers.filter((member) => member.role === 'STAFF').length > 0 && <optgroup label="Staff">{eligibleMembers.filter((member) => member.role === 'STAFF').map((member) => <option key={member.id} value={member.id}>{member.user.name} · {member.user.email}</option>)}</optgroup>}
-                </select>
+                <SearchSelect id="member-assignment" required value={memberId} onChange={setMemberId} placeholder="Choose a team member" className="min-w-0 flex-1 rounded-xl border bg-card px-3.5 py-2.5 text-sm" options={eligibleMembers.map((member) => ({ value: member.id, label: `${member.user.name} · ${member.user.email} · ${member.role === 'MANAGER' ? 'Manager' : 'Staff'}` }))} />
                 <button disabled={saving || !memberId || branch.status !== 'ACTIVE'} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--portal-solid)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-solid-hover)] disabled:opacity-50"><UsersRound size={16} />{saving ? 'Assigning…' : 'Assign to branch'}</button>
               </form>
             )}
