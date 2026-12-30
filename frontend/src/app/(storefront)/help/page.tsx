@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import InfoPage from '@/components/layout/InfoPage';
-import { formatPrice, site } from '@/libs/site';
+import { site } from '@/libs/site';
 
 export const metadata: Metadata = { title: 'Help center' };
 
@@ -24,7 +24,7 @@ export default function HelpPage() {
           heading: 'Orders & delivery',
           body: (
             <p>
-              Orders over {formatPrice(site.freeShippingThreshold)} ship free. See{' '}
+              The delivery charge is shown at checkout. See{' '}
               <Link href="/shipping" className="underline hover:text-accent">shipping information</Link> for delivery times, or{' '}
               <Link href="/track-order" className="underline hover:text-accent">track your order</Link>.
             </p>

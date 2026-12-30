@@ -9,7 +9,7 @@ export function useStorefrontBranding() {
   const [branding, setBranding] = useState<StorefrontBranding | null>(null);
   useEffect(() => {
     let active = true;
-    void api<StorefrontBranding>('/storefront').then((value) => { if (active) { setBranding(value); let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]'); if (value.faviconUrl) { if (!icon) { icon = document.createElement('link'); icon.rel = 'icon'; document.head.appendChild(icon); } icon.href = value.faviconUrl; } else icon?.remove(); } }).catch(() => undefined);
+    void api<StorefrontBranding>('/storefront').then((value) => { if (active) { setBranding(value); if (value.faviconUrl) { let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]'); if (!icon) { icon = document.createElement('link'); icon.rel = 'icon'; document.head.appendChild(icon); } icon.href = value.faviconUrl; } } }).catch(() => undefined);
     return () => { active = false; };
   }, []);
   return branding;

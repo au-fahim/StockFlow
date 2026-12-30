@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeftRight, BarChart3, Boxes, Building2, ClipboardList, LayoutDashboard, LogOut, RotateCcw, ShoppingCart, Store, Truck, UsersRound } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardList, LayoutDashboard, LogOut, MapPin, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingCart, Sparkles, Store, Tags, Truck, UsersRound } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
+import { useUnreadCount } from '@/hook/useNotifications';
 
 function PortalNavigation({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
@@ -17,15 +18,18 @@ function PortalNavigation({ compact = false }: { compact?: boolean }) {
       { href: '/portal/transfers', label: 'Stock transfers', icon: ArrowLeftRight },
       { href: '/portal/procurement', label: 'Procurement', icon: Truck },
       { href: '/portal/returns', label: 'Returns', icon: RotateCcw },
+      { href: '/portal/drafts', label: 'AI product drafts', icon: Sparkles },
     ] : []),
     ...(membership?.role === 'ADMIN' || membership?.role === 'MANAGER'
-      ? [{ href: '/portal/reports', label: 'Reports', icon: BarChart3 }, { href: '/portal/storefront', label: 'Online storefront', icon: Store }]
+      ? [{ href: '/portal/reports', label: 'Reports', icon: BarChart3 }, { href: '/portal/storefront', label: 'Online storefront', icon: Store }, { href: '/portal/delivery', label: 'Delivery policies', icon: MapPin }, { href: '/portal/team', label: 'Branch team', icon: UsersRound }, { href: '/portal/audit', label: 'Audit log', icon: ScrollText }]
       : []),
     ...(membership?.role === 'ADMIN'
       ? [
           { href: '/portal/admin/branches', label: 'Branches', icon: Building2 },
-          { href: '/portal/admin/team', label: 'Team', icon: UsersRound },
-          { href: '/portal/admin/catalog', label: 'Catalog', icon: Boxes },
+          { href: '/portal/admin/team', label: 'Team accounts', icon: UsersRound },
+          { href: '/portal/admin/admins', label: 'Admins', icon: ShieldCheck },
+          { href: '/portal/admin/catalog', label: 'Catalog', icon: Tags },
+          { href: '/portal/admin/settings', label: 'Business settings', icon: Settings },
         ]
       : []),
   ];
@@ -66,6 +70,7 @@ function Brand() {
 export default function PortalShell({ children }: { children: React.ReactNode }) {
   const access = usePortalAccess();
   const needsBranch = access.membership?.role !== 'ADMIN';
+  const unread = useUnreadCount(Boolean(access.me));
 
   let pageContent = children;
   if (access.authLoading || access.redirecting) {
@@ -108,7 +113,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
   return (
     <div className="portal-theme">
       <div className="flex min-h-screen">
-        <aside className="hidden w-[252px] shrink-0 border-r bg-white px-4 py-6 lg:flex lg:flex-col">
+        <aside className="hidden w-[252px] shrink-0 border-r bg-white px-4 py-6 lg:flex lg:flex-col print:hidden!">
           <div className="px-2"><Brand /></div>
           <div className="mt-10"><PortalNavigation /></div>
           <div className="mt-auto rounded-xl bg-[var(--portal-canvas)] p-3.5">
@@ -123,7 +128,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex min-h-[68px] flex-wrap items-center justify-between gap-2 border-b bg-white/95 px-4 py-2.5 backdrop-blur sm:px-6 lg:px-8">
+          <header className="print:hidden! sticky top-0 z-30 flex min-h-[68px] flex-wrap items-center justify-between gap-2 border-b bg-white/95 px-4 py-2.5 backdrop-blur sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <div className="lg:hidden"><Brand /></div>
               <p className="hidden text-sm text-[var(--portal-muted)] lg:block"><span className="text-[var(--portal-ink)]">StockFlow</span><span className="mx-2">/</span>Workspace</p>
@@ -164,6 +169,10 @@ export default function PortalShell({ children }: { children: React.ReactNode })
                 </>
               )}
               {access.membership && <span className="rounded-full bg-[var(--portal-green-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--portal-ink)]">{access.membership.role}</span>}
+              <Link href="/portal/notifications" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} className="relative rounded-xl p-2 text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)]">
+                <Bell size={17} aria-hidden="true" />
+                {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-[var(--portal-green)] px-1 text-center text-[10px] font-bold leading-4 text-white">{unread > 99 ? '99+' : unread}</span>}
+              </Link>
               <button type="button" onClick={() => void access.signOut()} className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)]" aria-label="Sign out">
                 <LogOut size={15} aria-hidden="true" />
                 <span className="hidden sm:inline">Sign out</span>
@@ -171,7 +180,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
             </div>
           </header>
 
-          <div className="overflow-x-auto border-b bg-white px-4 py-2.5 lg:hidden sm:px-6">
+          <div className="overflow-x-auto border-b bg-white px-4 py-2.5 lg:hidden sm:px-6 print:hidden!">
             <PortalNavigation compact />
           </div>
 

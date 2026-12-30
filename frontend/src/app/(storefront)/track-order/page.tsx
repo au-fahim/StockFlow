@@ -9,7 +9,7 @@ export default function TrackOrderPage() {
     <InfoPage
       currentHref="/track-order"
       title="Track your order"
-      intro="Enter your order number and the email you used at checkout."
+      intro="Enter the number of an order you placed with your account."
     >
       <TrackOrderForm />
     </InfoPage>

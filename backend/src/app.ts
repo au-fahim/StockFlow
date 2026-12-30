@@ -68,8 +68,9 @@ app.use('/api/v1/returns', ReturnRoutes);
 app.use('/api/v1/refunds', RefundRoutes);
 app.use('/api/v1/ai', AssistantRoutes);
 app.use('/api/v1', AiProductOnboardingRoutes);
-app.use('/api/v1', PaymentRoutes);
+// Public routes come first: the routers below require sign-in for every path.
 app.use('/api/v1', StorefrontRoutes);
+app.use('/api/v1', PaymentRoutes);
 app.use('/api/v1', CommerceRoutes);
 
 app.use(errorHandler);

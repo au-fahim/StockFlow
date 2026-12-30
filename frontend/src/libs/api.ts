@@ -5,22 +5,57 @@ export class ApiError extends Error {
   }
 }
 
-// Small client for the backend response envelope. Calls go through the /api/v1 rewrite.
-export async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export interface PageMeta {
+  page: number;
+  limit: number;
+  dataCount: number;
+  totalPages: number;
+}
+
+interface Envelope<T> {
+  data: T;
+  meta?: PageMeta;
+}
+
+// These answer 401 for bad credentials, so refreshing the session cannot help.
+const NO_REFRESH = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password'];
+
+// Refresh tokens rotate, so parallel 401s must share one refresh call.
+let refreshing: Promise<boolean> | null = null;
+const refreshSession = () => {
+  refreshing ??= fetch('/api/v1/auth/refresh', { method: 'POST' })
+    .then((response) => response.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+};
+
+async function request<T>(path: string, method: string, body?: unknown, headers?: Record<string, string>): Promise<Envelope<T>> {
   const call = () =>
     fetch(`/api/v1${path}`, {
       method,
-      ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   let response = await call();
-  if (response.status === 401 && !['/auth/login', '/auth/register'].includes(path)) {
-    const refreshed = await fetch('/api/v1/auth/refresh', { method: 'POST' });
-    if (refreshed.ok) response = await call();
-  }
+  if (response.status === 401 && !NO_REFRESH.includes(path) && (await refreshSession())) response = await call();
   const json = await response.json().catch(() => ({}));
   if (!response.ok) throw new ApiError(json.message || 'Request failed', response.status);
-  return json.data as T;
+  return json as Envelope<T>;
 }
+
+// Small client for the backend response envelope. Calls go through the /api/v1 rewrite.
+export async function api<T = unknown>(path: string, method = 'GET', body?: unknown, headers?: Record<string, string>): Promise<T> {
+  return (await request<T>(path, method, body, headers)).data;
+}
+
+/** Same as `api`, but keeps the pagination metadata of list endpoints. */
+export const apiPage = <T,>(path: string) => request<T>(path, 'GET');
+
+export const errorMessage = (error: unknown, fallback = 'Something went wrong. Try again.') =>
+  error instanceof Error && error.message ? error.message : fallback;
 
 export type MembershipRole = 'ADMIN' | 'MANAGER' | 'STAFF';
 
@@ -43,6 +78,9 @@ export interface Me {
 export interface Business {
   id: string;
   name: string;
+  slug: string;
+  status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+  settings: Record<string, unknown> | null;
 }
 
 export interface Branch {
@@ -90,6 +128,7 @@ export interface ProductVariant {
   id: string;
   productId: string;
   variantName: string;
+  attributes?: Record<string, unknown> | null;
   barcode: string | null;
   basePrice: string;
   costPrice: string | null;
@@ -160,6 +199,10 @@ export interface BusinessOrder {
   grandTotal: string;
   placedAt: string;
   items: { id: string; productNameSnapshot: string; skuSnapshot: string; variantSnapshot: { variantName?: string } | null; unitPrice: string; quantity: number; discount: string }[];
+  subtotal: string;
+  discountTotal: string;
+  deliveryCharge: string;
+  fulfillmentDetails: Record<string, string | null> | null;
   payments: { id: string; method: string; status: string; amount: string }[];
   statusHistory: { id: string; fromStatus: OrderStatus | null; toStatus: OrderStatus; reason: string | null; createdAt: string }[];
 }
@@ -289,4 +332,150 @@ export interface RefundRecord {
 
 export interface RefundDetails extends RefundRecord {
   payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string } | null;
+}
+
+export interface Suspension {
+  id: string;
+  branchId: string | null;
+  reason: string;
+  status: 'ACTIVE' | 'REVOKED' | 'EXPIRED';
+  startsAt: string;
+  endsAt: string | null;
+  revokedAt: string | null;
+  branch?: Pick<Branch, 'id' | 'name' | 'code'> | null;
+  suspendedBy?: { user: { name: string } } | null;
+}
+
+export type MovementType = 'PURCHASE_RECEIPT' | 'POS_SALE' | 'ORDER_RESERVATION' | 'RESERVATION_RELEASE' | 'TRANSFER_DISPATCH' | 'TRANSFER_RECEIPT' | 'RETURN_RESTOCK' | 'STOCK_ADJUSTMENT';
+
+export interface LedgerEntry {
+  id: string;
+  variantId: string;
+  movementType: MovementType;
+  quantityDelta: number;
+  referenceType: string | null;
+  referenceId: string | null;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface VariantAvailability {
+  variantId: string;
+  quantityAvailable: number;
+  branches: { branch: Pick<Branch, 'id' | 'name' | 'code'>; quantityOnHand: number; quantityReserved: number; quantityDamaged: number; quantityAvailable: number }[];
+}
+
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUND_PENDING' | 'REFUNDED';
+
+export interface Payment {
+  id: string;
+  orderId: string;
+  method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE';
+  status: PaymentStatus;
+  amount: string;
+  paidAt: string | null;
+  createdAt: string;
+  refunds: { id: string; amount: string; status: RefundStatus; reason: string; createdAt: string }[];
+}
+
+export interface OrderPayments {
+  items: Payment[];
+  paymentStatus: PaymentStatus;
+}
+
+export type DeliveryAreaType = 'ALL' | 'REGION' | 'CITY' | 'POSTAL_CODE';
+
+export interface DeliveryPolicy {
+  id: string;
+  branchId: string | null;
+  name: string;
+  areaType: DeliveryAreaType;
+  areaValue: string | null;
+  fee: string;
+  isActive: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  branch?: Pick<Branch, 'id' | 'name' | 'code'> | null;
+}
+
+export type DraftStatus = 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED';
+
+export interface ProductDraft {
+  id: string;
+  jobId: string;
+  requestedByUserId: string;
+  suggestedCategoryId: string | null;
+  productId: string | null;
+  status: DraftStatus;
+  title: string;
+  description: string | null;
+  attributes: Record<string, unknown> | null;
+  tags: string[];
+  seoTitle: string | null;
+  seoDescription: string | null;
+  sourceImageUrl: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+}
+
+export interface AuditLog {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  branch: Pick<Branch, 'id' | 'name' | 'code'> | null;
+  actorUser: { id: string; name: string } | null;
+  actorMember: { id: string; role: MembershipRole } | null;
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface CustomerOrder {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  grandTotal: string;
+  placedAt: string;
+  returnStatus: string | null;
+  canCancel: boolean;
+  canReturn: boolean;
+  items: { id: string; name: string; quantity: number; returnable: number }[];
+}
+
+export interface CustomerAddress {
+  id: string;
+  label: string | null;
+  recipientName: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  region: string | null;
+  postalCode: string | null;
+  isDefault: boolean;
+}
+
+export interface Wishlist {
+  id: string;
+  items: { id: string; variantId: string; variantName: string; product: { id: string; name: string; slug: string; sku: string; status: string; deletedAt: string | null } }[];
+}
+
+export interface CheckoutQuote {
+  branch: Pick<Branch, 'id' | 'name' | 'code'>;
+  deliveryPolicy: { policyId: string; name: string } | null;
+  items: { variantId: string; productName: string; variantName: string; quantity: number; unitPrice: string; lineTotal: string; quantityAvailable: number; available: boolean }[];
+  subtotal: string;
+  discountTotal: string;
+  deliveryCharge: string;
+  grandTotal: string;
+  valid: boolean;
 }

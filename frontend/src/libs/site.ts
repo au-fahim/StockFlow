@@ -41,7 +41,7 @@ export const footerNav = {
     { label: 'Order history', href: '/dashboard/user/orders' },
     { label: 'Wishlist', href: '/dashboard/user/wishlist' },
     { label: 'Saved addresses', href: '/dashboard/user/addresses' },
-    { label: 'Newsletter preferences', href: '/dashboard/user/profile#newsletter' },
+    { label: 'Notifications', href: '/dashboard/user/notifications' },
   ],
   care: [
     { label: 'Help center', href: '/help' },

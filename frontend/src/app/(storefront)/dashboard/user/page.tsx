@@ -11,6 +11,7 @@ const sections = [
   { href: '/dashboard/user/orders', title: 'My orders', description: 'Review purchases, cancel eligible orders, or request a return.' },
   { href: '/dashboard/user/wishlist', title: 'Wishlist', description: 'Keep products you want to revisit in one place.' },
   { href: '/dashboard/user/addresses', title: 'Saved addresses', description: 'Manage delivery details for future orders.' },
+  { href: '/dashboard/user/notifications', title: 'Notifications', description: 'See updates about your orders and returns.' },
   { href: '/dashboard/user/profile', title: 'Profile settings', description: 'Update your details, password, and signed-in devices.' },
 ];
 

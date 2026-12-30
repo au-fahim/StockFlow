@@ -1,34 +1,41 @@
-"use client";
+'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-
-const inputClass = 'w-full px-4 py-3 bg-white border border-line text-sm focus:outline-none focus:border-primary';
+import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { api, ApiError, errorMessage, type CustomerOrder } from '@/libs/api';
 
 export default function TrackOrderForm() {
-  const [submitted, setSubmitted] = useState(false);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [signedOut, setSignedOut] = useState(false);
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    // TODO: look the order up via the backend once the orders API exists.
-    setSubmitted(true);
+  const find = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const number = String(new FormData(event.currentTarget).get('order')).trim().toUpperCase();
+    setBusy(true);
+    setError('');
+    setSignedOut(false);
+    try {
+      const order = (await api<CustomerOrder[]>('/me/orders')).find((item) => item.orderNumber.toUpperCase() === number);
+      if (order) router.push(`/dashboard/user/orders/${order.id}`);
+      else setError('We could not find that number among your latest orders. Check it and try again.');
+    } catch (problem) {
+      if (problem instanceof ApiError && problem.status === 401) setSignedOut(true);
+      else setError(errorMessage(problem));
+    } finally {
+      setBusy(false);
+    }
   };
-
   return (
     <div className="max-w-md">
-      <form onSubmit={onSubmit} className="space-y-4">
-        <input className={inputClass} name="order" placeholder="Order number (e.g. DSY-123456)" aria-label="Order number" required />
-        <input className={inputClass} type="email" name="email" placeholder="Email" aria-label="Email" required />
-        <button type="submit" className="btn btn-dark w-full">
-          Track order
-        </button>
+      <form onSubmit={(event) => void find(event)} className="space-y-4">
+        <input name="order" required placeholder="Order number, such as WEB-…" aria-label="Order number" className="w-full border border-line bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none" />
+        <button type="submit" disabled={busy} className="btn btn-dark w-full">{busy ? 'Looking…' : 'Track order'}</button>
       </form>
-      {submitted && (
-        <p role="status" className="mt-6 text-sm text-muted bg-well p-4">
-          Online tracking isn&apos;t available yet. Please use the tracking link in your shipping email, or{' '}
-          <Link href="/contact" className="underline text-primary">contact us</Link> with your order number.
-        </p>
-      )}
+      {error && <p role="alert" className="mt-6 bg-well p-4 text-sm">{error}</p>}
+      {signedOut && <p role="alert" className="mt-6 bg-well p-4 text-sm"><Link href="/login?next=%2Ftrack-order" className="underline">Sign in</Link> with the account you ordered from to see its status.</p>}
     </div>
   );
 }

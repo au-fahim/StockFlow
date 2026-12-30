@@ -67,6 +67,7 @@ export default function PortalLoginPage() {
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <p className="mt-4 text-center text-sm"><Link href="/forgot-password" className="font-semibold text-[var(--portal-green)] hover:underline">Forgot your password?</Link></p>
         <div className="my-5 flex items-center gap-3 text-xs text-[var(--portal-muted)]"><span className="h-px flex-1 bg-[var(--portal-canvas)]"/><span>or use demo access</span><span className="h-px flex-1 bg-[var(--portal-canvas)]"/></div>
         <button type="button" disabled={busy || !demoConfigured} onClick={() => void login(demoEmail, demoPassword)} className="w-full rounded-xl border px-4 py-3 text-sm font-semibold text-[var(--portal-ink)] hover:bg-[var(--portal-canvas)] disabled:cursor-not-allowed disabled:opacity-50">
           Login as an Admin
