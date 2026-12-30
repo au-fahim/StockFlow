@@ -52,7 +52,7 @@ export default function ProductCard({
                 ? '(max-width: 1024px) 100vw, 50vw'
                 : '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'
             }
-            className={`object-contain p-6 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${
+            className={`object-contain p-6 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] ${
               hasAlt ? 'group-hover:opacity-0' : ''
             }`}
           />
@@ -62,7 +62,7 @@ export default function ProductCard({
               alt=""
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className="object-contain p-6 opacity-0 scale-[1.02] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:scale-[1.06]"
+              className="object-contain p-6 opacity-0 scale-[1.02] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:scale-[1.06]"
             />
           )}
         </Link>
@@ -79,7 +79,7 @@ export default function ProductCard({
         </div>
 
         {/* Quick add: revealed on hover/focus for pointer devices */}
-        <div className="absolute inset-x-3 bottom-3 z-[2] hidden [@media(hover:hover)]:block translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+        <div className="absolute inset-x-3 bottom-3 z-[2] hidden [@media(hover:hover)]:block translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]">
           {inCart ? (
             <m.div
               initial={{ opacity: 0, scale: 0.95 }}
@@ -99,7 +99,7 @@ export default function ProductCard({
                     type="button"
                     onClick={() => add(s)}
                     aria-label={`Add ${title}, size ${s}, to cart`}
-                    className="min-w-9 h-9 px-2 rounded-full text-xs font-semibold border border-line hover:bg-ink hover:text-surface hover:border-ink active:scale-95 transition-all"
+                    className="min-w-9 h-9 px-2 rounded-full text-xs font-semibold border border-line hover:bg-ink hover:text-surface hover:border-ink active:scale-95 transition-[background-color,border-color,color,scale] duration-150"
                   >
                     {s}
                   </button>

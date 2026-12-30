@@ -5,6 +5,8 @@ import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type CustomerAddress } from '@/libs/api';
 import { field, panel, small } from './ui';
 import { confirmAction } from '@/libs/confirm';
+import { Empty, Loading } from '@/components/ui/States';
+import { MapPin } from 'lucide-react';
 
 const inputs: { name: 'label' | 'recipientName' | 'phone' | 'line1' | 'line2' | 'city' | 'region' | 'postalCode'; label: string; required?: boolean; min?: number; max?: number; wide?: boolean; pattern?: string }[] = [
   { name: 'label', label: 'Label, such as Home (optional)', max: 30 },
@@ -48,8 +50,8 @@ export default function AddressBook() {
     <div className="space-y-6">
       {loadError && <p role="alert" className={panel}>{loadError}</p>}
       <section className={panel}>
-        {loading && <p role="status" className="text-sm text-muted">Loading…</p>}
-        {data?.length === 0 && <p className="text-sm text-muted">No address saved yet. Add one below.</p>}
+        {loading && <Loading label="Loading…" className="py-2" />}
+        {data?.length === 0 && <Empty icon={MapPin}>No address saved yet. Add one below.</Empty>}
         {data?.map((address) => (
           <div key={address.id} className="flex flex-wrap items-center gap-2 border-b border-line py-3 text-sm last:border-0">
             <p className="min-w-48 flex-1">

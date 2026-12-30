@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Download, FileText, Printer } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { dateTime, label, Message, money, Notice, PageHeader, primaryClass, secondaryClass } from '@/components/portal/ui';
+import { dateTime, label, money, Notice, PageHeader, primaryClass, secondaryClass } from '@/components/portal/ui';
 import StoreLogo from '@/components/ui/StoreLogo';
 import { useRemote } from '@/hook/useRemote';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
@@ -12,6 +12,7 @@ import type { BusinessOrder } from '@/libs/api';
 import { businessBrand } from '@/libs/branding';
 import { notify } from '@/libs/notify';
 import { downloadReceipt, pageRule, receiptCss, type ReceiptPaper } from '@/libs/receipt';
+import { Loading } from '@/components/ui/States';
 
 const PAPER_KEY = 'stockflow.portal.receipt-paper';
 const papers: { value: ReceiptPaper; label: string }[] = [{ value: 'thermal', label: 'Thermal, 80 mm' }, { value: 'a4', label: 'Standard, A4' }];
@@ -88,7 +89,7 @@ export default function ReceiptPage() {
           <button type="button" className={secondaryClass} disabled={!data || saving} onClick={() => void download()}><Download size={16} aria-hidden="true" />{saving ? 'Preparing…' : 'Download HTML'}</button>
         </PageHeader>
         <Notice error={error} />
-        {loading && <Message>Loading receipt…</Message>}
+        {loading && <Loading label="Loading receipt…" />}
         {data && (
           <fieldset className="mb-5 flex flex-wrap items-center gap-2 text-sm">
             <legend className="sr-only">Paper size</legend>

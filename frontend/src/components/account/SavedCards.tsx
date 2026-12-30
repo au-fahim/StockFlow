@@ -1,9 +1,11 @@
 'use client';
 
+import { CreditCard } from 'lucide-react';
 import { useAction, useData } from '@/hook/useApi';
 import { api } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
 import { panel, small } from './ui';
+import { Empty, Loading } from '@/components/ui/States';
 
 type Card = { id: string; brand: string; last4: string; expMonth: number; expYear: number };
 
@@ -17,8 +19,8 @@ export default function SavedCards() {
     <div className="space-y-4 text-sm">
       <p className="max-w-2xl text-muted">Tick the save box on the Stripe payment page to keep a card for next time. Stripe stores the card; this shop never sees the full number.</p>
       {error ? <p role="alert" className={panel}>{error} <button type="button" onClick={load} className="font-semibold underline">Try again</button></p>
-        : !data ? <p role="status" className="text-muted">Loading your cards…</p>
-        : !data.length ? <p className={panel}>You have no saved cards yet.</p>
+        : !data ? <Loading label="Loading your cards…" className="py-2" />
+        : !data.length ? <Empty icon={CreditCard} className={panel}>You have no saved cards yet.</Empty>
         : (
           <ul className="space-y-3">
             {data.map((card) => (

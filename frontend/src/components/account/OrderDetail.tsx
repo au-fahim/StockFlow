@@ -7,6 +7,7 @@ import { api, errorMessage, type CustomerOrder, type OrderPayments, type OrderSt
 import { notify } from '@/libs/notify';
 import PayOnline, { providerInfo } from './PayOnline';
 import { panel } from './ui';
+import { Loading } from '@/components/ui/States';
 
 const text = (value: string) => value.replaceAll('_', ' ').toLowerCase().replace(/^./, (first) => first.toUpperCase());
 const meaning: Record<OrderStatus, string> = {
@@ -66,8 +67,8 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
   }, [orderId, reloadOrders, reloadPayments]);
   return (
     <div className="space-y-4 text-sm">
-      <Link href="/dashboard/user/orders" className="font-medium underline">Back to my orders</Link>
-      {orders.loading && <p role="status" className="text-muted">Loading order…</p>}
+      <Link href="/dashboard/user/orders" className="inline-flex min-h-11 items-center font-medium underline">Back to my orders</Link>
+      {orders.loading && <Loading label="Loading order…" className="py-2" />}
       {orders.error && <p role="alert" className={panel}>{orders.error}</p>}
       {orders.data && !order && <p className={panel}>This order was not found among your latest orders.</p>}
       {order && (

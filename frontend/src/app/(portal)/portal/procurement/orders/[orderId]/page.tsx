@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, Message, Modal, money, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
+import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, Modal, money, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Product, type PurchaseOrder, type Supplier } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
 import SearchSelect from '@/components/ui/SearchSelect';
+import { Loading } from '@/components/ui/States';
 
 interface Line { key: string; variantId: string; name?: string; quantity: string; unitCost: string }
 
@@ -61,7 +62,7 @@ export default function PurchaseOrderPage() {
         )}
       </PageHeader>
       {!lines && <Notice error={order.error} />}
-      {order.loading && <Message>Loading purchase order…</Message>}
+      {order.loading && <Loading label="Loading purchase order…" />}
       {data && (
         <>
           <Card title="Summary"><Details items={[['Supplier', isAdmin ? <Link key="supplier" href={`/portal/procurement/suppliers/${data.supplierId}`} className="underline">{data.supplier.name}</Link> : data.supplier.name], ['Deliver to', data.destinationBranch.name], ['Created', dateTime(data.createdAt)], ['Total', money(data.items.reduce((sum, item) => sum + Number(item.unitCost) * item.quantity, 0))], ['Notes', data.notes]]} /></Card>

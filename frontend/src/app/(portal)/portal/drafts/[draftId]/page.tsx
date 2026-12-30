@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, dateTime, Details, Field, inputClass, label, Message, Notice, PageHeader, primaryClass, ReasonDialog, secondaryClass, text } from '@/components/portal/ui';
+import { actionClass, Badge, Card, dateTime, Details, Field, inputClass, label, Notice, PageHeader, primaryClass, ReasonDialog, secondaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Category, type ProductDraft } from '@/libs/api';
 import { formatAttributes, parseAttributes } from '@/utils/attributes';
 import { confirmAction } from '@/libs/confirm';
 import SearchSelect from '@/components/ui/SearchSelect';
+import { Loading } from '@/components/ui/States';
 
 type Job = { id: string; status: string; model: string; errorCode: string | null; createdAt: string; completedAt: string | null };
 
@@ -71,7 +72,7 @@ export default function DraftPage() {
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="AI product draft" title={data?.title ?? 'Draft'} back={{ href: '/portal/drafts', label: 'Back to drafts' }}>{data && <Badge value={data.status} />}</PageHeader>
       <Notice error={draft.error} />
-      {draft.loading && <Message>Loading draft…</Message>}
+      {draft.loading && <Loading label="Loading draft…" />}
       {data && (
         <>
           {data.reviewNote && <p className="mb-4 rounded-xl border bg-amber-50 px-4 py-3 text-sm text-amber-900">Review note: {data.reviewNote}</p>}

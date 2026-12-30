@@ -64,15 +64,15 @@ export default function Footer() {
               <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/50 mb-5">Get in touch</h2>
               <ul className="space-y-3 text-sm">
                 <li>
-                  <a href={`mailto:${site.email}`} className="inline-flex items-center gap-2 text-white/75 hover:text-white">
-                    <Mail size={15} aria-hidden="true" /> {site.email}
+                  <a href={`mailto:${site.email}`} className="inline-flex max-w-full items-center gap-2 text-white/75 hover:text-white">
+                    <Mail size={15} className="shrink-0" aria-hidden="true" /> <span className="min-w-0 wrap-anywhere">{site.email}</span>
                   </a>
                 </li>
-                <li>
+                {site.phone && <li>
                   <a href={phoneHref} className="inline-flex items-center gap-2 text-white/75 hover:text-white">
                     <Phone size={15} aria-hidden="true" /> {site.phone}
                   </a>
-                </li>
+                </li>}
                 <li>
                   <Link href="/contact" className="text-white/75 hover:text-white">Contact form</Link>
                 </li>
@@ -99,9 +99,9 @@ export default function Footer() {
 
         <div className="pt-8 flex flex-col-reverse md:flex-row gap-6 md:items-center justify-between text-xs text-white/55">
           <p>&copy; {new Date().getFullYear()} {brand.name}. All rights reserved.</p>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Legal">
+          <nav className="flex flex-wrap gap-x-6 gap-y-1" aria-label="Legal">
             {footerNav.legal.map((link) => (
-              <Link key={link.href} href={link.href} className="hover:text-white transition-colors">
+              <Link key={link.href} href={link.href} className="inline-flex min-h-8 items-center hover:text-white transition-colors">
                 {link.label}
               </Link>
             ))}

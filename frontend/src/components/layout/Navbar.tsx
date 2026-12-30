@@ -163,7 +163,7 @@ export default function Navbar() {
                                 <Link
                                   key={c.slug}
                                   href={`/shop?category=${c.slug}`}
-                                  className="py-1.5 text-sm text-ink/80 hover:text-ink hover:translate-x-0.5 transition-all"
+                                  className="py-1.5 text-sm text-ink/80 hover:text-ink hover:translate-x-0.5 transition-[color,translate]"
                                 >
                                   {c.name}
                                 </Link>

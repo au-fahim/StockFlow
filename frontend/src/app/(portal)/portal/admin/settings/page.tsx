@@ -2,10 +2,11 @@
 
 import type { FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { Badge, Card, Details, Field, inputClass, Message, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
+import { Badge, Card, Details, Field, inputClass, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Business } from '@/libs/api';
 import { useBranding } from '@/providers/BrandingProvider';
+import { Loading } from '@/components/ui/States';
 
 export default function BusinessSettingsPage() {
   const { business, reload: reloadWorkspace } = usePortalAccess();
@@ -40,7 +41,7 @@ export default function BusinessSettingsPage() {
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader eyebrow="Admin management" title="Business settings" description="These details apply to every branch and to the online store." />
       <Notice error={record.error} />
-      {record.loading && <Message>Loading settings…</Message>}
+      {record.loading && <Loading label="Loading settings…" />}
       {data && (
         <>
           <Card title="Details">

@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { ShoppingBag } from 'lucide-react';
 import { api } from '@/libs/api';
 import { useAction, useData } from '@/hook/useApi';
 import { field, panel, small } from './ui';
+import { Empty, Loading } from '@/components/ui/States';
 
 interface Order {
   id: string;
@@ -40,7 +42,8 @@ export default function OrderHistory() {
   return (
     <div className="space-y-4">
       {error && <p role="alert" className={panel}>{error}</p>}
-      {data?.length === 0 && <p className={panel}>You have no orders yet.</p>}
+      {!data && !error && <Loading label="Loading your orders…" className={panel} />}
+      {data?.length === 0 && <Empty icon={ShoppingBag} className={panel}>You have no orders yet. <Link href="/shop" className="font-medium text-ink underline">Browse the shop</Link></Empty>}
       {data?.map((o) => (
         <article key={o.id} className={`${panel} text-sm`}>
           <div className="flex flex-wrap items-center gap-3">

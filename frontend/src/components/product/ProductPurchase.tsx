@@ -59,7 +59,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
                   setSize(s);
                   setShowSizeError(false);
                 }}
-                className={`min-w-14 h-12 px-4 rounded-full border text-sm font-semibold transition-all active:scale-95 ${
+                className={`min-w-14 h-12 px-4 rounded-full border text-sm font-semibold transition-[background-color,border-color,color,scale] duration-150 active:scale-95 ${
                   size === s
                     ? 'bg-ink text-surface border-ink'
                     : showSizeError

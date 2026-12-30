@@ -3,6 +3,7 @@
 import { api } from '@/libs/api';
 import { useAction, useData } from '@/hook/useApi';
 import { field, panel, small } from './ui';
+import { Loading } from '@/components/ui/States';
 
 interface Profile {
   name: string;
@@ -43,7 +44,7 @@ export default function ProfileSettings() {
     }, 'Password changed. Other devices were signed out.');
   };
 
-  if (!profile.data) return <p>{profile.error || 'Loading…'}</p>;
+  if (!profile.data) return profile.error ? <p role="alert">{profile.error}</p> : <Loading label="Loading your profile…" className="py-2" />;
   return (
     <div className="space-y-6">
       <form onSubmit={saveProfile} className={`${panel} space-y-3`}>

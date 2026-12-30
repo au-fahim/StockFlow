@@ -12,6 +12,7 @@ import SearchSelect from '@/components/ui/SearchSelect';
 import StoreLogo from '@/components/ui/StoreLogo';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
 import { businessBrand } from '@/libs/branding';
+import { Loading } from '@/components/ui/States';
 
 function PortalNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -105,7 +106,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
 
   let pageContent = children;
   if (access.authLoading || access.redirecting) {
-    pageContent = <p className="rounded-xl border bg-card p-5 text-sm text-[var(--portal-muted)]" role="status">Loading your workspace…</p>;
+    pageContent = <Loading label="Loading your workspace…" className="rounded-xl border bg-card p-5" />;
   } else if (access.contextError) {
     pageContent = (
       <section className="rounded-2xl border bg-card p-6" role="alert">
@@ -124,7 +125,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
       </section>
     );
   } else if (access.contextLoading) {
-    pageContent = <p className="rounded-xl border bg-card p-5 text-sm text-[var(--portal-muted)]" role="status">Loading business and branch access…</p>;
+    pageContent = <Loading label="Loading business and branch access…" className="rounded-xl border bg-card p-5" />;
   } else if (needsBranch && access.branches.length === 0) {
     pageContent = (
       <section className="rounded-2xl border bg-card p-6">
