@@ -16,6 +16,7 @@ import {
 const router = Router();
 const limit = rateLimit('auth', 30, 900);
 const registerLimit = rateLimit('auth-register', 5, 900);
+const googleLimit = rateLimit('auth-google', 40, 900);
 const verifyLimit = rateLimit('auth-register-verify', 10, 300);
 const resendLimit = rateLimit('auth-register-resend', 3, 900);
 const forgotPasswordLimit = rateLimit('auth-password-reset', 5, 900);
@@ -47,6 +48,9 @@ router.post(
   AuthController.resetPassword,
 );
 router.post('/login', limit, validateRequest(loginSchema), AuthController.login);
+router.get('/providers', AuthController.providers);
+router.get('/google', googleLimit, AuthController.googleStart);
+router.get('/google/callback', googleLimit, AuthController.googleCallback);
 router.post('/refresh', AuthController.refresh);
 router.post('/logout', AuthController.logout);
 router.get('/me', requireAuth, AuthController.me);

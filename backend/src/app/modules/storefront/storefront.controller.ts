@@ -69,4 +69,9 @@ const cloudinaryUploadSignature = catchAsync(async (req, res) => {
   send(res, { message: 'Cloudinary upload signature created', data: { cloudName, apiKey, timestamp, folder, signature } });
 });
 
-export const StorefrontController = { getStorefront, getDefaultStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability, updateBranding, cloudinaryUploadSignature };
+const listPickupBranches = catchAsync(async (req, res) => send(res, {
+  message: 'Pickup branches retrieved successfully',
+  data: await StorefrontService.listPickupBranches(slug(req), req.body),
+}));
+
+export const StorefrontController = { listPickupBranches, getStorefront, getDefaultStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability, updateBranding, cloudinaryUploadSignature };

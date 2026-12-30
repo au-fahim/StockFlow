@@ -3,7 +3,8 @@ model User {
   name         String
   email        String            @unique
   phone        String?
-  passwordHash String            @map("password_hash")
+  passwordHash String?           @map("password_hash")
+  googleId     String?           @unique @map("google_id")
   status       UserStatus
   createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)

@@ -5,7 +5,7 @@ import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
 import { storeBusiness } from '../../utils/store';
 import { returnDays } from '../returns/return.service';
-import type { TStorefrontListQuery } from './storefront.validation';
+import type { TPickupBranches, TStorefrontListQuery } from './storefront.validation';
 
 const notFound = () => new AppError(httpStatus.NOT_FOUND, 'Storefront resource not found');
 
@@ -219,4 +219,29 @@ const getBranchAvailability = async (businessSlug: string, branchId: string) => 
   };
 };
 
-export const StorefrontService = { getStorefront, getDefaultStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability, updateBranding, assertCanManageStorefront };
+/** Branches that sell every item and have enough free stock of each one right now. */
+const listPickupBranches = async (businessSlug: string, { items }: TPickupBranches) => {
+  const business = await getBusiness(businessSlug);
+  const wanted = new Map<string, number>();
+  for (const item of items) wanted.set(item.variantId, (wanted.get(item.variantId) ?? 0) + item.quantity);
+  const [branches, variants] = await Promise.all([
+    listBranches(businessSlug),
+    prisma.productVariant.findMany({
+      where: { id: { in: [...wanted.keys()] }, businessId: business.id, status: 'ACTIVE', deletedAt: null, product: publicProductWhere(business.id) },
+      select: {
+        id: true,
+        product: { select: { branchProducts: { where: { status: 'ACTIVE', isAvailable: true }, select: { branchId: true } } } },
+        inventoryBalances: { select: { branchId: true, quantityOnHand: true, quantityReserved: true, quantityDamaged: true } },
+      },
+    }),
+  ]);
+  if (variants.length !== wanted.size) return [];
+  return branches.filter((branch) => variants.every((variant) => {
+    const balance = variant.inventoryBalances.find((item) => item.branchId === branch.id);
+    return balance !== undefined
+      && variant.product.branchProducts.some((item) => item.branchId === branch.id)
+      && balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged >= (wanted.get(variant.id) ?? 0);
+  }));
+};
+
+export const StorefrontService = { listPickupBranches, getStorefront, getDefaultStorefront, listProducts, listCategories, listBranches, getProduct, getBranchAvailability, updateBranding, assertCanManageStorefront };

@@ -61,6 +61,12 @@ const secret = (name: string) => {
   return value;
 };
 
+const googleClientId = env.GOOGLE_CLIENT_ID?.trim() || '';
+const googleClientSecret = env.GOOGLE_CLIENT_SECRET?.trim() || '';
+if (Boolean(googleClientId) !== Boolean(googleClientSecret)) {
+  throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured together');
+}
+
 export default {
   environment: env.ENVIRONMENT,
   database_url: env.DATABASE_URL,
@@ -81,5 +87,6 @@ export default {
   // Which business the public storefront belongs to. Empty = the first business.
   store_slug: env.STORE_BUSINESS_SLUG,
   cloudinary: { cloudName: env.CLOUDINARY_CLOUD_NAME?.trim() || '', apiKey: env.CLOUDINARY_API_KEY?.trim() || '', apiSecret: env.CLOUDINARY_API_SECRET?.trim() || '' },
+  google: { clientId: googleClientId, clientSecret: googleClientSecret },
   ai: { base_url: env.AI_BASE_URL, api_key: env.AI_API_KEY, model: env.AI_MODEL },
 };

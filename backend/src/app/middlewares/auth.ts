@@ -71,6 +71,8 @@ export async function loadAuth(token: string): Promise<IAuthUser> {
     throw unauthenticated();
   }
   if (session.revokedAt || session.expiresAt <= new Date()) throw unauthenticated();
+  // Google sign-in is for customers. Someone who joins a team later must sign in with a password.
+  if (session.signInMethod === 'GOOGLE' && user.memberships.length) throw unauthenticated();
   const memberships = user.memberships.map((member) => ({
     id: member.id,
     businessId: member.businessId,

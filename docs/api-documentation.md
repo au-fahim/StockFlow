@@ -110,6 +110,9 @@ The following is the planned endpoint inventory for the architecture's functiona
 | ------ | --------------------------- | --------------- | ----------------------------------------------- |
 | POST   | `/auth/register`            | Public          | Register user; cannot self-assign business role |
 | POST   | `/auth/login`               | Public          | Authenticate and establish session              |
+| GET    | `/auth/providers`           | Public          | Which extra sign-in options are set up          |
+| GET    | `/auth/google`              | Public          | Start Google sign-in, customers only            |
+| GET    | `/auth/google/callback`     | Google          | Finish Google sign-in and open the shop         |
 | POST   | `/auth/logout`              | Authenticated   | Revoke current session                          |
 | POST   | `/auth/refresh`             | Refresh session | Rotate/refresh credentials                      |
 | GET    | `/auth/me`                  | Authenticated   | Current user and memberships                    |
@@ -265,6 +268,7 @@ POS orders use source `POS`, require branch and employee actor, and use shared O
 | GET    | `/storefront/:businessSlug/products`                        | Public   | Browse products            |
 | GET    | `/storefront/:businessSlug/categories`                      | Public   | Browse categories          |
 | GET    | `/storefront/:businessSlug/branches`                        | Public   | Public branches            |
+| POST   | `/storefront/:businessSlug/pickup-branches`                 | Public   | Branches that have every item in the bag |
 | GET    | `/storefront/:businessSlug/branches/:branchId/availability` | Public   | Public branch availability |
 | GET    | `/storefront/:businessSlug/products/:slug`                  | Public   | Product details            |
 | GET    | `/cart`                                                     | Customer | Own active cart            |

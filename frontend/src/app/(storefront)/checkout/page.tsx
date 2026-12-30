@@ -9,7 +9,9 @@ import { useCart } from '@/providers/CartContext';
 import { notify } from '@/libs/notify';
 import SearchSelect from '@/components/ui/SearchSelect';
 
+type PickupBranch = { id: string; name: string; address: string | null };
 type Placed = { id: string; orderNumber: string; orderStatus: string };
+type Confirmation = Placed & { branchName: string };
 type Attempt = { fingerprint: string; key: string; at: number };
 const ATTEMPT_KEY = 'stockflow-checkout-attempt';
 const ATTEMPT_MS = 30 * 60_000;
@@ -65,22 +67,28 @@ export default function CheckoutPage() {
   const [addresses, setAddresses] = useState<CustomerAddress[] | null>(null);
   const [addressId, setAddressId] = useState('');
   const [fulfillment, setFulfillment] = useState<'PICKUP' | 'DELIVERY'>('PICKUP');
+  const [pickup, setPickup] = useState<{ items: string; branches: PickupBranch[]; error: string } | null>(null);
+  const [chosenBranchId, setChosenBranchId] = useState('');
   const [result, setResult] = useState<{ request: string; quote: CheckoutQuote | null; error: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [order, setOrder] = useState<Placed | null>(null);
+  const [order, setOrder] = useState<Confirmation | null>(null);
   // Cart writes run one after another; overlapping ones would add quantities twice.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  const branchId = cartItems[0]?.branchId;
+  const cartBranchId = cartItems[0]?.branchId;
   const cartProblem = cartItems.some((item) => !item.variantId || !item.branchId)
     ? 'Your bag contains an item that is no longer available. Remove it and add it again from the shop.'
-    : cartItems.some((item) => item.branchId !== branchId)
-      ? 'All items must come from one branch. Clear your bag and shop from a single branch.'
+    : fulfillment === 'DELIVERY' && cartItems.some((item) => item.branchId !== cartBranchId)
+      ? 'All items must come from one branch for delivery. Clear your bag and shop from a single branch.'
       : '';
+  const pickupItems = cartItems.length && !cartProblem ? JSON.stringify(cartItems.map((item) => ({ variantId: item.variantId, quantity: item.quantity }))) : '';
+  const pickupReady = pickup?.items === pickupItems ? pickup : null;
+  const pickupBranch = pickupReady?.branches.length === 1 ? pickupReady.branches[0] : pickupReady?.branches.find((item) => item.id === chosenBranchId);
+  const branchId = fulfillment === 'PICKUP' ? pickupBranch?.id : cartBranchId;
   const needsAddress = fulfillment === 'DELIVERY' && !addressId;
-  const ready = Boolean(addresses && cartItems.length && !cartProblem && !needsAddress && !order);
+  const ready = Boolean(addresses && cartItems.length && !cartProblem && branchId && !needsAddress && !order);
   const request = ready
     ? JSON.stringify({
         items: cartItems.map((item) => ({ branchId, variantId: item.variantId, quantity: item.quantity })),
@@ -103,6 +111,16 @@ export default function CheckoutPage() {
       });
     return () => { active = false; };
   }, [router, attempt]);
+
+  useEffect(() => {
+    if (!pickupItems || order) return;
+    let active = true;
+    api<{ slug: string }>('/storefront')
+      .then((store) => api<PickupBranch[]>(`/storefront/${store.slug}/pickup-branches`, 'POST', { items: JSON.parse(pickupItems) }))
+      .then((branches) => { if (active) setPickup({ items: pickupItems, branches, error: '' }); })
+      .catch((problem: unknown) => { if (active) setPickup({ items: pickupItems, branches: [], error: errorMessage(problem, 'Could not check the pickup branches.') }); });
+    return () => { active = false; };
+  }, [pickupItems, order, attempt]);
 
   useEffect(() => {
     if (!request) return;
@@ -134,7 +152,7 @@ export default function CheckoutPage() {
       queue.current = submission.catch(() => undefined);
       const placed = await submission;
       sessionStorage.removeItem(ATTEMPT_KEY);
-      setOrder(placed);
+      setOrder({ ...placed, branchName: quote?.branch.name ?? 'the branch' });
       clearCart();
     } catch (problem) {
       if (signInAgain(problem)) router.replace(LOGIN);
@@ -149,7 +167,7 @@ export default function CheckoutPage() {
       <main className="container mx-auto max-w-xl px-4 py-24 text-center">
         <h1 className="font-display text-4xl">Order placed</h1>
         <p className="mt-4 text-muted">Order number <strong className="text-ink">{order.orderNumber}</strong></p>
-        <p className="mt-2 text-sm text-muted">The branch will confirm your order. You pay {fulfillment === 'PICKUP' ? 'at pickup' : 'on delivery'}.</p>
+        <p className="mt-2 text-sm text-muted">The branch will confirm your order. You pay {fulfillment === 'PICKUP' ? `when you pick it up at ${order.branchName}` : 'on delivery'}.</p>
         <Link href={`/dashboard/user/orders/${order.id}`} className="btn btn-primary mt-8">View this order</Link>
       </main>
     );
@@ -162,11 +180,13 @@ export default function CheckoutPage() {
       </main>
     );
   }
-  const problem = error || cartProblem || current?.error;
-  const canReload = Boolean(current?.error || (error && !addresses));
+  const pickupError = fulfillment === 'PICKUP' ? pickupReady?.error : '';
+  const problem = error || cartProblem || pickupError || current?.error;
+  const canReload = Boolean(current?.error || pickupError || (error && !addresses));
   const reload = () => {
     setError('');
     setResult(null);
+    setPickup(null);
     setAttempt((value) => value + 1);
   };
   const unavailable = quote?.items.filter((item) => !item.available) ?? [];
@@ -178,7 +198,20 @@ export default function CheckoutPage() {
       {problem && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-card p-4 text-sm text-red-700">{problem}{canReload && <button type="button" onClick={reload} className="ml-3 font-semibold underline">Try again</button>}</p>}
       <fieldset disabled={busy} className="mt-8 rounded-2xl border border-line bg-card p-5">
         <legend className="px-1 font-semibold">How would you like to get it?</legend>
-        <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'PICKUP'} onChange={() => setFulfillment('PICKUP')} />Pick up from {quote?.branch.name ?? 'the branch'} (pay at pickup)</label>
+        <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'PICKUP'} onChange={() => setFulfillment('PICKUP')} />Pick up from a branch (pay at pickup)</label>
+        {fulfillment === 'PICKUP' && !cartProblem && !pickupError && (
+          <div className="mb-3 ml-6 text-sm">
+            {!pickupReady ? <p role="status" className="text-muted">Checking which branches have your items…</p>
+              : !pickupReady.branches.length ? <p role="alert" className="text-red-700">No branch has everything in your bag right now. <Link href="/cart" className="underline">Change your bag</Link></p>
+              : pickupReady.branches.length === 1 ? <p className="text-muted">Pickup at <strong className="text-ink">{pickupReady.branches[0].name}</strong>{pickupReady.branches[0].address && `, ${pickupReady.branches[0].address}`}</p>
+              : (
+                <label className="block font-medium">Pickup branch
+                  <SearchSelect required value={chosenBranchId} onChange={setChosenBranchId} placeholder="Choose a branch" className="mt-2 w-full rounded-xl border border-line bg-card p-3 font-normal" options={pickupReady.branches.map((item) => ({ value: item.id, label: item.address ? `${item.name} — ${item.address}` : item.name }))} />
+                  {!pickupBranch && <span className="mt-2 block font-normal text-muted">Choose a branch to continue. These branches have all your items in stock.</span>}
+                </label>
+              )}
+          </div>
+        )}
         <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'DELIVERY'} onChange={() => setFulfillment('DELIVERY')} />Delivery (cash on delivery)</label>
         {fulfillment === 'DELIVERY' && addresses && (addresses.length ? (
           <label className="mt-3 block text-sm font-medium">Delivery address

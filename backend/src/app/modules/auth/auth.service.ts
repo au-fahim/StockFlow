@@ -8,7 +8,7 @@ import { redis } from '../../lib/redis';
 import AppError from '../../utils/appError';
 import { sendPasswordResetOtp, sendRegistrationOtp } from '../../utils/mailer';
 import { storeBusiness } from '../../utils/store';
-import type { Prisma } from '../../../generated/prisma/client';
+import type { Prisma, SignInMethod } from '../../../generated/prisma/client';
 import type {
   IDevice,
   TAuthTokens,
@@ -66,15 +66,17 @@ export const signAccess = (userId: string, sessionId: string, seconds = ACCESS_S
     algorithm: 'HS256',
   });
 
-async function startSession(
+export async function startSession(
   tx: Prisma.TransactionClient,
   userId: string,
   device: IDevice,
+  signInMethod: SignInMethod = 'PASSWORD',
 ): Promise<TAuthTokens> {
   const secret = randomBytes(32).toString('hex');
   const session = await tx.session.create({
     data: {
       userId,
+      signInMethod,
       tokenHash: hash(secret),
       userAgent: device.userAgent.slice(0, 200),
       ipAddress: device.ipAddress,
@@ -211,7 +213,7 @@ const verifyRegistration = async (payload: TVerifyRegistrationPayload, device: I
 
 const login = async (payload: TLoginPayload, device: IDevice) => {
   const user = await prisma.user.findUnique({ where: { email: payload.email.toLowerCase() } });
-  const valid = user && (await bcrypt.compare(payload.password, user.passwordHash));
+  const valid = user?.passwordHash && (await bcrypt.compare(payload.password, user.passwordHash));
   if (!user || user.deletedAt || !valid) {
     throw new AppError(status.UNAUTHORIZED, 'Wrong email or password');
   }
@@ -344,6 +346,9 @@ const changePassword = async (
   payload: TChangePasswordPayload,
 ) => {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  if (!user.passwordHash) {
+    throw new AppError(status.CONFLICT, 'This account has no password yet. Sign out and use “Forgot your password?” to create one');
+  }
   if (!(await bcrypt.compare(payload.currentPassword, user.passwordHash))) {
     throw new AppError(status.FORBIDDEN, 'Current password is wrong');
   }

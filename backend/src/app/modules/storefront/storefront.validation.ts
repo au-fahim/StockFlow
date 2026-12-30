@@ -27,4 +27,9 @@ export const storefrontBrandingSchema = z.object({
   homeSections: z.object({ highlighted: z.array(z.string().uuid('Product group contains an invalid product ID')).max(20), trending: z.array(z.string().uuid('Product group contains an invalid product ID')).max(20), newArrivals: z.array(z.string().uuid('Product group contains an invalid product ID')).max(20), mostWanted: z.array(z.string().uuid('Product group contains an invalid product ID')).max(20), hotSelling: z.array(z.string().uuid('Product group contains an invalid product ID')).max(20) }).strict(),
 }).strict();
 
+export const pickupBranchesSchema = z.object({
+  items: z.array(z.object({ variantId: uuid, quantity: z.number().int().min(1).max(10000) }).strict()).min(1).max(100),
+}).strict();
+
+export type TPickupBranches = z.infer<typeof pickupBranchesSchema>;
 export type TStorefrontListQuery = z.infer<typeof storefrontListQuerySchema>;

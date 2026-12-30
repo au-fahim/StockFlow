@@ -105,7 +105,7 @@ export default function Navbar() {
         <div className="container mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-6">
           <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label={`${brand.name} home`}>
             <StoreLogo url={brand.logoUrl} size={34} fallback={<Image src="/logo.png" alt="" width={34} height={34} className="object-contain" />} />
-            <span className="logo-text line-clamp-1 max-w-[46vw] break-all text-[28px] leading-tight text-ink sm:text-[34px] lg:max-w-72">{brand.name}</span>
+            <span className="logo-text line-clamp-1 max-w-[46vw] pr-1.5 break-all text-[28px] leading-tight text-ink sm:text-[34px] lg:max-w-72">{brand.name}</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-8" aria-label="Main">
