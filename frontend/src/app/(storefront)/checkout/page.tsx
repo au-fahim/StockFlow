@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, errorMessage, type CheckoutQuote, type CustomerAddress } from '@/libs/api';
 import { formatPrice } from '@/libs/site';
 import { useCart } from '@/providers/CartContext';
+import { notify } from '@/libs/notify';
 
 type Placed = { id: string; orderNumber: string; orderStatus: string };
 type Attempt = { fingerprint: string; key: string; at: number };
@@ -136,7 +137,7 @@ export default function CheckoutPage() {
       clearCart();
     } catch (problem) {
       if (signInAgain(problem)) router.replace(LOGIN);
-      else setError(errorMessage(problem, 'Could not place the order.'));
+      else notify.error(errorMessage(problem, 'Could not place the order.'));
     } finally {
       setBusy(false);
     }
@@ -173,20 +174,20 @@ export default function CheckoutPage() {
       <p className="eyebrow">Checkout</p>
       <h1 className="mt-2 font-display text-4xl">Place your order</h1>
       <p className="mt-3 text-sm text-muted">Prices and stock are checked with the branch before you order.</p>
-      {problem && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700">{problem}{canReload && <button type="button" onClick={reload} className="ml-3 font-semibold underline">Try again</button>}</p>}
-      <fieldset disabled={busy} className="mt-8 rounded-2xl border border-line bg-white p-5">
+      {problem && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-card p-4 text-sm text-red-700">{problem}{canReload && <button type="button" onClick={reload} className="ml-3 font-semibold underline">Try again</button>}</p>}
+      <fieldset disabled={busy} className="mt-8 rounded-2xl border border-line bg-card p-5">
         <legend className="px-1 font-semibold">How would you like to get it?</legend>
         <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'PICKUP'} onChange={() => setFulfillment('PICKUP')} />Pick up from {quote?.branch.name ?? 'the branch'} (pay at pickup)</label>
         <label className="flex gap-3 py-2 text-sm"><input type="radio" name="fulfillment" checked={fulfillment === 'DELIVERY'} onChange={() => setFulfillment('DELIVERY')} />Delivery (cash on delivery)</label>
         {fulfillment === 'DELIVERY' && addresses && (addresses.length ? (
           <label className="mt-3 block text-sm font-medium">Delivery address
-            <select value={addressId} onChange={(event) => setAddressId(event.target.value)} className="mt-2 block w-full rounded-xl border border-line bg-white p-3">
+            <select value={addressId} onChange={(event) => setAddressId(event.target.value)} className="mt-2 block w-full rounded-xl border border-line bg-card p-3">
               {addresses.map((address) => <option key={address.id} value={address.id}>{address.label || address.recipientName} — {address.line1}, {address.city}</option>)}
             </select>
           </label>
         ) : <p className="mt-3 text-sm text-muted">Add an address in <Link className="underline" href="/dashboard/user/addresses">your account</Link> before choosing delivery.</p>)}
       </fieldset>
-      <section className="mt-5 rounded-2xl border border-line bg-white p-5">
+      <section className="mt-5 rounded-2xl border border-line bg-card p-5">
         <h2 className="font-semibold">Order summary</h2>
         <ul className="mt-4 divide-y divide-line">
           {(quote?.items.map((item) => ({ key: item.variantId, name: `${item.productName} · ${item.variantName}`, quantity: item.quantity, total: Number(item.lineTotal) }))

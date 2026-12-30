@@ -69,12 +69,12 @@ export default function ProductCard({
 
         <div className="absolute top-3 left-3 z-[2] flex flex-col items-start gap-1.5 pointer-events-none">
           {onSale && (
-            <span className="bg-signal text-white text-xs font-semibold px-2.5 py-1 rounded-full">
+            <span className="bg-signal text-destructive-foreground text-xs font-semibold px-2.5 py-1 rounded-full">
               −{discountPercent(product)}%
             </span>
           )}
           {product.isNew && (
-            <span className="bg-white/90 backdrop-blur text-ink text-xs font-semibold px-2.5 py-1 rounded-full">New</span>
+            <span className="bg-card/90 backdrop-blur text-ink text-xs font-semibold px-2.5 py-1 rounded-full">New</span>
           )}
         </div>
 
@@ -85,12 +85,12 @@ export default function ProductCard({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.25, ease: ease.out }}
-              className="flex items-center justify-center gap-2 h-11 rounded-full bg-white/95 backdrop-blur text-sm font-semibold text-success shadow-lg"
+              className="flex items-center justify-center gap-2 h-11 rounded-full bg-card/95 backdrop-blur text-sm font-semibold text-success shadow-lg"
             >
               <Check size={16} /> In your bag
             </m.div>
           ) : needsSize ? (
-            <div className="rounded-2xl bg-white/95 backdrop-blur p-2.5 shadow-lg">
+            <div className="rounded-2xl bg-card/95 backdrop-blur p-2.5 shadow-lg">
               <p className="text-xs font-semibold text-muted text-center mb-2">Quick add</p>
               <div className="flex flex-wrap justify-center gap-1.5">
                 {sizes!.map((s) => (
@@ -99,7 +99,7 @@ export default function ProductCard({
                     type="button"
                     onClick={() => add(s)}
                     aria-label={`Add ${title}, size ${s}, to cart`}
-                    className="min-w-9 h-9 px-2 rounded-full text-xs font-semibold border border-line hover:bg-ink hover:text-white hover:border-ink active:scale-95 transition-all"
+                    className="min-w-9 h-9 px-2 rounded-full text-xs font-semibold border border-line hover:bg-ink hover:text-surface hover:border-ink active:scale-95 transition-all"
                   >
                     {s}
                   </button>

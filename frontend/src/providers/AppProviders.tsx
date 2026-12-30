@@ -1,7 +1,8 @@
 "use client";
 
 import { LazyMotion, MotionConfig } from 'framer-motion';
-import { Toaster } from 'sonner';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import Notifications from '@/components/ui/Notifications';
 
 // Animation features are code-split and fetched after the page is interactive.
 const loadMotionFeatures = () => import('@/libs/motion-features').then((mod) => mod.default);
@@ -13,14 +14,8 @@ export default function AppProviders({ children }: { children: React.ReactNode }
       {/* "user" honours the OS reduce-motion setting for every framer-motion animation. */}
       <MotionConfig reducedMotion="user">
         {children}
-        <Toaster
-          position="bottom-right"
-          offset={20}
-          mobileOffset={16}
-          gap={10}
-          visibleToasts={3}
-          toastOptions={{ unstyled: true }}
-        />
+        <Notifications />
+        <ConfirmDialog />
       </MotionConfig>
     </LazyMotion>
   );

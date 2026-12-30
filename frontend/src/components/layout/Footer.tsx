@@ -40,7 +40,7 @@ export default function Footer() {
   const socials = socialIcons.filter((s) => site.socials[s.key]);
 
   return (
-    <footer className="bg-ink text-white/75 mt-auto">
+    <footer className="bg-solid text-white/75 mt-auto">
       <div className="container mx-auto px-4 sm:px-6 pt-20 pb-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-14 border-b border-white/10">
           <div className="lg:col-span-5">
@@ -84,7 +84,7 @@ export default function Footer() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={label}
-                      className="w-10 h-10 flex items-center justify-center rounded-full border border-white/15 text-white hover:bg-white hover:text-ink transition-colors"
+                      className="w-10 h-10 flex items-center justify-center rounded-full border border-white/15 text-white hover:bg-white hover:text-solid transition-colors"
                     >
                       <Icon size={14} />
                     </a>

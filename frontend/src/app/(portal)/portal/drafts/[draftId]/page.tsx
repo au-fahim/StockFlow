@@ -8,6 +8,7 @@ import { actionClass, Badge, Card, dateTime, Details, Field, inputClass, label, 
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Category, type ProductDraft } from '@/libs/api';
 import { formatAttributes, parseAttributes } from '@/utils/attributes';
+import { confirmAction } from '@/libs/confirm';
 
 type Job = { id: string; status: string; model: string; errorCode: string | null; createdAt: string; completedAt: string | null };
 
@@ -19,7 +20,7 @@ export default function DraftPage() {
   const draft = useRemote<ProductDraft>(membership && path);
   const job = useRemote<Job>(draft.data && `/ai/product-onboarding/${draft.data.jobId}`);
   const categories = useRemote<Category[]>(business && `/businesses/${business.id}/categories?status=ACTIVE`);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const [rejecting, setRejecting] = useState(false);
   const [rows, setRows] = useState([0]);
 
@@ -68,7 +69,7 @@ export default function DraftPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="AI product draft" title={data?.title ?? 'Draft'} back={{ href: '/portal/drafts', label: 'Back to drafts' }}>{data && <Badge value={data.status} />}</PageHeader>
-      <Notice error={error || draft.error} notice={notice} />
+      <Notice error={draft.error} />
       {draft.loading && <Message>Loading draft…</Message>}
       {data && (
         <>
@@ -88,7 +89,7 @@ export default function DraftPage() {
               {editable && (
                 <div className="mt-5 flex flex-wrap gap-2">
                   <button type="submit" className={primaryClass} disabled={busy}>Save draft</button>
-                  <button type="button" className={secondaryClass} disabled={busy} onClick={() => { if (window.confirm('Submit the last saved version for Admin review?')) void run(() => api(`${path}/submit-for-review`, 'POST'), 'Submitted for review.'); }}>Submit for review</button>
+                  <button type="button" className={secondaryClass} disabled={busy} onClick={() => { void confirmAction('Submit the last saved version for Admin review?', 'Submit', false).then((yes) => { if (yes) void run(() => api(`${path}/submit-for-review`, 'POST'), 'Submitted for review.'); }); }}>Submit for review</button>
                 </div>
               )}
             </form>

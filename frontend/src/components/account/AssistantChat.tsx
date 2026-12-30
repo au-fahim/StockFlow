@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { History, MessageCircle, Plus, Trash2, X } from 'lucide-react';
 import { api, ApiError, errorMessage } from '@/libs/api';
 import { field, panel } from './ui';
+import { notify } from '@/libs/notify';
 
 interface Conversation {
   id: string;
@@ -21,15 +22,14 @@ export default function AssistantChat() {
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<Line[]>([]);
   const [history, setHistory] = useState<Conversation[] | null>(null);
-  const [notice, setNotice] = useState('');
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
-    setNotice('');
     try {
       await action();
     } catch (problem) {
-      setNotice(problem instanceof ApiError && problem.status === 401 ? 'Sign in to keep and reopen your chats.' : errorMessage(problem));
+      if (problem instanceof ApiError && problem.status === 401) notify.info('Sign in to keep and reopen your chats.');
+      else notify.error(errorMessage(problem));
     } finally {
       setBusy(false);
     }
@@ -38,7 +38,6 @@ export default function AssistantChat() {
     setConversationId(null);
     setLog([]);
     setHistory(null);
-    setNotice('');
   };
   const showHistory = () => void run(async () => setHistory(await api<Conversation[]>('/ai/conversations')));
   const resume = (id: string) => void run(async () => {
@@ -76,7 +75,7 @@ export default function AssistantChat() {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-label="Open shopping assistant" className="fixed bottom-5 left-5 z-40 h-13 w-13 rounded-full bg-ink p-3.5 text-white shadow-lg print:hidden">
+      <button type="button" onClick={() => setOpen(true)} aria-label="Open shopping assistant" className="fixed bottom-5 left-5 z-40 h-13 w-13 rounded-full bg-ink p-3.5 text-surface shadow-lg ring-1 ring-surface/25 print:hidden">
         <MessageCircle size={24} />
       </button>
     );
@@ -89,7 +88,6 @@ export default function AssistantChat() {
         <button type="button" onClick={history ? () => setHistory(null) : showHistory} disabled={busy} aria-label="Previous chats" aria-pressed={Boolean(history)} title="Previous chats"><History size={20} /></button>
         <button type="button" onClick={() => setOpen(false)} aria-label="Close chat"><X size={20} /></button>
       </div>
-      {notice && <p role="alert" className="text-sm text-muted">{notice}</p>}
       {history ? (
         <ul className="flex-1 overflow-auto text-sm">
           {history.length === 0 && <li className="text-muted">No previous chats.</li>}
@@ -106,7 +104,7 @@ export default function AssistantChat() {
             {log.length === 0 && <p className="text-muted">Ask about a product price, stock, returns or your order.</p>}
             {log.map((line, index) => (
               // The log only grows, so the position is a stable key.
-              <p key={index} className={`whitespace-pre-line rounded-2xl px-3 py-2 ${line.mine ? 'ml-8 bg-ink text-white' : 'mr-8 bg-well'}`}>{line.text}</p>
+              <p key={index} className={`whitespace-pre-line rounded-2xl px-3 py-2 ${line.mine ? 'ml-8 bg-ink text-surface' : 'mr-8 bg-well'}`}>{line.text}</p>
             ))}
             {busy && <p className="text-muted">Typing…</p>}
           </div>

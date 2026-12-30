@@ -41,7 +41,7 @@ export default function Contact() {
           </div>
         </FadeIn>
 
-        <FadeIn delay={0.3} className="bg-white p-8 rounded-3xl border border-line">
+        <FadeIn delay={0.3} className="bg-card p-8 rounded-3xl border border-line">
           <ContactForm />
         </FadeIn>
       </div>

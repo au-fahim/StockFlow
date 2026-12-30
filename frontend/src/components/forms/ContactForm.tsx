@@ -3,7 +3,7 @@
 import { site } from '@/libs/site';
 
 const inputClass =
-  'w-full px-4 py-3 bg-white border border-line rounded focus:outline-none focus:border-accent shadow-sm';
+  'w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent shadow-sm';
 
 export default function ContactForm() {
   // There is no contact API, so the message opens in the visitor's own email app.

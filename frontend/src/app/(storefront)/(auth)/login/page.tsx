@@ -12,7 +12,7 @@ export default function Login() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { run, busy, message } = useAction();
+  const { run, busy } = useAction();
   const demoEmail = process.env.NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL ?? '';
   const demoPassword = process.env.NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD ?? '';
   const demoConfigured = Boolean(demoEmail && demoPassword);
@@ -28,8 +28,8 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white py-24 px-6">
-      <div className="w-full max-w-md bg-white p-8 rounded-2xl border border-line">
+    <div className="min-h-screen flex items-center justify-center bg-card py-24 px-6">
+      <div className="w-full max-w-md bg-card p-8 rounded-2xl border border-line">
         <h1 className="font-display text-4xl text-center mb-8">Welcome Back</h1>
         
         <form className="space-y-6" onSubmit={handleSubmit}>
@@ -37,7 +37,7 @@ export default function Login() {
             <label className="block font-medium mb-2">Email Address</label>
             <input 
               type="email" 
-              className="w-full px-4 py-3 bg-white border border-line rounded focus:outline-none focus:border-accent"
+              className="w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -48,7 +48,7 @@ export default function Login() {
             <label className="block font-medium mb-2">Password</label>
             <input 
               type="password" 
-              className="w-full px-4 py-3 bg-white border border-line rounded focus:outline-none focus:border-accent"
+              className="w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -56,8 +56,6 @@ export default function Login() {
           </div>
 
           <p className="text-right text-sm"><Link href="/forgot-password" className="text-accent font-medium hover:underline">Forgot your password?</Link></p>
-
-          {message && <p role="alert" className="text-sm text-red-600">{message}</p>}
 
           <button type="submit" className="btn btn-primary w-full" disabled={busy}>
             Sign In

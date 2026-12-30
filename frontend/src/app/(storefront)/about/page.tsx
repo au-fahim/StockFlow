@@ -6,7 +6,7 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen bg-surface">
       {/* Hero Section */}
-      <div className="relative w-full h-[400px] bg-ink flex items-center justify-center text-center">
+      <div className="relative w-full h-[400px] bg-solid flex items-center justify-center text-center">
         <div className="absolute inset-0 bg-black/10 z-0"></div>
         <div className="relative z-10 px-6">
           <h1 className="font-display text-5xl md:text-7xl text-white mb-4">About StockFlow</h1>
@@ -60,7 +60,7 @@ export default function AboutPage() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            <div className="bg-white p-8 text-center rounded-3xl">
+            <div className="bg-card p-8 text-center rounded-3xl">
               <div className="w-16 h-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-6 ">
                 <Gem size={26} strokeWidth={1.6} aria-hidden="true" />
               </div>
@@ -69,7 +69,7 @@ export default function AboutPage() {
                 We source only the finest materials to ensure our garments stand the test of time.
               </p>
             </div>
-            <div className="bg-white p-8 text-center rounded-3xl">
+            <div className="bg-card p-8 text-center rounded-3xl">
               <div className="w-16 h-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-6 ">
                 <Leaf size={26} strokeWidth={1.6} aria-hidden="true" />
               </div>
@@ -78,7 +78,7 @@ export default function AboutPage() {
                 Committed to minimizing our environmental footprint through mindful production.
               </p>
             </div>
-            <div className="bg-white p-8 text-center rounded-3xl">
+            <div className="bg-card p-8 text-center rounded-3xl">
               <div className="w-16 h-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-6 ">
                 <HeartHandshake size={26} strokeWidth={1.6} aria-hidden="true" />
               </div>

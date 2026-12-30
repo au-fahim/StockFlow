@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, label, Message, Modal, money, Notice, PageHeader, primaryClass, text, toIso, toLocalInput } from '@/components/portal/ui';
+import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, label, Message, Modal, money, PageHeader, primaryClass, text, toIso, toLocalInput } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type DeliveryAreaType, type DeliveryPolicy } from '@/libs/api';
+import { confirmAction } from '@/libs/confirm';
 
 const areas: { value: DeliveryAreaType; label: string }[] = [
   { value: 'ALL', label: 'Everywhere' },
@@ -20,7 +21,7 @@ export default function DeliveryPage() {
   // Admins without a selected branch work on the whole business; everyone else on one branch.
   const collection = !base || !membership || membership.role === 'STAFF' ? null : selectedBranch ? `${base}/branches/${selectedBranch.id}/delivery-policies` : isAdmin ? `${base}/delivery-policies` : null;
   const policies = useRemote<DeliveryPolicy[]>(collection);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const [editing, setEditing] = useState<DeliveryPolicy | 'new' | null>(null);
   const [areaType, setAreaType] = useState<DeliveryAreaType>('ALL');
   const policy = editing && editing !== 'new' ? editing : null;
@@ -57,7 +58,6 @@ export default function DeliveryPage() {
       <PageHeader eyebrow="Online orders" title="Delivery policies" description="Checkout uses the most specific active policy. A branch policy always wins over a business-wide one. Without a matching policy, customers cannot choose delivery.">
         <button type="button" className={primaryClass} onClick={() => open('new')}>Add policy</button>
       </PageHeader>
-      {!editing && <Notice error={error} notice={notice} />}
       <Card title={selectedBranch ? `${selectedBranch.name} policies` : 'All policies'} description={selectedBranch ? 'Business-wide policies also apply here but are not listed.' : 'Business-wide and branch policies'}>
         <DataTable
           columns={['Policy', 'Applies to', 'Area', 'Fee', 'Schedule', 'Status', 'Actions']}
@@ -75,7 +75,7 @@ export default function DeliveryPage() {
               <Badge key="status" value={item.isActive ? 'ACTIVE' : 'INACTIVE'} />,
               <div key="actions" className="flex gap-1.5">
                 <button type="button" className={actionClass} onClick={() => open(item)}>Edit</button>
-                {item.isActive && <button type="button" className={actionClass} disabled={busy} onClick={() => { if (window.confirm(`Deactivate “${item.name}”?`)) void run(() => api(`${collection}/${item.id}`, 'DELETE'), 'Policy deactivated.'); }}>Deactivate</button>}
+                {item.isActive && <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction(`Deactivate “${item.name}”?`, 'Deactivate', true).then((yes) => { if (yes) void run(() => api(`${collection}/${item.id}`, 'DELETE'), 'Policy deactivated.'); }); }}>Deactivate</button>}
               </div>,
             ],
           }))}
@@ -83,7 +83,6 @@ export default function DeliveryPage() {
       </Card>
       {editing && (
         <Modal title={policy ? 'Edit delivery policy' : 'Add delivery policy'} onClose={() => setEditing(null)}>
-          <Notice error={error} />
           <form onSubmit={(event) => void save(event)} className="grid gap-4 sm:grid-cols-2">
             <Field label="Name"><input name="name" required minLength={2} maxLength={100} defaultValue={policy?.name} className={inputClass} /></Field>
             <Field label="Fee"><input name="fee" type="number" required min={0} step="0.01" defaultValue={policy?.fee} className={inputClass} /></Field>

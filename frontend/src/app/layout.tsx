@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import AppProviders from '@/providers/AppProviders';
 import { site, siteUrl } from '@/libs/site';
+import { themeScript } from '@/libs/theme';
 
 const inter = Inter({
   variable: '--font-inter',
@@ -28,7 +29,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#FBF9F6',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FBF9F6' },
+    { media: '(prefers-color-scheme: dark)', color: '#121110' },
+  ],
 };
 
 export default function RootLayout({
@@ -37,11 +41,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body suppressHydrationWarning className={`${inter.variable} ${playfair.variable} font-sans antialiased min-h-screen overflow-x-hidden`}>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100 focus:bg-ink focus:text-white focus:px-4 focus:py-2 focus:rounded-full"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100 focus:bg-ink focus:text-surface focus:px-4 focus:py-2 focus:rounded-full"
         >
           Skip to content
         </a>

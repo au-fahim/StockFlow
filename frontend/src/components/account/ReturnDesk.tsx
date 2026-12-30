@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { api, type Me } from '@/libs/api';
 import { useAction, useData } from '@/hook/useApi';
-import { panel, small } from './ui';
+import { field, panel, small } from './ui';
 
 interface Return {
   id: string;
@@ -20,12 +21,12 @@ interface Refund {
 
 function Refunds({ version }: { version: string }) {
   const { data, error, load } = useData<Refund[]>(`/refunds?v=${version}`);
-  const { run, busy, message } = useAction(load);
+  const { run, busy } = useAction(load);
   const act = (id: string, action: string) => run(() => api(`/refunds/${id}/${action}`, 'POST'), 'Saved');
   return (
     <section className={panel}>
       <h2 className="text-xl font-bold mb-2">Refunds</h2>
-      {(error || message) && <p role="status" className="text-sm mb-2">{error || message}</p>}
+      {error && <p role="alert" className="text-sm mb-2">{error}</p>}
       {data?.length === 0 && <p className="text-muted text-sm">No refunds yet.</p>}
       {data?.map((f) => (
         <div key={f.id} className="flex flex-wrap items-center gap-2 py-3 border-t border-line text-sm">
@@ -48,14 +49,15 @@ function Refunds({ version }: { version: string }) {
 export default function ReturnDesk() {
   const me = useData<Me>('/auth/me');
   const { data, error, load } = useData<Return[]>('/returns');
-  const { run, busy, message } = useAction(load);
+  const { run, busy } = useAction(load);
+  const [rejecting, setRejecting] = useState<string | null>(null);
   const role = me.data?.membership?.role;
   if (me.data && !role) return <p className={panel}>This page is for store staff.</p>;
   const decides = role === 'ADMIN' || role === 'MANAGER';
 
   return (
     <div className="space-y-6">
-      {(error || message) && <p role="status" className={panel}>{error || message}</p>}
+      {error && <p role="alert" className={panel}>{error}</p>}
       <section className={panel}>
         <h2 className="text-xl font-bold mb-2">Return requests</h2>
         {data?.length === 0 && <p className="text-muted text-sm">No return requests.</p>}
@@ -96,10 +98,7 @@ export default function ReturnDesk() {
                   type="button"
                   className={small}
                   disabled={busy}
-                  onClick={() => {
-                    const note = window.prompt('Reason for rejecting');
-                    if (note) run(() => api(`/returns/${r.id}/reject`, 'POST', { note }), 'Return rejected');
-                  }}
+                  onClick={() => setRejecting(rejecting === r.id ? null : r.id)}
                 >
                   Reject
                 </button>
@@ -110,6 +109,22 @@ export default function ReturnDesk() {
                 </button>
               )}
             </div>
+            {rejecting === r.id && (
+              <form
+                className="flex flex-wrap gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const note = String(new FormData(event.currentTarget).get('note')).trim();
+                  void run(async () => {
+                    await api(`/returns/${r.id}/reject`, 'POST', { note });
+                    setRejecting(null);
+                  }, 'Return rejected');
+                }}
+              >
+                <input name="note" required autoFocus maxLength={300} aria-label="Reason for rejecting" placeholder="Reason for rejecting" className={`${field} min-w-48 flex-1`} />
+                <button type="submit" className={small} disabled={busy}>Confirm rejection</button>
+              </form>
+            )}
           </div>
         ))}
       </section>
