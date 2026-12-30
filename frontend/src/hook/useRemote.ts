@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiPage, errorMessage, type PageMeta } from '@/libs/api';
+import { notify } from '@/libs/notify';
 
 interface Result<T> {
   path: string;
@@ -42,26 +43,22 @@ export function useRemote<T>(path: string | null) {
   };
 }
 
-/** Runs one write at a time and keeps its outcome for display. */
+/** Runs one write at a time and reports its outcome in a toast. */
 export function useSubmit() {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
 
   const submit = async (action: () => Promise<unknown>, success = 'Saved.') => {
     setBusy(true);
-    setError('');
-    setNotice('');
     try {
       await action();
-      setNotice(success);
+      notify.success(success);
       return true;
     } catch (problem) {
-      setError(errorMessage(problem));
+      notify.error(errorMessage(problem));
       return false;
     } finally {
       setBusy(false);
     }
   };
-  return { submit, busy, error, notice };
+  return { submit, busy };
 }

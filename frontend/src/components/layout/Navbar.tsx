@@ -12,6 +12,7 @@ import SearchForm from '@/components/layout/SearchForm';
 import { mainNav, site } from '@/libs/site';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
 import { api } from '@/libs/api';
+import ThemeToggle from '@/components/ui/ThemeToggle';
 import ReturnWindow from '@/components/storefront/ReturnWindow';
 
 const iconButton =
@@ -76,7 +77,7 @@ export default function Navbar() {
           animate={badgeControls}
           exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.15 } }}
           aria-hidden="true"
-          className="absolute top-1 right-0.5 bg-accent text-white text-[11px] font-semibold min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full ring-2 ring-surface tabular-nums"
+          className="absolute top-1 right-0.5 bg-accent text-primary-foreground text-[11px] font-semibold min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full ring-2 ring-surface tabular-nums"
         >
           {cartCount}
         </m.span>
@@ -86,7 +87,7 @@ export default function Navbar() {
 
   return (
     <>
-      <div className="bg-ink text-white/90 text-xs tracking-wide py-2.5 text-center px-4">
+      <div className="bg-solid text-white/90 text-xs tracking-wide py-2.5 text-center px-4">
         Pick up in store or get it delivered ·{' '}
         <Link href="/returns" className="underline underline-offset-2 hover:text-white">
           <ReturnWindow />
@@ -152,7 +153,7 @@ export default function Navbar() {
                         style={{ transformOrigin: 'top center' }}
                         className="absolute left-1/2 -translate-x-1/2 top-full pt-3 z-50"
                       >
-                        <div className="bg-white rounded-2xl shadow-[0_24px_60px_-20px_rgb(0_0_0/0.25)] ring-1 ring-line p-6 grid grid-cols-[1fr_1fr_auto] gap-x-8 w-[480px]">
+                        <div className="bg-card rounded-2xl shadow-[0_24px_60px_-20px_rgb(0_0_0/0.25)] ring-1 ring-line p-6 grid grid-cols-[1fr_1fr_auto] gap-x-8 w-[480px]">
                           <div className="col-span-2">
                             <p className="eyebrow mb-3">Categories</p>
                             <div className="grid grid-cols-2 gap-x-8 gap-y-1">
@@ -195,7 +196,8 @@ export default function Navbar() {
 
           <div className="flex items-center gap-1">
             <SearchForm className="hidden lg:block w-60 mr-2" />
-            <Link href={customerSignedIn ? '/dashboard/user' : '/login'} className={`${iconButton} hidden md:inline-flex`} aria-label={customerSignedIn ? 'My account' : 'Account'} title={customerSignedIn ? 'My account' : 'Account'}>
+            <ThemeToggle className="hidden! text-ink md:inline-flex!" />
+            <Link href={customerSignedIn ? '/dashboard/user' : '/login'} className={`${iconButton} hidden! md:inline-flex!`} aria-label={customerSignedIn ? 'My account' : 'Account'} title={customerSignedIn ? 'My account' : 'Account'}>
               <User size={21} strokeWidth={1.6} />
             </Link>
             <button type="button" onClick={toggleCart} className={iconButton} aria-label={`Open cart, ${cartCount} items`}>
@@ -205,7 +207,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen((o) => !o)}
-              className={`${iconButton} md:hidden`}
+              className={`${iconButton} md:hidden!`}
               aria-expanded={isMobileMenuOpen}
               aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
             >
@@ -240,15 +242,18 @@ export default function Navbar() {
                     <Link
                       key={c.slug}
                       href={`/shop?category=${c.slug}`}
-                      className="px-4 py-2 rounded-full bg-well text-sm hover:bg-ink hover:text-white transition-colors"
+                      className="px-4 py-2 rounded-full bg-well text-sm hover:bg-ink hover:text-surface transition-colors"
                     >
                       {c.name}
                     </Link>
                   ))}
                 </div>
-                <Link href={customerSignedIn ? '/dashboard/user' : '/login'} className="mt-5 pt-5 border-t border-line flex items-center gap-2 text-sm">
-                  <User size={18} /> {customerSignedIn ? 'My account' : 'Account'}
-                </Link>
+                <div className="mt-5 flex items-center justify-between border-t border-line pt-3">
+                  <Link href={customerSignedIn ? '/dashboard/user' : '/login'} className="flex min-h-11 items-center gap-2 text-sm">
+                    <User size={18} /> {customerSignedIn ? 'My account' : 'Account'}
+                  </Link>
+                  <ThemeToggle className="text-ink" />
+                </div>
               </nav>
             </m.div>
           )}

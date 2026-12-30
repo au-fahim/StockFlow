@@ -9,7 +9,7 @@ import { api, type Business } from '@/libs/api';
 export default function BusinessSettingsPage() {
   const { business, reload: reloadWorkspace } = usePortalAccess();
   const record = useRemote<Business>(business && `/businesses/${business.id}`);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const data = record.data;
   const days = data?.settings?.returnWindowDays;
 
@@ -36,7 +36,7 @@ export default function BusinessSettingsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader eyebrow="Admin management" title="Business settings" description="These details apply to every branch and to the online store." />
-      <Notice error={error || record.error} notice={notice} />
+      <Notice error={record.error} />
       {record.loading && <Message>Loading settings…</Message>}
       {data && (
         <>

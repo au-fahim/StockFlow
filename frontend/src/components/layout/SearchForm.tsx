@@ -23,7 +23,7 @@ export default function SearchForm({ className = '' }: { className?: string }) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search products"
         aria-label="Search products"
-        className="w-full h-11 pl-11 pr-4 rounded-full bg-well border border-transparent text-sm text-ink placeholder:text-muted focus:outline-none focus:bg-white focus:border-line focus:ring-4 focus:ring-accent/10 transition-all"
+        className="w-full h-11 pl-11 pr-4 rounded-full bg-well border border-transparent text-sm text-ink placeholder:text-muted focus:outline-none focus:bg-card focus:border-line focus:ring-4 focus:ring-accent/10 transition-all"
       />
     </form>
   );

@@ -5,8 +5,9 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { UserPlus, UsersRound } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { api, type BusinessMember, type MembershipRole } from '@/libs/api';
+import { notify } from '@/libs/notify';
 
-const field = 'mt-1 w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[var(--portal-text)] focus:border-[var(--portal-green)] focus:outline-none focus:ring-2 focus:ring-[var(--portal-green)]/15';
+const field = 'mt-1 w-full rounded-xl border bg-card px-3.5 py-2.5 text-sm text-[var(--portal-text)] focus:border-[var(--portal-green)] focus:outline-none focus:ring-2 focus:ring-[var(--portal-green)]/15';
 
 export default function TeamPage() {
   const { business } = usePortalAccess();
@@ -17,7 +18,6 @@ export default function TeamPage() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'MANAGER' | 'STAFF'>('ALL');
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [suspendingId, setSuspendingId] = useState<string | null>(null);
 
   const loadMembers = useCallback(async () => {
@@ -42,8 +42,6 @@ export default function TeamPage() {
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     setSaving(true);
-    setError('');
-    setNotice('');
     try {
       await api(`/businesses/${business.id}/members`, 'POST', {
         email: String(form.get('email')).trim(),
@@ -51,10 +49,10 @@ export default function TeamPage() {
         role: String(form.get('role')) as MembershipRole,
       });
       formElement.reset();
-      setNotice('Team account created. Its initial password should be shared securely with that person.');
+      notify.success('Team account created. Its initial password should be shared securely with that person.');
       await loadMembers();
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : 'Could not create the account.');
+      notify.error(createError instanceof Error ? createError.message : 'Could not create the account.');
     } finally {
       setSaving(false);
     }
@@ -65,13 +63,13 @@ export default function TeamPage() {
     if (!business) return;
     const reason = String(new FormData(event.currentTarget).get('reason')).trim();
     setBusyId(memberId);
-    setError('');
     try {
       await api(`/businesses/${business.id}/members/${memberId}/suspend`, 'POST', { reason });
       setSuspendingId(null);
+      notify.success('Membership suspended.');
       await loadMembers();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Could not suspend this membership.');
+      notify.error(actionError instanceof Error ? actionError.message : 'Could not suspend this membership.');
     } finally {
       setBusyId(null);
     }
@@ -80,12 +78,12 @@ export default function TeamPage() {
   const reactivateMember = async (memberId: string) => {
     if (!business) return;
     setBusyId(memberId);
-    setError('');
     try {
       await api(`/businesses/${business.id}/members/${memberId}/reactivate`, 'POST', {});
+      notify.success('Membership reactivated.');
       await loadMembers();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Could not reactivate this membership.');
+      notify.error(actionError instanceof Error ? actionError.message : 'Could not reactivate this membership.');
     } finally {
       setBusyId(null);
     }
@@ -106,7 +104,7 @@ export default function TeamPage() {
         <p className="mt-2 text-sm text-[var(--portal-muted)]">Create and manage Manager and Staff memberships for this business.</p>
       </div>
 
-      <section className="mb-6 rounded-2xl border bg-white p-5 sm:p-6" aria-labelledby="create-member-title">
+      <section className="mb-6 rounded-2xl border bg-card p-5 sm:p-6" aria-labelledby="create-member-title">
         <div className="mb-5 flex items-center gap-3">
           <span className="flex size-9 items-center justify-center rounded-xl bg-[var(--portal-green-soft)] text-[var(--portal-ink)]"><UserPlus size={18} /></span>
           <div><h2 id="create-member-title" className="font-semibold text-[var(--portal-ink)]">Create a team account</h2><p className="mt-0.5 text-xs text-[var(--portal-muted)]">The backend creates the display name from the email address.</p></div>
@@ -115,21 +113,20 @@ export default function TeamPage() {
           <label className="text-sm font-medium text-[var(--portal-text)] md:col-span-1">Email<input className={field} name="email" type="email" autoComplete="off" required /></label>
           <label className="text-sm font-medium text-[var(--portal-text)] md:col-span-1">Initial password<input className={field} name="password" type="password" minLength={8} maxLength={72} autoComplete="new-password" required /></label>
           <label className="text-sm font-medium text-[var(--portal-text)] md:col-span-1">Role<select className={field} name="role" defaultValue="STAFF"><option value="STAFF">Staff</option><option value="MANAGER">Manager</option></select></label>
-          <div className="flex items-end"><button disabled={saving} className="w-full rounded-xl bg-[var(--portal-ink)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-green)] disabled:opacity-50">{saving ? 'Creating…' : 'Create account'}</button></div>
+          <div className="flex items-end"><button disabled={saving} className="w-full rounded-xl bg-[var(--portal-solid)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-solid-hover)] disabled:opacity-50">{saving ? 'Creating…' : 'Create account'}</button></div>
         </form>
         <p className="mt-3 text-xs leading-5 text-[var(--portal-muted)]">The backend requires a new email address for this business and an 8–72 character password. Assign the account to a branch from the Branches section after creation.</p>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border bg-white" aria-labelledby="team-list-title">
+      <section className="overflow-hidden rounded-2xl border bg-card" aria-labelledby="team-list-title">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-xl bg-[var(--portal-green-soft)] text-[var(--portal-ink)]"><UsersRound size={18} /></span><div><h2 id="team-list-title" className="font-semibold text-[var(--portal-ink)]">Managers and Staff</h2><p className="text-xs text-[var(--portal-muted)]">{members.length} memberships</p></div></div>
           <div className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor="team-search">Search team members</label><input id="team-search" className="w-44 rounded-xl border px-3 py-2 text-sm" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or email" />
-            <label className="sr-only" htmlFor="team-role">Filter by role</label><select id="team-role" className="rounded-xl border bg-white px-3 py-2 text-sm" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as typeof roleFilter)}><option value="ALL">All roles</option><option value="MANAGER">Managers</option><option value="STAFF">Staff</option></select>
+            <label className="sr-only" htmlFor="team-role">Filter by role</label><select id="team-role" className="rounded-xl border bg-card px-3 py-2 text-sm" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as typeof roleFilter)}><option value="ALL">All roles</option><option value="MANAGER">Managers</option><option value="STAFF">Staff</option></select>
           </div>
         </div>
         {error && <p className="mx-5 mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-[var(--portal-danger)] sm:mx-6" role="alert">{error}</p>}
-        {notice && <p className="mx-5 mt-4 rounded-xl bg-[var(--portal-green-soft)] px-4 py-3 text-sm text-[var(--portal-ink)] sm:mx-6" role="status">{notice}</p>}
         {loading ? <p className="p-6 text-sm text-[var(--portal-muted)]" role="status">Loading team members…</p> : visibleMembers.length === 0 ? (
           <div className="px-6 py-12 text-center"><h3 className="font-semibold text-[var(--portal-ink)]">No matching team accounts</h3><p className="mt-1 text-sm text-[var(--portal-muted)]">Create a Manager or Staff account to get started.</p></div>
         ) : (
@@ -159,7 +156,7 @@ export default function TeamPage() {
         {suspendingId && (
           <form onSubmit={(event) => void suspendMember(event, suspendingId)} className="border-t bg-[var(--portal-canvas)] px-5 py-4 sm:px-6">
             <label htmlFor="suspension-reason" className="block text-sm font-semibold text-[var(--portal-text)]">Reason for suspension</label>
-            <div className="mt-2 flex flex-wrap gap-2"><input id="suspension-reason" name="reason" className="min-w-56 flex-1 rounded-xl border bg-white px-3.5 py-2.5 text-sm" minLength={1} maxLength={1000} required /><button disabled={busyId === suspendingId} className="rounded-xl bg-[var(--portal-danger)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busyId === suspendingId ? 'Saving…' : 'Confirm suspension'}</button><button type="button" onClick={() => setSuspendingId(null)} className="rounded-xl border bg-white px-4 py-2.5 text-sm font-semibold">Cancel</button></div>
+            <div className="mt-2 flex flex-wrap gap-2"><input id="suspension-reason" name="reason" className="min-w-56 flex-1 rounded-xl border bg-card px-3.5 py-2.5 text-sm" minLength={1} maxLength={1000} required /><button disabled={busyId === suspendingId} className="rounded-xl bg-[var(--portal-danger)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busyId === suspendingId ? 'Saving…' : 'Confirm suspension'}</button><button type="button" onClick={() => setSuspendingId(null)} className="rounded-xl border bg-card px-4 py-2.5 text-sm font-semibold">Cancel</button></div>
             <p className="mt-2 text-xs text-[var(--portal-muted)]">This suspends the member across the business. To suspend at one branch only, open the member.</p>
           </form>
         )}

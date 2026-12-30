@@ -8,13 +8,13 @@ import { useSubmit } from '@/hook/useRemote';
 export default function PortalNotificationsPage() {
   const [page, setPage] = useState(1);
   const { data, error: loadError, loading, markRead, markAllRead, remove } = useNotifications(page);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader eyebrow="Workspace" title="Notifications" description="Orders, returns and other updates for you.">
         <button type="button" className={secondaryClass} disabled={busy || !data?.some((item) => !item.readAt)} onClick={() => void submit(markAllRead, 'All notifications marked as read.')}>Mark all as read</button>
       </PageHeader>
-      <Notice error={error || loadError} notice={notice} />
+      <Notice error={loadError} />
       <Card title="Latest">
         {loading && <Message>Loading…</Message>}
         {data?.length === 0 && <Message>{page === 1 ? 'You have no notifications.' : 'No more notifications.'}</Message>}

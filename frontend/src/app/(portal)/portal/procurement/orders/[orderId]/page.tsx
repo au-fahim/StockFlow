@@ -7,6 +7,7 @@ import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, Message, Modal, money, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Product, type PurchaseOrder, type Supplier } from '@/libs/api';
+import { confirmAction } from '@/libs/confirm';
 
 interface Line { key: string; variantId: string; name?: string; quantity: string; unitCost: string }
 
@@ -25,7 +26,7 @@ export default function PurchaseOrderPage() {
   const [search, setSearch] = useState('');
   const suppliers = useRemote<Supplier[]>(base && lines ? `${base}/suppliers?status=ACTIVE&limit=100` : null);
   const products = useRemote<Product[]>(business && lines ? `/products/${business.id}?status=PUBLISHED&limit=100${search ? `&search=${encodeURIComponent(search)}` : ''}` : null);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const data = order.data;
 
   const run = async (action: () => Promise<unknown>, success: string) => {
@@ -54,11 +55,11 @@ export default function PurchaseOrderPage() {
           <>
             <button type="button" className={actionClass} onClick={startEdit}>Edit</button>
             <button type="button" className={actionClass} disabled={busy} onClick={() => void run(() => api(`${path}/approve`, 'POST'), 'Purchase order approved.')}>Approve</button>
-            <button type="button" className={actionClass} disabled={busy} onClick={() => { if (window.confirm('Cancel this purchase order?')) void run(() => api(`${path}/cancel`, 'POST'), 'Purchase order cancelled.'); }}>Cancel order</button>
+            <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction('Cancel this purchase order?', 'Cancel order', true).then((yes) => { if (yes) void run(() => api(`${path}/cancel`, 'POST'), 'Purchase order cancelled.'); }); }}>Cancel order</button>
           </>
         )}
       </PageHeader>
-      {!lines && <Notice error={error || order.error} notice={notice} />}
+      {!lines && <Notice error={order.error} />}
       {order.loading && <Message>Loading purchase order…</Message>}
       {data && (
         <>
@@ -73,7 +74,7 @@ export default function PurchaseOrderPage() {
       )}
       {lines && data && (
         <Modal title="Edit draft purchase order" onClose={() => setLines(null)}>
-          <Notice error={error || suppliers.error || products.error} />
+          <Notice error={suppliers.error || products.error} />
           <form onSubmit={(event) => void save(event)} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Supplier"><select key={suppliers.data ? 'ready' : 'loading'} name="supplierId" required defaultValue={data.supplierId} className={inputClass}>{withCurrent(suppliers.data, data.supplier).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>

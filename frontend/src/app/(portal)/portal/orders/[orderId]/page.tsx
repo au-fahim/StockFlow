@@ -7,6 +7,7 @@ import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, label, Message, Modal, money, Notice, PageHeader, primaryClass, text, Timeline } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type BusinessOrder, type OrderPayments, type Payment } from '@/libs/api';
+import { confirmAction } from '@/libs/confirm';
 
 const CLOSED = ['CANCELLED', 'REJECTED', 'EXPIRED', 'DELIVERY_FAILED'];
 const refundable = (payment: Payment) => Math.round((Number(payment.amount) - payment.refunds.filter((refund) => !['REJECTED', 'FAILED'].includes(refund.status)).reduce((sum, refund) => sum + Number(refund.amount), 0)) * 100) / 100;
@@ -16,7 +17,7 @@ export default function OrderPage() {
   const { business, branches, membership } = usePortalAccess();
   const order = useRemote<BusinessOrder>(business && `/businesses/${business.id}/orders/${orderId}`);
   const payments = useRemote<OrderPayments>(business && `/orders/${orderId}/payments`);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const [dialog, setDialog] = useState<{ kind: 'reconcile' | 'refund'; payment: Payment } | null>(null);
   const isAdmin = membership?.role === 'ADMIN';
   const data = order.data;
@@ -41,11 +42,11 @@ export default function OrderPage() {
     const offline = payment.method !== 'ONLINE' && payment.status === 'PENDING' && data !== null && !CLOSED.includes(data.orderStatus);
     const canRefund = isAdmin && ['PAID', 'REFUND_PENDING'].includes(payment.status) && refundable(payment) > 0;
     if (!offline && !canRefund) return '—';
-    const confirmed = (path: string, question: string, success: string) => { if (window.confirm(question)) void run(() => api(`/payments/${payment.id}/${path}`, 'POST'), success); };
+    const confirmed = async (path: string, question: string, success: string) => { if (await confirmAction(question)) void run(() => api(`/payments/${payment.id}/${path}`, 'POST'), success); };
     return (
       <div className="flex flex-wrap gap-1.5">
-        {offline && <button type="button" className={actionClass} disabled={busy} onClick={() => confirmed('record-cash', `Record ${money(payment.amount)} as cash you received?`, 'Cash payment recorded.')}>Record cash</button>}
-        {offline && payment.method !== 'CASH' && <button type="button" className={actionClass} disabled={busy} onClick={() => confirmed('verify-offline', `Confirm that ${money(payment.amount)} was received?`, 'Payment verified.')}>Verify payment</button>}
+        {offline && <button type="button" className={actionClass} disabled={busy} onClick={() => void confirmed('record-cash', `Record ${money(payment.amount)} as cash you received?`, 'Cash payment recorded.')}>Record cash</button>}
+        {offline && payment.method !== 'CASH' && <button type="button" className={actionClass} disabled={busy} onClick={() => void confirmed('verify-offline', `Confirm that ${money(payment.amount)} was received?`, 'Payment verified.')}>Verify payment</button>}
         {offline && isAdmin && <button type="button" className={actionClass} onClick={() => setDialog({ kind: 'reconcile', payment })}>Reconcile</button>}
         {canRefund && <button type="button" className={actionClass} onClick={() => setDialog({ kind: 'refund', payment })}>Refund</button>}
       </div>
@@ -59,7 +60,7 @@ export default function OrderPage() {
         {data && <Badge value={data.orderStatus} />}
         {data?.source === 'POS' && <Link href={`/portal/pos/receipt/${data.id}`} className={actionClass}>Receipt</Link>}
       </PageHeader>
-      <Notice error={(!dialog && error) || order.error} notice={notice} />
+      <Notice error={order.error} />
       {order.loading && <Message>Loading order…</Message>}
       {data && (
         <>
@@ -88,7 +89,6 @@ export default function OrderPage() {
       )}
       {dialog && (
         <Modal title={dialog.kind === 'refund' ? 'Request a refund' : 'Reconcile payment'} description={`${label(dialog.payment.method)} payment of ${money(dialog.payment.amount)}`} onClose={() => setDialog(null)}>
-          <Notice error={error} />
           <form onSubmit={submitDialog} className="space-y-4">
             {dialog.kind === 'refund'
               ? <Field label="Amount"><input name="amount" type="number" required min={0.01} max={refundable(dialog.payment)} step="0.01" defaultValue={refundable(dialog.payment).toFixed(2)} className={inputClass} /></Field>

@@ -6,6 +6,7 @@ import { ArrowRight, Building2, Plus, RotateCw } from 'lucide-react';
 import BranchForm from '@/components/portal/BranchForm';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { api, type Branch } from '@/libs/api';
+import { notify } from '@/libs/notify';
 
 export default function BranchesPage() {
   const { business } = usePortalAccess();
@@ -40,13 +41,13 @@ export default function BranchesPage() {
   const toggleStatus = async (branch: Branch) => {
     if (!business) return;
     setBusyId(branch.id);
-    setError('');
     try {
       const action = branch.status === 'ACTIVE' ? 'deactivate' : 'reactivate';
       await api(`/businesses/${business.id}/branches/${branch.id}/${action}`, 'POST');
+      notify.success(`${branch.name} was ${action}d.`);
       await loadBranches();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'Could not update branch status.');
+      notify.error(actionError instanceof Error ? actionError.message : 'Could not update branch status.');
     } finally {
       setBusyId(null);
     }
@@ -62,19 +63,19 @@ export default function BranchesPage() {
           <h1 className="text-3xl font-semibold tracking-tight text-[var(--portal-ink)] sm:text-4xl">Branches</h1>
           <p className="mt-2 text-sm text-[var(--portal-muted)]">Create branches and manage their active status and assignments.</p>
         </div>
-        <button type="button" onClick={() => setShowCreate((open) => !open)} className="inline-flex items-center gap-2 rounded-xl bg-[var(--portal-ink)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-green)]">
+        <button type="button" onClick={() => setShowCreate((open) => !open)} className="inline-flex items-center gap-2 rounded-xl bg-[var(--portal-solid)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-solid-hover)]">
           <Plus size={17} aria-hidden="true" /> {showCreate ? 'Close form' : 'Add branch'}
         </button>
       </div>
 
       {showCreate && business && (
-        <section className="mb-6 rounded-2xl border bg-white p-5 sm:p-6" aria-labelledby="create-branch-title">
+        <section className="mb-6 rounded-2xl border bg-card p-5 sm:p-6" aria-labelledby="create-branch-title">
           <h2 id="create-branch-title" className="mb-4 text-base font-semibold text-[var(--portal-ink)]">New branch</h2>
           <BranchForm businessId={business.id} onSaved={() => { setShowCreate(false); void loadBranches(); }} />
         </section>
       )}
 
-      <section className="overflow-hidden rounded-2xl border bg-white" aria-labelledby="branch-list-title">
+      <section className="overflow-hidden rounded-2xl border bg-card" aria-labelledby="branch-list-title">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-xl bg-[var(--portal-green-soft)] text-[var(--portal-ink)]"><Building2 size={18} /></span>
@@ -85,7 +86,7 @@ export default function BranchesPage() {
           </div>
           <div className="flex items-center gap-2">
             <label className="sr-only" htmlFor="branch-status-filter">Filter branches by status</label>
-            <select id="branch-status-filter" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} className="rounded-xl border bg-white px-3 py-2 text-sm">
+            <select id="branch-status-filter" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} className="rounded-xl border bg-card px-3 py-2 text-sm">
               <option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
             </select>
             <button type="button" onClick={() => void loadBranches()} aria-label="Refresh branches" className="flex size-9 items-center justify-center rounded-xl border text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)]"><RotateCw size={16} /></button>
@@ -131,12 +132,12 @@ export default function BranchesPage() {
           <p className="mt-1 text-sm leading-6 text-amber-900">This ends all active branch assignments. Reactivating the branch will not restore those assignments automatically.</p>
           <div className="mt-4 flex gap-2">
             <button type="button" disabled={busyId === confirmingDeactivate.id} onClick={() => { void toggleStatus(confirmingDeactivate); setConfirmingDeactivate(null); }} className="rounded-xl bg-[var(--portal-danger)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busyId === confirmingDeactivate.id ? 'Saving…' : 'Confirm deactivation'}</button>
-            <button type="button" onClick={() => setConfirmingDeactivate(null)} className="rounded-xl border bg-white px-4 py-2.5 text-sm font-semibold">Cancel</button>
+            <button type="button" onClick={() => setConfirmingDeactivate(null)} className="rounded-xl border bg-card px-4 py-2.5 text-sm font-semibold">Cancel</button>
           </div>
         </section>
       )}
       {editingId && business && branches.find((branch) => branch.id === editingId) && (
-        <section className="mt-4 rounded-2xl border bg-white p-5 sm:p-6" aria-labelledby="edit-branch-title">
+        <section className="mt-4 rounded-2xl border bg-card p-5 sm:p-6" aria-labelledby="edit-branch-title">
           <h2 id="edit-branch-title" className="mb-4 text-base font-semibold text-[var(--portal-ink)]">Edit branch</h2>
           <BranchForm key={editingId} businessId={business.id} branch={branches.find((branch) => branch.id === editingId)} onCancel={() => setEditingId(null)} onSaved={() => { setEditingId(null); void loadBranches(); }} />
         </section>

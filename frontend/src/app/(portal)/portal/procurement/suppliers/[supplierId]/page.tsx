@@ -7,6 +7,7 @@ import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, Message, money, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type PurchaseOrder, type Supplier } from '@/libs/api';
+import { confirmAction } from '@/libs/confirm';
 
 export default function SupplierPage() {
   const { supplierId } = useParams<{ supplierId: string }>();
@@ -14,7 +15,7 @@ export default function SupplierPage() {
   const base = business && membership?.role === 'ADMIN' ? `/businesses/${business.id}` : null;
   const supplier = useRemote<Supplier>(base && `${base}/suppliers/${supplierId}`);
   const orders = useRemote<PurchaseOrder[]>(base && `${base}/purchase-orders?supplierId=${supplierId}&limit=100`);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const run = async (action: () => Promise<unknown>, success: string) => { if (await submit(action, success)) supplier.reload(); };
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -27,9 +28,9 @@ export default function SupplierPage() {
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Supplier" title={data?.name ?? 'Supplier'} back={{ href: '/portal/procurement', label: 'Back to procurement' }}>
         {data && <Badge value={data.status} />}
-        {data?.status === 'ACTIVE' && <button type="button" className={actionClass} disabled={busy} onClick={() => { if (window.confirm(`Deactivate ${data.name}? You cannot reactivate a supplier, or create new purchase orders for them.`)) void run(() => api(`${base}/suppliers/${supplierId}/deactivate`, 'POST'), 'Supplier deactivated.'); }}>Deactivate</button>}
+        {data?.status === 'ACTIVE' && <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction(`Deactivate ${data.name}? You cannot reactivate a supplier, or create new purchase orders for them.`, 'Deactivate', true).then((yes) => { if (yes) void run(() => api(`${base}/suppliers/${supplierId}/deactivate`, 'POST'), 'Supplier deactivated.'); }); }}>Deactivate</button>}
       </PageHeader>
-      <Notice error={error || supplier.error} notice={notice} />
+      <Notice error={supplier.error} />
       {supplier.loading && <Message>Loading supplier…</Message>}
       {data && (
         <Card title="Details">

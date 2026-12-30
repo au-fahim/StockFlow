@@ -7,6 +7,7 @@ import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, label, Message, Modal, Notice, PageHeader, primaryClass, toIso, toLocalInput } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type BranchAssignment, type BusinessMember, type Suspension } from '@/libs/api';
+import { confirmAction } from '@/libs/confirm';
 
 const isCurrent = (item: Suspension) => item.status === 'ACTIVE' && (!item.endsAt || new Date(item.endsAt) > new Date());
 
@@ -18,7 +19,7 @@ export default function MemberPage() {
   const member = useRemote<BusinessMember>(base && `${base}/admins/${memberId}`);
   const assignments = useRemote<BranchAssignment[]>(base && `${base}/members/${memberId}/assignments`);
   const suspensions = useRemote<Suspension[]>(base && `${base}/members/${memberId}/suspensions`);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const [suspending, setSuspending] = useState(false);
   const [editing, setEditing] = useState<BranchAssignment | null>(null);
 
@@ -47,7 +48,7 @@ export default function MemberPage() {
       <PageHeader eyebrow="Team member" title={data?.user.name ?? 'Member'} back={{ href: data?.role === 'ADMIN' ? '/portal/admin/admins' : '/portal/admin/team', label: data?.role === 'ADMIN' ? 'Back to Admins' : 'Back to team' }}>
         {canSuspend && <button type="button" className={actionClass} onClick={() => setSuspending(true)}>Suspend at a branch</button>}
       </PageHeader>
-      <Notice error={error || member.error} notice={notice} />
+      <Notice error={member.error} />
       {member.loading && <Message>Loading member…</Message>}
       {data && (
         <>
@@ -70,7 +71,7 @@ export default function MemberPage() {
                   item.status === 'ACTIVE' ? (
                     <div key="actions" className="flex gap-1.5">
                       <button type="button" className={actionClass} onClick={() => setEditing(item)}>Edit dates</button>
-                      <button type="button" className={actionClass} disabled={busy} onClick={() => { if (window.confirm(`End the assignment at ${item.branch?.name ?? 'this branch'}?`)) void run(() => api(`${base}/branch-assignments/${item.id}/end`, 'POST'), 'Assignment ended.'); }}>End</button>
+                      <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction(`End the assignment at ${item.branch?.name ?? 'this branch'}?`, 'End assignment', true).then((yes) => { if (yes) void run(() => api(`${base}/branch-assignments/${item.id}/end`, 'POST'), 'Assignment ended.'); }); }}>End</button>
                     </div>
                   ) : '—',
                 ],

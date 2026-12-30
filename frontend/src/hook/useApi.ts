@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/libs/api';
+import { notify } from '@/libs/notify';
 
 export function useData<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
@@ -18,22 +19,20 @@ export function useData<T>(path: string) {
   return { data, error, load };
 }
 
-/** Runs an action, shows its result, then reloads. */
+/** Runs an action, reports its result in a toast, then reloads. */
 export function useAction(after?: () => void) {
-  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const run = async (action: () => Promise<unknown>, success = '') => {
     setBusy(true);
-    setMessage('');
     try {
       await action();
-      setMessage(success);
+      if (success) notify.success(success);
       after?.();
     } catch (e) {
-      setMessage((e as Error).message);
+      notify.error((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
-  return { run, busy, message };
+  return { run, busy };
 }

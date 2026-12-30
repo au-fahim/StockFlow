@@ -1,6 +1,9 @@
 .portal-theme {
+  --card: #ffffff;
   --portal-ink: #023337;
-  --portal-green: #4ea674;
+  --portal-solid: #023337;
+  --portal-solid-hover: #2f7d55;
+  --portal-green: #2b7a4f;
   --portal-green-bright: #21c45d;
   --portal-green-soft: #eaf8e7;
   --portal-canvas: #f7faf8;
@@ -18,4 +21,64 @@
 
 .portal-theme * {
   border-color: var(--portal-border);
+}
+
+.dark .portal-theme {
+  --card: #131c1b;
+  --portal-ink: #eef6f3;
+  --portal-solid: #24704c;
+  --portal-solid-hover: #2f8a5f;
+  --portal-green: #62c392;
+  --portal-green-soft: #17352a;
+  --portal-canvas: #0c1312;
+  --portal-surface: #131c1b;
+  --portal-border: #273634;
+  --portal-text: #d6e1de;
+  --portal-muted: #97a7a4;
+  --portal-danger: #ff8a84;
+}
+
+/* Dialogs and menus open outside .portal-theme, so they get the portal colours from here */
+body:has(.portal-theme) {
+  --popover: #ffffff;
+  --popover-foreground: #1f2937;
+  --background: #ffffff;
+  --foreground: #023337;
+  --secondary: #eaf2ee;
+  --muted-foreground: #5b6470;
+  --border: #d5dde0;
+  --ring: #2b7a4f;
+}
+
+.dark body:has(.portal-theme) {
+  --popover: #1a2524;
+  --popover-foreground: #d6e1de;
+  --background: #0c1312;
+  --foreground: #eef6f3;
+  --secondary: #223130;
+  --muted-foreground: #97a7a4;
+  --border: #2d3d3b;
+  --ring: #62c392;
+}
+
+@layer base {
+  .portal-theme button {
+    transition: scale 150ms var(--ease-out-soft), background-color 150ms ease, color 150ms ease;
+  }
+
+  .portal-theme button:active:not(:disabled) {
+    scale: 0.97;
+  }
+}
+
+@media print {
+  .portal-theme {
+    background: #fff;
+  }
+
+  .portal-theme .receipt,
+  .portal-theme .receipt * {
+    background: #fff;
+    color: #000;
+  }
 }

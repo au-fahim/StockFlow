@@ -22,7 +22,7 @@ export default function ReceiptPage() {
         {loading && <Message>Loading receipt…</Message>}
       </div>
       {data && (
-        <article className="receipt rounded-2xl border bg-white p-6 text-sm">
+        <article className="receipt rounded-2xl border bg-card p-6 text-sm">
           <header className="border-b border-dashed pb-4 text-center">
             <h2 className="text-lg font-semibold">{business?.name}</h2>
             <p>{branch?.name}</p>

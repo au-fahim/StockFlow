@@ -8,6 +8,7 @@ import { actionClass, Badge, Card, DataTable, Field, inputClass, Message, Modal,
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Category, type Product, type ProductVariant } from '@/libs/api';
 import { formatAttributes, parseAttributes } from '@/utils/attributes';
+import { confirmAction } from '@/libs/confirm';
 
 export default function ProductDetailPage() {
   const { productId } = useParams<{ productId: string }>();
@@ -16,7 +17,7 @@ export default function ProductDetailPage() {
   const product = useRemote<Product>(path);
   const variants = useRemote<ProductVariant[]>(path && `${path}/variants`);
   const categories = useRemote<Category[]>(business && `/businesses/${business.id}/categories`);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const [editing, setEditing] = useState<ProductVariant | 'new' | null>(null);
   const [imageUrl, setImageUrl] = useState('');
 
@@ -70,7 +71,7 @@ export default function ProductDetailPage() {
         {data && <Badge value={data.status} />}
         {data && !archived && <button type="button" className={actionClass} disabled={busy} onClick={() => void run(() => api(path!, 'PATCH', { status: data.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED' }), 'Product status updated.')}>{data.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}</button>}
       </PageHeader>
-      <Notice error={error || product.error} notice={notice} />
+      <Notice error={product.error} />
       {product.loading && <Message>Loading product…</Message>}
       {data && (
         <>
@@ -105,7 +106,7 @@ export default function ProductDetailPage() {
                   archived || item.status !== 'ACTIVE' ? '—' : (
                     <div key="actions" className="flex gap-1.5">
                       <button type="button" className={actionClass} onClick={() => setEditing(item)}>Edit</button>
-                      <button type="button" className={actionClass} disabled={busy} onClick={() => { if (window.confirm(`Archive the variant “${item.variantName}”? It can no longer be sold.`)) void run(() => api(`${path}/variants/${item.id}`, 'DELETE'), 'Variant archived.'); }}>Archive</button>
+                      <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction(`Archive the variant “${item.variantName}”? It can no longer be sold.`, 'Archive', true).then((yes) => { if (yes) void run(() => api(`${path}/variants/${item.id}`, 'DELETE'), 'Variant archived.'); }); }}>Archive</button>
                     </div>
                   ),
                 ],
@@ -124,7 +125,7 @@ export default function ProductDetailPage() {
                     <div className="flex gap-1.5">
                       <button type="button" className={actionClass} disabled={busy || index === 0} onClick={() => moveImage(index, -1)}>Move up</button>
                       <button type="button" className={actionClass} disabled={busy || index === images.length - 1} onClick={() => moveImage(index, 1)}>Move down</button>
-                      <button type="button" className={actionClass} disabled={busy} onClick={() => { if (window.confirm('Remove this image?')) void run(() => api(`${path}/images/${image.id}`, 'DELETE'), 'Image removed.'); }}>Remove</button>
+                      <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction('Remove this image?', 'Remove', true).then((yes) => { if (yes) void run(() => api(`${path}/images/${image.id}`, 'DELETE'), 'Image removed.'); }); }}>Remove</button>
                     </div>
                   )}
                 </li>
@@ -141,7 +142,6 @@ export default function ProductDetailPage() {
       )}
       {editing && (
         <Modal title={variant ? 'Edit variant' : 'Add variant'} onClose={() => setEditing(null)}>
-          <Notice error={error} />
           <form onSubmit={(event) => void saveVariant(event)} className="grid gap-4 sm:grid-cols-2">
             <Field label="Name"><input name="variantName" required maxLength={160} defaultValue={variant?.variantName} className={inputClass} /></Field>
             <Field label="Barcode"><input name="barcode" maxLength={100} defaultValue={variant?.barcode ?? ''} className={inputClass} /></Field>

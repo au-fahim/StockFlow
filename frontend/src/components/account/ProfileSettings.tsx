@@ -20,7 +20,7 @@ interface Session {
 export default function ProfileSettings() {
   const profile = useData<Profile>('/me/profile');
   const sessions = useData<Session[]>('/auth/sessions');
-  const { run, busy, message } = useAction(() => {
+  const { run, busy } = useAction(() => {
     profile.load();
     sessions.load();
   });
@@ -46,7 +46,6 @@ export default function ProfileSettings() {
   if (!profile.data) return <p>{profile.error || 'Loading…'}</p>;
   return (
     <div className="space-y-6">
-      {message && <p role="status" className={panel}>{message}</p>}
       <form onSubmit={saveProfile} className={`${panel} space-y-3`}>
         <h2 className="text-xl font-bold">Your details</h2>
         <p className="text-sm text-muted">{profile.data.email}</p>

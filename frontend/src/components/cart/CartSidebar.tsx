@@ -29,7 +29,7 @@ export default function CartSidebar() {
 
   const footer =
     cartItems.length > 0 ? (
-      <footer className="shrink-0 border-t border-line bg-white px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <footer className="shrink-0 border-t border-line bg-card px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="flex justify-between items-baseline mb-1">
           <span className="text-muted">Subtotal</span>
           <span className="font-semibold text-xl tabular-nums">{formatPrice(cartTotal)}</span>
@@ -56,7 +56,7 @@ export default function CartSidebar() {
       <SheetContent
         side="right"
         showCloseButton={false}
-        overlayClassName="z-[60] bg-ink/35 backdrop-blur-[2px]"
+        overlayClassName="z-[60] bg-black/45 backdrop-blur-[2px]"
         className="z-[60] h-dvh w-full! gap-0 border-0 bg-surface p-0 text-base text-ink shadow-[-24px_0_60px_-20px_rgb(0_0_0/0.3)] data-[side=right]:sm:max-w-[440px]!"
       >
         <SheetHeader className="flex h-[72px] shrink-0 flex-row items-center justify-between border-b border-line px-6 py-0">
@@ -129,7 +129,7 @@ export default function CartSidebar() {
                           </button>
                         </div>
                         <div className="mt-auto pt-3 flex items-center justify-between">
-                          <div className="flex items-center rounded-full border border-line bg-white">
+                          <div className="flex items-center rounded-full border border-line bg-card">
                             <m.button
                               type="button"
                               whileTap={{ scale: 0.85 }}

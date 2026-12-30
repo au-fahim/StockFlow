@@ -5,10 +5,10 @@ import { useEffect } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import type { PageMeta } from '@/libs/api';
 
-export const inputClass = 'mt-1.5 w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-normal text-[var(--portal-text)] outline-none focus:ring-2 focus:ring-[var(--portal-green)]/30 disabled:bg-[var(--portal-canvas)]';
-export const actionClass = 'inline-flex items-center gap-1 rounded-lg border bg-white px-2.5 py-2 text-xs font-semibold text-[var(--portal-ink)] hover:bg-[var(--portal-green-soft)] disabled:opacity-50';
-export const primaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--portal-ink)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-green)] disabled:cursor-not-allowed disabled:opacity-50';
-export const secondaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl border bg-white px-4 py-2.5 text-sm font-semibold text-[var(--portal-muted)] hover:text-[var(--portal-ink)] disabled:opacity-50';
+export const inputClass = 'mt-1.5 w-full rounded-xl border bg-card px-3 py-2.5 text-sm font-normal text-[var(--portal-text)] outline-none focus:ring-2 focus:ring-[var(--portal-green)]/30 disabled:bg-[var(--portal-canvas)]';
+export const actionClass = 'inline-flex items-center gap-1 rounded-lg border bg-card px-2.5 py-2 text-xs font-semibold text-[var(--portal-ink)] hover:bg-[var(--portal-green-soft)] disabled:opacity-50';
+export const primaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--portal-solid)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-solid-hover)] disabled:cursor-not-allowed disabled:opacity-50';
+export const secondaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl border bg-card px-4 py-2.5 text-sm font-semibold text-[var(--portal-muted)] hover:text-[var(--portal-ink)] disabled:opacity-50';
 
 export const money = (value: string | number) => {
   const number = Number(value);
@@ -49,7 +49,7 @@ export function PageHeader({ eyebrow, title, description, back, children }: { ey
 export function Notice({ error, notice }: { error?: string; notice?: string }) {
   if (!error && !notice) return null;
   return (
-    <p role={error ? 'alert' : 'status'} className={`mb-4 rounded-xl border bg-white px-4 py-3 text-sm ${error ? 'border-red-200 text-red-700' : 'text-[var(--portal-ink)]'}`}>
+    <p role={error ? 'alert' : 'status'} className={`mb-4 rounded-xl border bg-card px-4 py-3 text-sm ${error ? 'border-red-200 text-red-700' : 'text-[var(--portal-ink)]'}`}>
       {error || notice}
     </p>
   );
@@ -57,7 +57,7 @@ export function Notice({ error, notice }: { error?: string; notice?: string }) {
 
 export function Card({ title, description, actions, children, className = '' }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`mb-5 min-w-0 rounded-2xl border bg-white shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)] ${className}`}>
+    <section className={`mb-5 min-w-0 rounded-2xl border bg-card shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)] ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <div>
           <h2 className="font-semibold text-[var(--portal-ink)]">{title}</h2>
@@ -153,13 +153,13 @@ export function Timeline({ items, empty = 'Nothing recorded yet.' }: { items: { 
 
 export function Modal({ title, description, onClose, children }: { title: string; description?: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.querySelector('[role=alertdialog]')) onClose(); };
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border bg-white p-6 shadow-xl">
+      <section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border bg-card p-6 shadow-xl">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-[var(--portal-ink)]">{title}</h2>

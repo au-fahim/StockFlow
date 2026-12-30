@@ -20,7 +20,7 @@ interface Order {
 
 export default function OrderHistory() {
   const { data, error, load } = useData<Order[]>('/me/orders');
-  const { run, busy, message } = useAction(load);
+  const { run, busy } = useAction(load);
   const [returning, setReturning] = useState<string | null>(null);
 
   const submitReturn = (order: Order) => (e: React.FormEvent<HTMLFormElement>) => {
@@ -38,7 +38,7 @@ export default function OrderHistory() {
 
   return (
     <div className="space-y-4">
-      {(error || message) && <p role="status" className={panel}>{error || message}</p>}
+      {error && <p role="alert" className={panel}>{error}</p>}
       {data?.length === 0 && <p className={panel}>You have no orders yet.</p>}
       {data?.map((o) => (
         <article key={o.id} className={`${panel} text-sm`}>

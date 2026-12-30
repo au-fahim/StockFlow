@@ -37,7 +37,7 @@ export default function AccountHeader() {
       <div className="relative mt-3 flex gap-2">
         <button type="button" className={`${small} flex items-center gap-1.5`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Notifications, ${unread} unread`}>
           <Bell size={16} />
-          {unread > 0 && <span className="bg-accent text-white rounded-full px-1.5 text-xs">{unread}</span>}
+          {unread > 0 && <span className="bg-accent text-primary-foreground rounded-full px-1.5 text-xs">{unread}</span>}
         </button>
         <button type="button" className={small} onClick={logout}>
           Sign out
