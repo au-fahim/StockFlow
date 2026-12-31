@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, Message, Modal, money, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
+import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, Modal, money, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Product, type PurchaseOrder, type Supplier } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
+import SearchSelect from '@/components/ui/SearchSelect';
+import { Loading } from '@/components/ui/States';
 
 interface Line { key: string; variantId: string; name?: string; quantity: string; unitCost: string }
 
@@ -60,7 +62,7 @@ export default function PurchaseOrderPage() {
         )}
       </PageHeader>
       {!lines && <Notice error={order.error} />}
-      {order.loading && <Message>Loading purchase order…</Message>}
+      {order.loading && <Loading label="Loading purchase order…" />}
       {data && (
         <>
           <Card title="Summary"><Details items={[['Supplier', isAdmin ? <Link key="supplier" href={`/portal/procurement/suppliers/${data.supplierId}`} className="underline">{data.supplier.name}</Link> : data.supplier.name], ['Deliver to', data.destinationBranch.name], ['Created', dateTime(data.createdAt)], ['Total', money(data.items.reduce((sum, item) => sum + Number(item.unitCost) * item.quantity, 0))], ['Notes', data.notes]]} /></Card>
@@ -77,18 +79,21 @@ export default function PurchaseOrderPage() {
           <Notice error={suppliers.error || products.error} />
           <form onSubmit={(event) => void save(event)} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Supplier"><select key={suppliers.data ? 'ready' : 'loading'} name="supplierId" required defaultValue={data.supplierId} className={inputClass}>{withCurrent(suppliers.data, data.supplier).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
-              <Field label="Deliver to"><select name="destinationBranchId" required defaultValue={data.destinationBranchId} className={inputClass}>{withCurrent(branches, data.destinationBranch).map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></Field>
+              <Field label="Supplier"><SearchSelect key={suppliers.data ? 'ready' : 'loading'} name="supplierId" required defaultValue={data.supplierId} className={inputClass} options={withCurrent(suppliers.data, data.supplier).map((item) => ({ value: item.id, label: item.name }))} /></Field>
+              <Field label="Deliver to"><SearchSelect name="destinationBranchId" required defaultValue={data.destinationBranchId} className={inputClass} options={withCurrent(branches, data.destinationBranch).map((branch) => ({ value: branch.id, label: branch.name }))} /></Field>
             </div>
             <Field label="Find products"><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Filter the product lists below" className={inputClass} /></Field>
             {lines.map((line) => (
               <fieldset key={line.key} className="grid gap-3 rounded-xl border p-3 sm:grid-cols-2">
                 <Field label="Product" className="sm:col-span-2">
-                  <select required value={line.variantId} onChange={(event) => { const chosen = options.find((option) => option.id === event.target.value); update(line.key, { variantId: event.target.value, name: chosen?.name, ...(chosen?.cost && !line.unitCost ? { unitCost: chosen.cost } : {}) }); }} className={inputClass}>
-                    <option value="">Choose a product</option>
-                    {line.variantId && !options.some((option) => option.id === line.variantId) && <option value={line.variantId}>{line.name}</option>}
-                    {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-                  </select>
+                  <SearchSelect
+                    required
+                    value={line.variantId}
+                    placeholder="Choose a product"
+                    className={inputClass}
+                    onChange={(value) => { const chosen = options.find((option) => option.id === value); update(line.key, { variantId: value, name: chosen?.name ?? line.name, ...(chosen?.cost && !line.unitCost ? { unitCost: chosen.cost } : {}) }); }}
+                    options={[...(line.variantId && !options.some((option) => option.id === line.variantId) ? [{ value: line.variantId, label: line.name ?? 'Current product' }] : []), ...options.map((option) => ({ value: option.id, label: option.name }))]}
+                  />
                 </Field>
                 <Field label="Quantity"><input type="number" required min={1} step={1} value={line.quantity} onChange={(event) => update(line.key, { quantity: event.target.value })} className={inputClass} /></Field>
                 <Field label="Unit cost"><input type="number" required min={0} step="0.01" value={line.unitCost} onChange={(event) => update(line.key, { unitCost: event.target.value })} className={inputClass} /></Field>

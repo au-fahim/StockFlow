@@ -79,11 +79,20 @@ const errorHandler = async (
         message = err.message;
         errorStack = err.stack;
         statusCode = err.code;
+    } else if (err instanceof Error && "expose" in err && err.expose === true && "status" in err && typeof err.status === "number") {
+        // Request bodies that cannot be read: broken JSON, too large, wrong encoding.
+        errorName = err.name;
+        errorStack = err.stack;
+        statusCode = err.status;
+        message = statusCode === status.REQUEST_ENTITY_TOO_LARGE ? "The request is too large" : "The request could not be read";
     } else if (err instanceof Error) {
         errorName = err.name;
         errorStack = err.stack;
-        message = err.message;
+        // The real text can name tables or hosts, so live customers never see it.
+        message = config.environment === "production" ? "Something went wrong. Please try again." : err.message;
     }
+
+    if (statusCode >= 500) console.error("Request failed:", err);
 
     res.status(statusCode).json({
         success: false,

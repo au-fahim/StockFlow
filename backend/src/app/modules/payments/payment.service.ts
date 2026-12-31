@@ -23,7 +23,7 @@ const deriveOrderPaymentStatus = (payments: Array<{ amount: { toNumber(): number
   if (captured > 0 && refunded >= captured) return 'REFUNDED';
   if (payments.some((payment) => payment.status === 'REFUND_PENDING') || payments.some((payment) => payment.refunds.some((refund) => ['PENDING', 'APPROVED', 'PROCESSING'].includes(refund.status)))) return 'REFUND_PENDING';
   if (captured >= total) return 'PAID';
-  if (payments.some((payment) => payment.status === 'FAILED')) return 'FAILED';
+  if (payments.some((payment) => payment.status === 'FAILED') && !payments.some((payment) => payment.status === 'PENDING')) return 'FAILED';
   return 'PENDING';
 };
 

@@ -6,6 +6,7 @@ import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, label
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type DeliveryAreaType, type DeliveryPolicy } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
+import SearchSelect from '@/components/ui/SearchSelect';
 
 const areas: { value: DeliveryAreaType; label: string }[] = [
   { value: 'ALL', label: 'Everywhere' },
@@ -86,9 +87,9 @@ export default function DeliveryPage() {
           <form onSubmit={(event) => void save(event)} className="grid gap-4 sm:grid-cols-2">
             <Field label="Name"><input name="name" required minLength={2} maxLength={100} defaultValue={policy?.name} className={inputClass} /></Field>
             <Field label="Fee"><input name="fee" type="number" required min={0} step="0.01" defaultValue={policy?.fee} className={inputClass} /></Field>
-            <Field label="Area type"><select value={areaType} onChange={(event) => setAreaType(event.target.value as DeliveryAreaType)} className={inputClass}>{areas.map((area) => <option key={area.value} value={area.value}>{area.label}</option>)}</select></Field>
+            <Field label="Area type"><SearchSelect value={areaType} onChange={(value) => setAreaType(value as DeliveryAreaType)} className={inputClass} options={areas} /></Field>
             {areaType !== 'ALL' && <Field label={`${label(areaType)} name`}><input name="areaValue" required maxLength={100} defaultValue={policy?.areaValue ?? ''} className={inputClass} /></Field>}
-            {!policy && !selectedBranch && <Field label="Applies to"><select name="branchId" className={inputClass}><option value="">Whole business</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></Field>}
+            {!policy && !selectedBranch && <Field label="Applies to"><SearchSelect name="branchId" className={inputClass} options={[{ value: '', label: 'Whole business' }, ...branches.map((branch) => ({ value: branch.id, label: branch.name }))]} /></Field>}
             <Field label="Starts (optional)"><input name="startsAt" type="datetime-local" defaultValue={toLocalInput(policy?.startsAt)} className={inputClass} /></Field>
             <Field label="Ends (optional)"><input name="endsAt" type="datetime-local" defaultValue={toLocalInput(policy?.endsAt)} className={inputClass} /></Field>
             <label className="flex items-center gap-2 text-sm sm:col-span-2"><input name="isActive" type="checkbox" defaultChecked={policy?.isActive ?? true} className="size-4 accent-[var(--portal-green)]" />Active</label>

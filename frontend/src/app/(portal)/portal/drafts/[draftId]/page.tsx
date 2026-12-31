@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, dateTime, Details, Field, inputClass, label, Message, Notice, PageHeader, primaryClass, ReasonDialog, secondaryClass, text } from '@/components/portal/ui';
+import { actionClass, Badge, Card, dateTime, Details, Field, inputClass, label, Notice, PageHeader, primaryClass, ReasonDialog, secondaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Category, type ProductDraft } from '@/libs/api';
 import { formatAttributes, parseAttributes } from '@/utils/attributes';
 import { confirmAction } from '@/libs/confirm';
+import SearchSelect from '@/components/ui/SearchSelect';
+import { Loading } from '@/components/ui/States';
 
 type Job = { id: string; status: string; model: string; errorCode: string | null; createdAt: string; completedAt: string | null };
 
@@ -65,12 +67,12 @@ export default function DraftPage() {
 
   const data = draft.data;
   const editable = data?.status === 'DRAFT' || data?.status === 'REJECTED';
-  const options = categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>);
+  const options = (categories.data ?? []).map((category) => ({ value: category.id, label: category.name }));
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="AI product draft" title={data?.title ?? 'Draft'} back={{ href: '/portal/drafts', label: 'Back to drafts' }}>{data && <Badge value={data.status} />}</PageHeader>
       <Notice error={draft.error} />
-      {draft.loading && <Message>Loading draft…</Message>}
+      {draft.loading && <Loading label="Loading draft…" />}
       {data && (
         <>
           {data.reviewNote && <p className="mb-4 rounded-xl border bg-amber-50 px-4 py-3 text-sm text-amber-900">Review note: {data.reviewNote}</p>}
@@ -79,7 +81,7 @@ export default function DraftPage() {
             <form key={`${data.id}${data.status}${categories.data ? 1 : 0}`} onSubmit={save} className="p-5">
               <fieldset disabled={!editable} className="grid gap-4 sm:grid-cols-2">
                 <Field label="Title"><input name="title" required maxLength={160} defaultValue={data.title} className={inputClass} /></Field>
-                <Field label="Category"><select name="categoryId" defaultValue={data.suggestedCategoryId ?? ''} className={inputClass}><option value="">Not chosen</option>{options}</select></Field>
+                <Field label="Category"><SearchSelect name="categoryId" defaultValue={data.suggestedCategoryId ?? ''} className={inputClass} options={[{ value: '', label: 'Not chosen' }, ...options]} /></Field>
                 <Field label="Description" className="sm:col-span-2"><textarea name="description" rows={5} maxLength={10000} defaultValue={data.description ?? ''} className={inputClass} /></Field>
                 <Field label="Attributes, one per line, such as Colour: Blue"><textarea name="attributes" rows={4} defaultValue={formatAttributes(data.attributes, '\n')} className={inputClass} /></Field>
                 <Field label="Tags, separated by commas"><textarea name="tags" rows={4} defaultValue={data.tags.join(', ')} className={inputClass} /></Field>
@@ -99,7 +101,7 @@ export default function DraftPage() {
               <form onSubmit={approve} className="space-y-4 p-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="SKU"><input name="sku" required maxLength={100} className={inputClass} /></Field>
-                  <Field label="Category"><select key={categories.data ? 'ready' : 'loading'} name="categoryId" required defaultValue={data.suggestedCategoryId ?? ''} className={inputClass}><option value="">Choose a category</option>{options}</select></Field>
+                  <Field label="Category"><SearchSelect key={categories.data ? 'ready' : 'loading'} name="categoryId" required defaultValue={data.suggestedCategoryId ?? ''} placeholder="Choose a category" className={inputClass} options={options} /></Field>
                 </div>
                 {rows.map((row, index) => (
                   <fieldset key={row} className="grid gap-3 rounded-xl border p-4 sm:grid-cols-4">

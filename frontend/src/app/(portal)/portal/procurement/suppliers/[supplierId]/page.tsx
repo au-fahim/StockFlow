@@ -8,6 +8,7 @@ import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, Messa
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type PurchaseOrder, type Supplier } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
+import { Loading } from '@/components/ui/States';
 
 export default function SupplierPage() {
   const { supplierId } = useParams<{ supplierId: string }>();
@@ -31,7 +32,7 @@ export default function SupplierPage() {
         {data?.status === 'ACTIVE' && <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction(`Deactivate ${data.name}? You cannot reactivate a supplier, or create new purchase orders for them.`, 'Deactivate', true).then((yes) => { if (yes) void run(() => api(`${base}/suppliers/${supplierId}/deactivate`, 'POST'), 'Supplier deactivated.'); }); }}>Deactivate</button>}
       </PageHeader>
       <Notice error={supplier.error} />
-      {supplier.loading && <Message>Loading supplier…</Message>}
+      {supplier.loading && <Loading label="Loading supplier…" />}
       {data && (
         <Card title="Details">
           <form key={data.id} onSubmit={save} className="grid gap-4 p-5 sm:grid-cols-2">

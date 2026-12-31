@@ -52,7 +52,7 @@ export default function AdminsPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Admin management" title="Admins" description="Admins can manage every branch. A business must always keep at least one active Admin." />
-      <Card title="Add an Admin" description="The person must already have a StockFlow account.">
+      <Card title="Add an Admin" description="The person must already have an account.">
         <form onSubmit={(event) => void addAdmin(event)} className="flex flex-wrap items-end gap-3 p-5">
           <Field label="Account email" className="min-w-64 flex-1"><input name="email" type="email" required className={inputClass} /></Field>
           <button type="submit" className={primaryClass} disabled={busy}>Add Admin</button>

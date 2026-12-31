@@ -4,6 +4,9 @@ import './globals.css';
 import AppProviders from '@/providers/AppProviders';
 import { site, siteUrl } from '@/libs/site';
 import { themeScript } from '@/libs/theme';
+import { BrandingProvider } from '@/providers/BrandingProvider';
+import { brandOf } from '@/libs/branding';
+import { getBranding } from '@/libs/branding.server';
 
 const inter = Inter({
   variable: '--font-inter',
@@ -20,13 +23,18 @@ const playfair = Playfair_Display({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  openGraph: { siteName: site.name, type: 'website', locale: 'en_BD' },
-  twitter: { card: 'summary_large_image' },
-  title: { default: 'StockFlow', template: '%s | StockFlow' },
-  description: site.description,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = await getBranding();
+  const { name, logoUrl } = brandOf(branding);
+  return {
+    metadataBase: new URL(siteUrl),
+    openGraph: { siteName: name, type: 'website', locale: 'en_BD' },
+    twitter: { card: 'summary_large_image' },
+    title: { default: name, template: `%s | ${name}` },
+    description: branding?.description || site.description,
+    icons: { icon: branding?.faviconUrl || logoUrl || '/icon.png' },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -35,26 +43,29 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const branding = await getBranding();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body suppressHydrationWarning className={`${inter.variable} ${playfair.variable} font-sans antialiased min-h-screen overflow-x-hidden`}>
+      <body suppressHydrationWarning className={`${inter.variable} ${playfair.variable} font-sans antialiased min-h-screen overflow-x-hidden print:min-h-0`}>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100 focus:bg-ink focus:text-surface focus:px-4 focus:py-2 focus:rounded-full"
         >
           Skip to content
         </a>
-        <AppProviders>
-          {children}
-        </AppProviders>
+        <BrandingProvider initial={branding}>
+          <AppProviders>
+            {children}
+          </AppProviders>
+        </BrandingProvider>
       </body>
     </html>
   );

@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { Bell } from 'lucide-react';
 import { useNotifications } from '@/hook/useNotifications';
 import { useSubmit } from '@/hook/useRemote';
 import { panel, small } from './ui';
+import { Empty, Loading } from '@/components/ui/States';
 
 export default function NotificationList() {
   const [page, setPage] = useState(1);
@@ -13,8 +15,8 @@ export default function NotificationList() {
     <div className="space-y-3">
       {loadError && <p role="alert" className={panel}>{loadError}</p>}
       <button type="button" className={small} disabled={busy || !data?.some((note) => !note.readAt)} onClick={() => void submit(markAllRead, 'All marked as read.')}>Mark all as read</button>
-      {loading && <p role="status" className="text-sm text-muted">Loading…</p>}
-      {data?.length === 0 && <p className={panel}>{page === 1 ? 'You have no notifications.' : 'No more notifications.'}</p>}
+      {loading && <Loading label="Loading…" className="py-2" />}
+      {data?.length === 0 && <Empty icon={Bell} className={panel}>{page === 1 ? 'You have no notifications.' : 'No more notifications.'}</Empty>}
       {data?.map((note) => (
         <article key={note.id} className={`${panel} flex flex-wrap items-start gap-2 text-sm`}>
           <div className={`min-w-48 flex-1 ${note.readAt ? 'text-muted' : ''}`}><p className="font-bold">{note.title}</p><p>{note.message}</p><p className="mt-1 text-xs text-muted">{new Date(note.createdAt).toLocaleString()}</p></div>

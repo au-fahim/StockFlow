@@ -437,6 +437,12 @@
   }
 }
 
+@media print {
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}
+
 /* Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
@@ -450,5 +456,16 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Phones and tablets: iOS zooms into fields smaller than 16px */
+
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea,
+  :is(main, [role='dialog']) [role='combobox'] {
+    font-size: 16px;
   }
 }

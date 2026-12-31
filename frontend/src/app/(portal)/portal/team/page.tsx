@@ -6,6 +6,7 @@ import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { actionClass, Badge, Card, DataTable, dateTime, label, Message, Modal, PageHeader } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type BranchAssignment, type Suspension } from '@/libs/api';
+import { Empty, Loading } from '@/components/ui/States';
 
 type Member = { id: string; name: string };
 
@@ -60,9 +61,9 @@ export default function BranchTeamPage() {
       )}
       {viewing && (
         <Modal title={`${viewing.name}: suspensions`} onClose={() => setViewing(null)}>
-          {history.loading && <Message>Loading…</Message>}
+          {history.loading && <Loading label="Loading…" />}
           {history.error && <p role="alert" className="text-sm text-red-700">{history.error}</p>}
-          {history.data?.length === 0 && <Message>No suspensions at your branches.</Message>}
+          {history.data?.length === 0 && <Empty>No suspensions at your branches.</Empty>}
           <ul className="divide-y">
             {history.data?.map((item) => {
               const current = item.status === 'ACTIVE' && (!item.endsAt || new Date(item.endsAt) > new Date());

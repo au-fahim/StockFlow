@@ -4,10 +4,11 @@ import { useParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import BranchSuspensionDialog from '@/components/portal/BranchSuspensionDialog';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, label, Message, Modal, Notice, PageHeader, primaryClass, toIso, toLocalInput } from '@/components/portal/ui';
+import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, label, Modal, Notice, PageHeader, primaryClass, toIso, toLocalInput } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type BranchAssignment, type BusinessMember, type Suspension } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
+import { Loading } from '@/components/ui/States';
 
 const isCurrent = (item: Suspension) => item.status === 'ACTIVE' && (!item.endsAt || new Date(item.endsAt) > new Date());
 
@@ -49,7 +50,7 @@ export default function MemberPage() {
         {canSuspend && <button type="button" className={actionClass} onClick={() => setSuspending(true)}>Suspend at a branch</button>}
       </PageHeader>
       <Notice error={member.error} />
-      {member.loading && <Message>Loading member…</Message>}
+      {member.loading && <Loading label="Loading member…" />}
       {data && (
         <>
           <Card title="Membership">

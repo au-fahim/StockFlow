@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import GoogleSignIn from '@/components/account/GoogleSignIn';
 import { api } from '@/libs/api';
 import { nextPath } from '@/libs/nextPath';
 import { useAction } from '@/hook/useApi';
@@ -61,6 +62,7 @@ export default function Login() {
             Sign In
           </button>
         </form>
+        <GoogleSignIn />
 
         <div className="my-5 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line"/><span>or use demo access</span><span className="h-px flex-1 bg-line"/></div>
         <button type="button" disabled={busy || !demoConfigured} onClick={() => void run(() => signIn(demoEmail, demoPassword))} className="btn btn-outline w-full disabled:cursor-not-allowed disabled:opacity-50">

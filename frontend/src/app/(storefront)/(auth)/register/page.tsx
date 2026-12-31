@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import GoogleSignIn from '@/components/account/GoogleSignIn';
 import { api } from '@/libs/api';
 import { nextPath } from '@/libs/nextPath';
 import { notify } from '@/libs/notify';
@@ -124,6 +125,7 @@ export default function Register() {
             Resend verification code
           </button>
         </form>}
+        {step === 'details' && <GoogleSignIn />}
 
 
         <p className="mt-8 text-center text-muted">

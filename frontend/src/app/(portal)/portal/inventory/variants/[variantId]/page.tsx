@@ -7,6 +7,7 @@ import { Card, DataTable, dateTime, Details, Message, PageHeader } from '@/compo
 import { useRemote } from '@/hook/useRemote';
 import { useVariantNames } from '@/hook/useVariantNames';
 import type { InventoryRecord, VariantAvailability } from '@/libs/api';
+import { Loading } from '@/components/ui/States';
 
 export default function VariantStockPage() {
   const { variantId } = useParams<{ variantId: string }>();
@@ -22,7 +23,7 @@ export default function VariantStockPage() {
       <PageHeader eyebrow="Inventory" title={variantName(variantId)} back={{ href: '/portal/inventory', label: 'Back to inventory' }} />
       {selectedBranch && (
         <Card title={`Stock at ${selectedBranch.name}`}>
-          {balance.loading && <Message>Loading…</Message>}
+          {balance.loading && <Loading label="Loading…" />}
           {balance.error && <p role="alert" className="p-5 text-sm text-red-700">{balance.error}</p>}
           {stock && <Details items={[['On hand', stock.quantityOnHand], ['Reserved', stock.quantityReserved], ['Damaged', stock.quantityDamaged], ['Available', stock.quantityAvailable], ['Low-stock level', stock.lowStockThreshold], ['Last changed', dateTime(stock.updatedAt)]]} />}
         </Card>

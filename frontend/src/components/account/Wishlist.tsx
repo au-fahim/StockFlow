@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { Heart } from 'lucide-react';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Wishlist as WishlistData } from '@/libs/api';
 import { panel, small } from './ui';
+import { Empty, Loading } from '@/components/ui/States';
 
 export default function Wishlist() {
   const { data, error: loadError, loading, reload } = useRemote<WishlistData>('/wishlist');
@@ -12,8 +14,8 @@ export default function Wishlist() {
   return (
     <div className="space-y-4">
       {loadError && <p role="alert" className={panel}>{loadError}</p>}
-      {loading && <p role="status" className="text-sm text-muted">Loading…</p>}
-      {data?.items.length === 0 && <p className={panel}>Nothing saved yet. <Link href="/shop" className="underline">Browse the shop</Link> and choose “Save to wishlist”.</p>}
+      {loading && <Loading label="Loading…" className="py-2" />}
+      {data?.items.length === 0 && <Empty icon={Heart} className={panel}>Nothing saved yet. <Link href="/shop" className="font-medium text-ink underline">Browse the shop</Link> and choose “Save to wishlist”.</Empty>}
       {data?.items.map((item) => {
         const onSale = item.product.status === 'PUBLISHED' && !item.product.deletedAt;
         return (

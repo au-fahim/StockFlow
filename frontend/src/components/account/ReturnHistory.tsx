@@ -3,15 +3,16 @@
 import { useRemote } from '@/hook/useRemote';
 import type { ReturnRequest } from '@/libs/api';
 import { panel } from './ui';
+import { Empty, Loading } from '@/components/ui/States';
 
 export default function ReturnHistory() {
   const { data, error, loading } = useRemote<ReturnRequest[]>('/returns?mine=true');
   return (
     <section className="mt-10">
       <h2 className="mb-4 font-display text-2xl">My returns</h2>
-      {loading && <p role="status" className="text-sm text-muted">Loading…</p>}
+      {loading && <Loading label="Loading…" className="py-2" />}
       {error && <p role="alert" className={panel}>{error}</p>}
-      {data?.length === 0 && <p className={panel}>You have not requested any returns.</p>}
+      {data?.length === 0 && <Empty className={panel}>You have not requested any returns.</Empty>}
       <ul className="space-y-3">
         {data?.map((item) => (
           <li key={item.id} className={`${panel} text-sm`}>

@@ -331,7 +331,8 @@ export interface RefundRecord {
 }
 
 export interface RefundDetails extends RefundRecord {
-  payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string } | null;
+  providerRefundId: string | null;
+  payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string; provider: string | null } | null;
 }
 
 export interface Suspension {
@@ -372,6 +373,7 @@ export interface Payment {
   orderId: string;
   method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE';
   status: PaymentStatus;
+  provider: 'stripe' | 'sslcommerz' | null;
   amount: string;
   paidAt: string | null;
   createdAt: string;
@@ -446,6 +448,7 @@ export interface CustomerOrder {
   grandTotal: string;
   placedAt: string;
   returnStatus: string | null;
+  canPay: boolean;
   canCancel: boolean;
   canReturn: boolean;
   items: { id: string; name: string; quantity: number; returnable: number }[];

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { Card, DataTable, dateTime, Field, inputClass, label, Pager, primaryClass, text, toIso } from '@/components/portal/ui';
 import { useRemote } from '@/hook/useRemote';
 import type { LedgerEntry, MovementType } from '@/libs/api';
+import SearchSelect from '@/components/ui/SearchSelect';
 
 const movements: MovementType[] = ['PURCHASE_RECEIPT', 'POS_SALE', 'ORDER_RESERVATION', 'RESERVATION_RELEASE', 'TRANSFER_DISPATCH', 'TRANSFER_RECEIPT', 'RETURN_RESTOCK', 'STOCK_ADJUSTMENT'];
 
@@ -24,7 +25,7 @@ export default function LedgerCard({ path, variantId, variantName }: { path: str
   return (
     <Card title="Stock movements" description="Every change to stock, newest first. Entries cannot be edited.">
       <form onSubmit={search} className="grid items-end gap-3 border-b p-5 sm:grid-cols-4">
-        <Field label="Movement"><select name="movementType" className={inputClass}><option value="">All movements</option>{movements.map((item) => <option key={item} value={item}>{label(item)}</option>)}</select></Field>
+        <Field label="Movement"><SearchSelect name="movementType" className={inputClass} options={[{ value: '', label: 'All movements' }, ...movements.map((item) => ({ value: item, label: label(item) }))]} /></Field>
         <Field label="From"><input name="from" type="datetime-local" className={inputClass} /></Field>
         <Field label="To"><input name="to" type="datetime-local" className={inputClass} /></Field>
         <button type="submit" className={primaryClass}>Apply</button>

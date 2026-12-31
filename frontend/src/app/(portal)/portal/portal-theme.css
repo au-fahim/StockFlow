@@ -19,15 +19,18 @@
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-.portal-theme * {
-  border-color: var(--portal-border);
+/* In the base layer, so border colour classes still win */
+@layer base {
+  .portal-theme * {
+    border-color: var(--portal-border);
+  }
 }
 
 .dark .portal-theme {
   --card: #131c1b;
   --portal-ink: #eef6f3;
   --portal-solid: #24704c;
-  --portal-solid-hover: #2f8a5f;
+  --portal-solid-hover: #2a7d56;
   --portal-green: #62c392;
   --portal-green-soft: #17352a;
   --portal-canvas: #0c1312;
@@ -72,13 +75,76 @@ body:has(.portal-theme) {
 }
 
 @media print {
-  .portal-theme {
+  .portal-theme,
+  .portal-theme > div {
+    min-height: 0;
     background: #fff;
   }
 
-  .portal-theme .receipt,
-  .portal-theme .receipt * {
-    background: #fff;
-    color: #000;
+  .portal-theme #main {
+    padding: 0;
+  }
+}
+
+/* Bigger targets for fingers */
+@media (pointer: coarse) {
+  .portal-theme :is(button, select, a.inline-flex) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .portal-theme button.inline-flex {
+    justify-content: center;
+  }
+
+  .portal-theme td a:not(.inline-flex) {
+    display: inline-block;
+    padding-block: 0.5rem;
+  }
+}
+
+/* On phones each table row becomes a card, with the column name beside its value */
+@media (max-width: 639px) {
+  .portal-theme table:has(td[data-label]) {
+    display: block;
+    min-width: 0;
+  }
+
+  .portal-theme table:has(td[data-label]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .portal-theme table:has(td[data-label]) :is(tbody, tr) {
+    display: block;
+  }
+
+  .portal-theme table:has(td[data-label]) tr {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .portal-theme td[data-label] {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    justify-items: start;
+    max-width: none;
+    padding: 0.375rem 0;
+    overflow-wrap: anywhere;
+  }
+
+  .portal-theme td[data-label] > * {
+    grid-column: 2;
+  }
+
+  .portal-theme td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    color: var(--portal-muted);
   }
 }

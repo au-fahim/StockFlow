@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, label, Message, Modal, money, Notice, PageHeader, primaryClass, text, Timeline } from '@/components/portal/ui';
+import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, label, Modal, money, Notice, PageHeader, primaryClass, text, Timeline } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type BusinessOrder, type OrderPayments, type Payment } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
+import { Loading } from '@/components/ui/States';
 
 const CLOSED = ['CANCELLED', 'REJECTED', 'EXPIRED', 'DELIVERY_FAILED'];
 const refundable = (payment: Payment) => Math.round((Number(payment.amount) - payment.refunds.filter((refund) => !['REJECTED', 'FAILED'].includes(refund.status)).reduce((sum, refund) => sum + Number(refund.amount), 0)) * 100) / 100;
@@ -61,7 +62,7 @@ export default function OrderPage() {
         {data?.source === 'POS' && <Link href={`/portal/pos/receipt/${data.id}`} className={actionClass}>Receipt</Link>}
       </PageHeader>
       <Notice error={order.error} />
-      {order.loading && <Message>Loading order…</Message>}
+      {order.loading && <Loading label="Loading order…" />}
       {data && (
         <>
           <Card title="Summary">
@@ -81,7 +82,7 @@ export default function OrderPage() {
               loading={payments.loading}
               error={payments.error}
               empty="No payment recorded."
-              rows={(payments.data?.items ?? []).map((payment) => ({ key: payment.id, cells: [label(payment.method), money(payment.amount), <Badge key="status" value={payment.status} />, dateTime(payment.paidAt), payment.refunds.length ? payment.refunds.map((refund) => `${money(refund.amount)} (${label(refund.status)})`).join(', ') : '—', paymentActions(payment)] }))}
+              rows={(payments.data?.items ?? []).map((payment) => ({ key: payment.id, cells: [`${label(payment.method)}${payment.provider ? ` · ${payment.provider === 'stripe' ? 'Stripe' : 'SSLCOMMERZ'}` : ''}`, money(payment.amount), <Badge key="status" value={payment.status} />, dateTime(payment.paidAt), payment.refunds.length ? payment.refunds.map((refund) => `${money(refund.amount)} (${label(refund.status)})`).join(', ') : '—', paymentActions(payment)] }))}
             />
           </Card>
           <Card title="Status history"><Timeline items={data.statusHistory.map((item) => ({ id: item.id, title: label(item.toStatus), note: item.reason, at: item.createdAt }))} /></Card>

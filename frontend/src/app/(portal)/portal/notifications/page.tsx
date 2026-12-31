@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { actionClass, Card, dateTime, Message, Notice, PageHeader, secondaryClass } from '@/components/portal/ui';
 import { useNotifications } from '@/hook/useNotifications';
 import { useSubmit } from '@/hook/useRemote';
+import { Loading } from '@/components/ui/States';
 
 export default function PortalNotificationsPage() {
   const [page, setPage] = useState(1);
@@ -16,7 +17,7 @@ export default function PortalNotificationsPage() {
       </PageHeader>
       <Notice error={loadError} />
       <Card title="Latest">
-        {loading && <Message>Loading…</Message>}
+        {loading && <Loading label="Loading…" />}
         {data?.length === 0 && <Message>{page === 1 ? 'You have no notifications.' : 'No more notifications.'}</Message>}
         <ul className="divide-y">
           {data?.map((item) => (
