@@ -295,6 +295,10 @@ Delivery policies match an exact city, region, or postal code, or an `ALL` fallb
 
 Guests may browse; MVP checkout requires sign-in. Each customer has one cart and one wishlist per business. Cart changes do not reserve stock; availability and prices are read from current branch inventory. Checkout recalculates prices and availability, then creates an active stock reservation with no time-based expiry. Cancellation, rejection, or delivery failure releases it; order completion consumes it. Customers can access only their own cart/wishlist. Unpublished, inactive, or branch-disabled products cannot be ordered.
 
+`/checkout/quote` and `/checkout` accept optional `items: [{ variantId, quantity }]` together with `branchId`. The order then uses those items and leaves the saved cart alone. Without `items`, the saved cart is used.
+
+Socket.IO sends `order.updated` `{ orderId, status }` to the customer when their order or its payment changes.
+
 ### 3.10 Checkout and unified orders
 
 | Method | Endpoint                                   | Access                                              | Purpose                                |

@@ -24,7 +24,11 @@ const NO_REFRESH = ['/auth/login', '/auth/register', '/auth/forgot-password', '/
 let refreshing: Promise<boolean> | null = null;
 const refreshSession = () => {
   refreshing ??= fetch('/api/v1/auth/refresh', { method: 'POST' })
-    .then((response) => response.ok)
+    .then(async (response) => {
+      // 409: another request or tab is renewing the session right now, so its new cookies arrive shortly.
+      if (response.status === 409) await new Promise((resolve) => setTimeout(resolve, 800));
+      return response.ok || response.status === 409;
+    })
     .catch(() => false)
     .finally(() => {
       refreshing = null;

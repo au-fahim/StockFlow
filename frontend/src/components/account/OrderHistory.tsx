@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { api } from '@/libs/api';
+import { ORDER_EVENTS, onLive } from '@/libs/live';
 import { useAction, useData } from '@/hook/useApi';
 import { field, panel, small } from './ui';
 import { Empty, Loading } from '@/components/ui/States';
@@ -24,6 +25,7 @@ interface Order {
 export default function OrderHistory() {
   const { data, error, load } = useData<Order[]>('/me/orders');
   const { run, busy } = useAction(load);
+  useEffect(() => onLive(ORDER_EVENTS, load), [load]);
   const [returning, setReturning] = useState<string | null>(null);
 
   const submitReturn = (order: Order) => (e: React.FormEvent<HTMLFormElement>) => {

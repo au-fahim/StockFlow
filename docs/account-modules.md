@@ -6,7 +6,7 @@ Tasks: SF-101B, SF-132, SF-138, SF-109, SF-108, SF-128, SF-110/SF-152 (configura
     docker compose up -d
     cd backend && cp .env.example .env && npm ci && npm run db:deploy && npm run db:seed:demo && npm run dev
     cd frontend && npm ci && npm run dev
-For live notifications set `NEXT_PUBLIC_SOCKET_URL=http://localhost:5000` in `frontend/.env.local`.
+Live notifications and order updates need no setting: the web app forwards `/socket.io` to `API_URL`.
 
 Tests: create a `stockflow_test` database, run `db:deploy` against it, then `npm test`. **The tests empty that database.**
 

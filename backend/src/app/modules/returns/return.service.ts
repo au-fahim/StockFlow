@@ -1,6 +1,7 @@
 import status from 'http-status';
 import type z from 'zod';
 import { invalidateCatalog } from '../../lib/cache';
+import { announceOrder } from '../../lib/orderEvents';
 import { prisma } from '../../lib/prisma';
 import { Prisma } from '../../../generated/prisma/client';
 import { type IAuthUser, requireMember } from '../../middlewares/auth';
@@ -126,6 +127,7 @@ const cancelOrder = async (userId: string, orderId: string) => {
     for (const payment of paid) await openRefund(tx, payment.id, 'Order cancelled by the customer');
     await audit(tx, { userId }, 'ORDER_CANCELLED', 'Order', order);
   });
+  await announceOrder(order.id);
   await invalidateCatalog();
   await NotificationService.notify(
     await NotificationService.branchUserIds(order.businessId, order.branchId),

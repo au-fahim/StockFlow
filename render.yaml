@@ -60,4 +60,3 @@ services:
     envVars:
       - { key: NODE_VERSION, value: '24' }
       - { key: API_URL, sync: false }
-      - { key: NEXT_PUBLIC_SOCKET_URL, sync: false }

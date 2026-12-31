@@ -44,7 +44,7 @@ Checked on 30 December 2026 against the Postman collection in `postman/`. Endpoi
 | 86 | GET one adjustment request | The list returns the same record |
 | 104, 107 | GET storefront by slug, GET branches | `GET /storefront` returns both |
 | 108 | GET branch availability | Product responses already include stock |
-| 110, 112, 113 | Read or change server cart items | The bag lives in the browser until checkout, which sends it to the server cart |
+| 110, 112, 113 | Read or change server cart items | The bag lives in the browser until checkout, which sends its items with the order |
 | 145 | GET one payment | The order's payment list returns it |
 | 178, 184 | GET one address, GET one return | The lists return the same record |
 | 208, 209 | Health and readiness | For hosting checks |

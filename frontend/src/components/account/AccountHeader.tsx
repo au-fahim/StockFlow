@@ -5,27 +5,21 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useNotifications, useUnreadCount } from '@/hook/useNotifications';
-import { api, type Me } from '@/libs/api';
+import { useSession } from '@/providers/SessionProvider';
+import { loginPath } from '@/libs/nextPath';
 import { panel, small } from './ui';
 
 export default function AccountHeader() {
   const router = useRouter();
-  const [me, setMe] = useState<Me | null>(null);
+  const { me, status, signOut } = useSession();
   const unread = useUnreadCount(Boolean(me));
   const { data, markRead } = useNotifications(1);
   const notes = data ?? [];
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    api<Me>('/auth/me')
-      .then(setMe)
-      .catch(() => router.replace('/login'));
-  }, [router]);
-
-  const logout = async () => {
-    await api('/auth/logout', 'POST');
-    window.location.assign('/login');
-  };
+    if (status === 'out') router.replace(loginPath());
+  }, [status, router]);
 
   return (
     <div className="mb-4">
@@ -39,7 +33,7 @@ export default function AccountHeader() {
           <Bell size={16} />
           {unread > 0 && <span className="bg-accent text-primary-foreground rounded-full px-1.5 text-xs">{unread}</span>}
         </button>
-        <button type="button" className={small} onClick={logout}>
+        <button type="button" className={small} onClick={() => void signOut()}>
           Sign out
         </button>
         {open && (

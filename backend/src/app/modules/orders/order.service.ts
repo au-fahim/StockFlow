@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import httpStatus from 'http-status';
 import { Prisma, type MembershipRole, type OrderStatus } from '../../../generated/prisma/client.js';
+import { announceOrder } from '../../lib/orderEvents';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
@@ -288,31 +289,35 @@ const consumeActiveReservations = async (tx: Tx, orderId: string, actor: Actor) 
   }
 };
 
-const transitionOrder = async (businessId: string, orderId: string, actor: Actor, status: OrderStatus, reason?: string) => prisma.$transaction(async (tx) => {
-  const order = await getOrderForUpdate(tx, businessId, orderId);
-  await assertBranchAccess(tx, businessId, order.branchId, actor);
-  const valid: Partial<Record<OrderStatus, OrderStatus[]>> = {
-    PENDING_BRANCH_CONFIRMATION: ['CONFIRMED', 'REJECTED', 'CANCELLED'],
-    CONFIRMED: ['PROCESSING', 'CANCELLED'],
-    PROCESSING: ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED'],
-    READY_FOR_PICKUP: ['COMPLETED'],
-    OUT_FOR_DELIVERY: ['COMPLETED', 'DELIVERY_FAILED'],
-  };
-  if (!valid[order.orderStatus]?.includes(status)) throw conflict(`Order cannot move from ${order.orderStatus} to ${status}`);
-  if ((status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') && !reason?.trim()) throw new AppError(httpStatus.BAD_REQUEST, 'A reason is required for this order transition');
-  if (status === 'CONFIRMED' && order.payments.some((payment) => payment.method === 'ONLINE') && !order.payments.some(holdsMoney)) throw conflict('This order is not paid yet. Confirm it after the online payment arrives');
-  if (status === 'READY_FOR_PICKUP' && order.fulfillmentType !== 'PICKUP') throw conflict('Only pickup orders can be marked ready for pickup');
-  if (status === 'OUT_FOR_DELIVERY' && order.fulfillmentType !== 'DELIVERY') throw conflict('Only delivery orders can be marked out for delivery');
-  if (status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') await releaseActiveReservations(tx, order.id, actor);
-  if (status === 'COMPLETED') await consumeActiveReservations(tx, order.id, actor);
-  if (status === 'CANCELLED' || status === 'REJECTED' || status === 'DELIVERY_FAILED') {
-    for (const payment of order.payments.filter(holdsMoney)) await openRefund(tx, payment.id, reason ?? `Order ${status.toLowerCase()}`);
-  }
-  const updated = await tx.order.update({ where: { id: orderId }, data: { orderStatus: status, ...(status === 'COMPLETED' ? { completedAt: new Date() } : {}) }, include: orderInclude });
-  await recordStatus(tx, orderId, order.orderStatus, status, actor, reason);
-  await auditLog(tx, { businessId, branchId: order.branchId, actorUserId: actor.userId, actorMemberId: actor.memberId, action: `ORDER_${status}`, entityType: 'Order', entityId: orderId, ...(reason ? { metadata: { reason } } : {}) });
-  return tx.order.findUniqueOrThrow({ where: { id: updated.id }, include: orderInclude });
-});
+const transitionOrder = async (businessId: string, orderId: string, actor: Actor, status: OrderStatus, reason?: string) => {
+  const result = await prisma.$transaction(async (tx) => {
+    const order = await getOrderForUpdate(tx, businessId, orderId);
+    await assertBranchAccess(tx, businessId, order.branchId, actor);
+    const valid: Partial<Record<OrderStatus, OrderStatus[]>> = {
+      PENDING_BRANCH_CONFIRMATION: ['CONFIRMED', 'REJECTED', 'CANCELLED'],
+      CONFIRMED: ['PROCESSING', 'CANCELLED'],
+      PROCESSING: ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED'],
+      READY_FOR_PICKUP: ['COMPLETED'],
+      OUT_FOR_DELIVERY: ['COMPLETED', 'DELIVERY_FAILED'],
+    };
+    if (!valid[order.orderStatus]?.includes(status)) throw conflict(`Order cannot move from ${order.orderStatus} to ${status}`);
+    if ((status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') && !reason?.trim()) throw new AppError(httpStatus.BAD_REQUEST, 'A reason is required for this order transition');
+    if (status === 'CONFIRMED' && order.payments.some((payment) => payment.method === 'ONLINE') && !order.payments.some(holdsMoney)) throw conflict('This order is not paid yet. Confirm it after the online payment arrives');
+    if (status === 'READY_FOR_PICKUP' && order.fulfillmentType !== 'PICKUP') throw conflict('Only pickup orders can be marked ready for pickup');
+    if (status === 'OUT_FOR_DELIVERY' && order.fulfillmentType !== 'DELIVERY') throw conflict('Only delivery orders can be marked out for delivery');
+    if (status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') await releaseActiveReservations(tx, order.id, actor);
+    if (status === 'COMPLETED') await consumeActiveReservations(tx, order.id, actor);
+    if (status === 'CANCELLED' || status === 'REJECTED' || status === 'DELIVERY_FAILED') {
+      for (const payment of order.payments.filter(holdsMoney)) await openRefund(tx, payment.id, reason ?? `Order ${status.toLowerCase()}`);
+    }
+    const updated = await tx.order.update({ where: { id: orderId }, data: { orderStatus: status, ...(status === 'COMPLETED' ? { completedAt: new Date() } : {}) }, include: orderInclude });
+    await recordStatus(tx, orderId, order.orderStatus, status, actor, reason);
+    await auditLog(tx, { businessId, branchId: order.branchId, actorUserId: actor.userId, actorMemberId: actor.memberId, action: `ORDER_${status}`, entityType: 'Order', entityId: orderId, ...(reason ? { metadata: { reason } } : {}) });
+    return tx.order.findUniqueOrThrow({ where: { id: updated.id }, include: orderInclude });
+  });
+  await announceOrder(orderId);
+  return result;
+};
 
 const posSummary = async (businessId: string, branchId: string, actor: Actor, dateInput?: string) => {
   await assertBranchAccess(prisma, businessId, branchId, actor);
