@@ -6,15 +6,17 @@ async function checkSession(request: NextRequest): Promise<SessionCheck> {
   const apiBase = process.env.API_URL ?? 'http://localhost:5000';
   const cookieHeader = request.headers.get('cookie') ?? '';
   if (!cookieHeader) return { valid: false };
+  const signedOut = (response: Response) => response.status === 401 || response.status === 403;
 
   try {
     const meUrl = new URL('/api/v1/auth/me', apiBase);
     const current = await fetch(meUrl, { headers: { cookie: cookieHeader }, cache: 'no-store', signal: AbortSignal.timeout(2500) });
-    if (current.ok) return { valid: true };
+    if (!signedOut(current)) return { valid: true };
 
     const refreshUrl = new URL('/api/v1/auth/refresh', apiBase);
     const refreshed = await fetch(refreshUrl, { method: 'POST', headers: { cookie: cookieHeader }, cache: 'no-store', signal: AbortSignal.timeout(2500) });
-    if (!refreshed.ok) return { valid: false };
+    // 409 means another request is renewing this session, so the customer is still signed in.
+    if (!refreshed.ok) return { valid: !signedOut(refreshed) };
 
     const refreshedCookies = refreshed.headers.getSetCookie();
     if (!refreshedCookies.length) return { valid: false };
@@ -22,7 +24,8 @@ async function checkSession(request: NextRequest): Promise<SessionCheck> {
     const verified = await fetch(meUrl, { headers: { cookie: updatedCookieHeader }, cache: 'no-store', signal: AbortSignal.timeout(2500) });
     return verified.ok ? { valid: true, refreshedCookies } : { valid: false };
   } catch {
-    return { valid: false };
+    // No answer is not a sign-out. The page loads its data from the API, which checks the session itself.
+    return { valid: true };
   }
 }
 

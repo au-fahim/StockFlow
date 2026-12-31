@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import GoogleSignIn from '@/components/account/GoogleSignIn';
 import { api } from '@/libs/api';
 import { nextPath } from '@/libs/nextPath';
 import { useAction } from '@/hook/useApi';
+import { notify } from '@/libs/notify';
+import { useSession } from '@/providers/SessionProvider';
 
 export default function Login() {
   const router = useRouter();
@@ -14,13 +16,24 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { run, busy } = useAction();
+  const { refresh } = useSession();
   const demoEmail = process.env.NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL ?? '';
   const demoPassword = process.env.NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD ?? '';
   const demoConfigured = Boolean(demoEmail && demoPassword);
 
+  // Someone who is already signed in does not need this page.
+  useEffect(() => {
+    let active = true;
+    void refresh().then((me) => { if (active && me) router.replace(nextPath('/')); });
+    return () => { active = false; };
+  }, [refresh, router]);
+
   const signIn = async (loginEmail: string, loginPassword: string) => {
     await api('/auth/login', 'POST', { email: loginEmail, password: loginPassword });
-    router.replace(nextPath('/dashboard/user'));
+    const me = await refresh();
+    notify.success(me ? `Welcome back, ${me.name}. You are signed in.` : 'You are signed in.');
+    router.replace(nextPath('/'));
+    router.refresh();
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {

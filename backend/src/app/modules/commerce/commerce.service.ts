@@ -17,6 +17,8 @@ const notFound = (message: string) => new AppError(httpStatus.NOT_FOUND, message
 const conflict = (message: string) => new AppError(httpStatus.CONFLICT, message);
 const badRequest = (message: string) => new AppError(httpStatus.BAD_REQUEST, message);
 
+const OUT_OF_STOCK = 'Product out of stock from this branch, please try another branch';
+
 const ownContext = async (userId: string) => {
   const [business, customer] = await Promise.all([storeBusiness(), CustomerService.ownProfile(userId)]);
   return { business, customer };
@@ -48,7 +50,7 @@ const findPurchasableVariants = async (tx: Tx, businessId: string, branchId: str
   const byId = new Map(variants.map((variant) => [variant.id, variant]));
   return variantIds.map((variantId) => {
     const variant = byId.get(variantId);
-    if (!variant) throw badRequest('Product variant is not available at this branch');
+    if (!variant) throw badRequest(OUT_OF_STOCK);
     const balance = variant.inventoryBalances[0];
     const quantityAvailable = balance ? Math.max(0, balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged) : 0;
     const price = variant.product.branchProducts[0]?.priceOverride ?? variant.basePrice;
@@ -58,7 +60,7 @@ const findPurchasableVariants = async (tx: Tx, businessId: string, branchId: str
 
 const findPurchasableVariant = async (tx: Tx, businessId: string, branchId: string, variantId: string) => {
   const [found] = await findPurchasableVariants(tx, businessId, branchId, [variantId]);
-  if (!found) throw badRequest('Product variant is not available at this branch');
+  if (!found) throw badRequest(OUT_OF_STOCK);
   return found;
 };
 
@@ -217,7 +219,9 @@ const quoteFor = async (tx: Tx, businessId: string, customerId: string, cart: { 
   return { branch, address, deliveryPolicy, fulfillmentType: input.fulfillmentType, paymentMethod: input.paymentMethod, items, subtotal, discountTotal: new Prisma.Decimal(0), deliveryCharge, grandTotal: subtotal.add(deliveryCharge), valid: items.length > 0 && items.every((line) => line.available) };
 };
 
-const getCartForCheckout = async (tx: Tx, businessId: string, customerId: string) => {
+/** Items sent with the request are used as they are; without them the saved cart is used. */
+const getCartForCheckout = async (tx: Tx, businessId: string, customerId: string, input: TCheckout) => {
+  if (input.items) return { id: null, branchId: null, items: input.items };
   const cart = await tx.cart.findUnique({ where: { businessId_customerId: { businessId, customerId } }, include: { items: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } } });
   if (!cart || !cart.items.length) throw badRequest('Cart is empty');
   return cart;
@@ -225,7 +229,7 @@ const getCartForCheckout = async (tx: Tx, businessId: string, customerId: string
 
 const quoteCheckout = async (userId: string, input: TCheckout) => {
   const { business, customer } = await ownContext(userId);
-  return prisma.$transaction(async (tx) => quoteFor(tx, business.id, customer.id, await getCartForCheckout(tx, business.id, customer.id), input));
+  return quoteFor(prisma, business.id, customer.id, await getCartForCheckout(prisma, business.id, customer.id, input), input);
 };
 
 const checkout = async (userId: string, input: TCheckout, idempotencyKey: string) => {
@@ -242,9 +246,9 @@ const checkout = async (userId: string, input: TCheckout, idempotencyKey: string
         if (duplicate.businessId === business.id && duplicate.customerId === customer.id && duplicate.source === 'ONLINE') return duplicate;
         throw conflict('Idempotency key has already been used');
       }
-      const cart = await getCartForCheckout(tx, business.id, customer.id);
+      const cart = await getCartForCheckout(tx, business.id, customer.id, input);
       const quote = await quoteFor(tx, business.id, customer.id, cart, input);
-      if (!quote.valid) throw conflict('Branch does not have enough available stock for every item');
+      if (!quote.valid) throw conflict(OUT_OF_STOCK);
       const variantIds = cart.items.map((item) => item.variantId);
       const balanceByVariant = await lockBalances(tx, quote.branch.id, variantIds);
       const found = await findPurchasableVariants(tx, business.id, quote.branch.id, variantIds);
@@ -280,7 +284,7 @@ const checkout = async (userId: string, input: TCheckout, idempotencyKey: string
       await adjustBalances(tx, quote.branch.id, resolved.map((item) => ({ variantId: item.variantId, reserved: item.quantity })));
       await tx.stockReservation.createMany({ data: resolved.map((item) => ({ orderId: order.id, branchId: quote.branch.id, variantId: item.variantId, quantity: item.quantity, status: 'ACTIVE' as const, expiresAt: payUntil })) });
       await tx.inventoryLedgerEntry.createMany({ data: resolved.map((item) => ({ businessId: business.id, branchId: quote.branch.id, variantId: item.variantId, movementType: 'ORDER_RESERVATION' as const, quantityDelta: 0, referenceType: 'Order', referenceId: order.id, actorId: userId })) });
-      await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+      if (cart.id) await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
       await auditLog(tx, { businessId: business.id, branchId: quote.branch.id, actorUserId: userId, action: 'ONLINE_ORDER_CREATED', entityType: 'Order', entityId: order.id, metadata: { orderNumber: order.orderNumber, total: quote.grandTotal.toFixed(2), itemCount: lines.length, reservationExpiry: payUntil?.toISOString() ?? null } });
       return order;
     });

@@ -136,7 +136,7 @@ const googleCallback = catchAsync(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
     setCookies(res, await GoogleService.finish(req.query, flow, device(req)));
-    res.redirect(`${config.frontend_url}${flow?.next || '/dashboard/user'}`);
+    res.redirect(`${config.frontend_url}${flow?.next || '/'}`);
   } catch (error) {
     if (!(error instanceof GoogleSignInError)) console.error('Google sign-in failed:', error);
     const query = new URLSearchParams({ google: error instanceof GoogleSignInError ? error.code : 'failed' });

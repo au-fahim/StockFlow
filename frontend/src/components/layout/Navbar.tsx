@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { ShoppingBag, User, Menu, X, ChevronDown } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ShoppingBag, User, Menu, X, ChevronDown, LogOut } from 'lucide-react';
 import { m, AnimatePresence, useAnimationControls } from 'framer-motion';
 import { useCart } from '@/providers/CartContext';
 import CartSidebar from '@/components/cart/CartSidebar';
@@ -12,6 +12,8 @@ import SearchForm from '@/components/layout/SearchForm';
 import { mainNav, site } from '@/libs/site';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
 import { api } from '@/libs/api';
+import { loginPath } from '@/libs/nextPath';
+import { useSession } from '@/providers/SessionProvider';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import ReturnWindow from '@/components/storefront/ReturnWindow';
 import StoreLogo from '@/components/ui/StoreLogo';
@@ -25,7 +27,10 @@ export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
   const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
-  const [customerSignedIn, setCustomerSignedIn] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const { status, signOut } = useSession();
+  const signedIn = status === 'in';
+  const router = useRouter();
   const { cartCount, toggleCart } = useCart();
   const pathname = usePathname();
   const brand = brandOf(useStorefrontBranding());
@@ -35,7 +40,6 @@ export default function Navbar() {
   useEffect(() => {
     let active = true;
     void api<{ slug: string }>('/storefront').then((store) => api<{ id: string; name: string; slug: string }[]>(`/storefront/${store.slug}/categories`)).then((rows) => { if (active) setCategories(rows); }).catch(() => undefined);
-    void api('/auth/me').then(() => { if (active) setCustomerSignedIn(true); }).catch(() => { if (active) setCustomerSignedIn(false); });
     return () => { active = false; };
   }, []);
 
@@ -62,6 +66,18 @@ export default function Navbar() {
     setIsMobileMenuOpen(false);
     setIsShopMenuOpen(false);
   }
+
+  const logIn = (event: React.MouseEvent) => {
+    event.preventDefault();
+    setIsMobileMenuOpen(false);
+    router.push(loginPath());
+  };
+  const logOut = async () => {
+    setLeaving(true);
+    await signOut();
+    setLeaving(false);
+    setIsMobileMenuOpen(false);
+  };
 
   const linkClass = (href: string) =>
     `relative py-2 text-[15px] transition-colors hover:text-ink ${
@@ -102,13 +118,13 @@ export default function Navbar() {
             : 'bg-surface border-transparent'
         }`}
       >
-        <div className="container mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-6">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label={`${brand.name} home`}>
+        <div className="container mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-3 sm:gap-6">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={`${brand.name} home`}>
             <StoreLogo url={brand.logoUrl} size={34} fallback={<Image src="/logo.png" alt="" width={34} height={34} className="object-contain" />} />
-            <span className="logo-text line-clamp-1 max-w-[46vw] pr-1.5 break-all text-[28px] leading-tight text-ink sm:text-[34px] lg:max-w-72">{brand.name}</span>
+            <span className="logo-text line-clamp-1 pr-1.5 break-all text-[26px] leading-tight text-ink sm:text-[34px] xl:max-w-72">{brand.name}</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8" aria-label="Main">
+          <nav className="hidden shrink-0 lg:flex items-center gap-5 xl:gap-8" aria-label="Main">
             {mainNav.map((item) =>
               item.href === '/shop' ? (
                 <div
@@ -187,7 +203,7 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={linkClass(item.href)}
+                  className={`${linkClass(item.href)} whitespace-nowrap`}
                   aria-current={isActive(item.href) ? 'page' : undefined}
                 >
                   {item.label}
@@ -196,12 +212,19 @@ export default function Navbar() {
             )}
           </nav>
 
-          <div className="flex items-center gap-1">
-            <SearchForm className="hidden lg:block w-60 mr-2" />
-            <ThemeToggle className="hidden! text-ink md:inline-flex!" />
-            <Link href={customerSignedIn ? '/dashboard/user' : '/login'} className={`${iconButton} hidden! md:inline-flex!`} aria-label={customerSignedIn ? 'My account' : 'Account'} title={customerSignedIn ? 'My account' : 'Account'}>
-              <User size={21} strokeWidth={1.6} />
-            </Link>
+          <div className="flex shrink-0 items-center gap-1">
+            <SearchForm className="hidden lg:block w-32 xl:w-60 mr-1 xl:mr-2" />
+            <ThemeToggle className="hidden! text-ink lg:inline-flex!" />
+            {signedIn ? (
+              <>
+                <Link href="/dashboard/user" className={`${iconButton} hidden! sm:inline-flex!`} aria-label="My account" title="My account">
+                  <User size={21} strokeWidth={1.6} />
+                </Link>
+                <button type="button" disabled={leaving} onClick={() => void logOut()} className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-well disabled:opacity-50 sm:inline-flex">Log out</button>
+              </>
+            ) : status !== 'loading' && (
+              <Link href="/login" onClick={logIn} className="mr-1 hidden h-10 items-center whitespace-nowrap rounded-full bg-ink px-5 text-[15px] font-medium text-surface transition-opacity hover:opacity-90 sm:inline-flex">Log in</Link>
+            )}
             <button type="button" onClick={toggleCart} className={iconButton} aria-label={`Open cart, ${cartCount} items`}>
               <ShoppingBag size={21} strokeWidth={1.6} />
               {cartBadge}
@@ -209,7 +232,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen((o) => !o)}
-              className={`${iconButton} md:hidden!`}
+              className={`${iconButton} lg:hidden!`}
               aria-expanded={isMobileMenuOpen}
               aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
             >
@@ -225,9 +248,9 @@ export default function Navbar() {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="md:hidden bg-surface border-t border-line overflow-hidden"
+              className="lg:hidden bg-surface border-t border-line overflow-hidden"
             >
-              <nav className="flex flex-col px-4 py-5 gap-1" aria-label="Mobile">
+              <nav className="flex max-h-[calc(100dvh-72px)] flex-col gap-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6" aria-label="Mobile">
                 <SearchForm className="mb-3" />
                 {mainNav.map((item) => (
                   <Link
@@ -251,9 +274,12 @@ export default function Navbar() {
                   ))}
                 </div>
                 <div className="mt-5 flex items-center justify-between border-t border-line pt-3">
-                  <Link href={customerSignedIn ? '/dashboard/user' : '/login'} className="flex min-h-11 items-center gap-2 text-sm">
-                    <User size={18} /> {customerSignedIn ? 'My account' : 'Account'}
-                  </Link>
+                  {signedIn ? (
+                    <div className="flex flex-wrap items-center gap-x-6">
+                      <Link href="/dashboard/user" className="flex min-h-11 items-center gap-2 text-sm"><User size={18} /> My account</Link>
+                      <button type="button" disabled={leaving} onClick={() => void logOut()} className="flex min-h-11 items-center gap-2 text-sm disabled:opacity-50"><LogOut size={18} /> Log out</button>
+                    </div>
+                  ) : <Link href="/login" onClick={logIn} className="btn btn-primary">Log in</Link>}
                   <ThemeToggle className="text-ink" />
                 </div>
               </nav>

@@ -12,7 +12,14 @@ export const checkoutSchema = z.object({
   branchId: uuid.optional(),
   addressId: uuid.optional(),
   paymentMethod: z.enum(['PAY_AT_PICKUP', 'COD', 'ONLINE']),
+  items: z.array(z.object({ variantId: uuid, quantity }).strict()).min(1).max(100).optional(),
 }).strict().superRefine((value, context) => {
+  if (value.items && new Set(value.items.map((item) => item.variantId)).size !== value.items.length) {
+    context.addIssue({ code: 'custom', path: ['items'], message: 'List each product only once' });
+  }
+  if (value.items && !value.branchId) {
+    context.addIssue({ code: 'custom', path: ['branchId'], message: 'Choose a branch' });
+  }
   if (value.fulfillmentType === 'PICKUP' && value.paymentMethod === 'COD') {
     context.addIssue({ code: 'custom', path: ['paymentMethod'], message: 'Pickup checkout uses PAY_AT_PICKUP or ONLINE' });
   }

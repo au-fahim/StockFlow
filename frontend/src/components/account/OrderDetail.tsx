@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRemote } from '@/hook/useRemote';
 import { api, errorMessage, type CustomerOrder, type OrderPayments, type OrderStatus } from '@/libs/api';
+import { ORDER_EVENTS, onLive } from '@/libs/live';
 import { notify } from '@/libs/notify';
 import PayOnline, { providerInfo } from './PayOnline';
 import { panel } from './ui';
@@ -33,6 +34,8 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
   const [checking, setChecking] = useState(false);
   const { reload: reloadOrders } = orders;
   const { reload: reloadPayments } = payments;
+
+  useEffect(() => onLive(ORDER_EVENTS, () => { reloadOrders(); reloadPayments(); }), [reloadOrders, reloadPayments]);
 
   // The payment page sends the customer back with ?payment=…; the server then asks the provider for the real result.
   useEffect(() => {

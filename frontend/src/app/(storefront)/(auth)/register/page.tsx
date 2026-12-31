@@ -7,6 +7,7 @@ import GoogleSignIn from '@/components/account/GoogleSignIn';
 import { api } from '@/libs/api';
 import { nextPath } from '@/libs/nextPath';
 import { notify } from '@/libs/notify';
+import { useSession } from '@/providers/SessionProvider';
 
 export default function Register() {
   const router = useRouter();
@@ -14,6 +15,7 @@ export default function Register() {
   const [step, setStep] = useState<'details' | 'verify'>('details');
   const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
+  const { refresh } = useSession();
 
   const beginRegistration = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,7 +40,10 @@ export default function Register() {
     setBusy(true);
     try {
       await api('/auth/register/verify', 'POST', { email, otp });
-      router.replace(nextPath('/dashboard/user'));
+      await refresh();
+      notify.success('Your account is ready and you are signed in.');
+      router.replace(nextPath('/'));
+      router.refresh();
     } catch (problem) {
       notify.error(problem instanceof Error ? problem.message : 'Could not verify your email. Try again.');
     } finally {
@@ -129,7 +134,7 @@ export default function Register() {
 
 
         <p className="mt-8 text-center text-muted">
-          Already have an account? <Link href="/login" className="text-accent font-medium hover:underline">Sign In</Link>
+          Already have an account? <Link href="/login" onClick={(event) => { event.preventDefault(); router.push(`/login${window.location.search}`); }} className="text-accent font-medium hover:underline">Sign In</Link>
         </p>
       </div>
     </div>

@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: '/api/v1/:path*', destination: `${process.env.API_URL ?? 'http://localhost:5000'}/api/v1/:path*` },
+      // Live updates (Socket.IO) use the same address, for the same reason.
+      { source: '/socket.io', destination: `${process.env.API_URL ?? 'http://localhost:5000'}/socket.io` },
     ];
   },
   async redirects() {

@@ -6,7 +6,7 @@ Local Docker Compose intentionally runs PostgreSQL, Redis, and development-only 
 2. Render > New > Blueprint > choose the repository (`render.yaml`).
 3. Fill the empty values:
    - `FRONTEND_URL`: the web service URL, no trailing slash
-   - `API_URL` and `NEXT_PUBLIC_SOCKET_URL`: the API service URL (read at build time)
+   - `API_URL`: the API service URL, no trailing slash (read at build time). Live updates use it too, through the web service's `/socket.io` address
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_REQUIRE_TLS`, `MAIL_FROM`: your verified real SMTP provider (production fails closed without them; Mailpit/localhost is rejected). Leave `SMTP_USER`/`SMTP_PASS` empty only if the provider allows unauthenticated relay. See `backend/README.md` → "Email Configuration and OTP Testing".
    - `AI_*`: optional
    - `BUSINESS_NAME`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`: used only on first start (or `npm run bootstrap`) to create the single business and its first administrator; remove them afterwards
