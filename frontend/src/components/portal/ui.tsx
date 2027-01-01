@@ -51,15 +51,6 @@ export function PageHeader({ eyebrow, title, description, back, children }: { ey
   );
 }
 
-export function Notice({ error, notice }: { error?: string; notice?: string }) {
-  if (!error && !notice) return null;
-  return (
-    <p role={error ? 'alert' : 'status'} className={`mb-4 rounded-xl border bg-card px-4 py-3 text-sm ${error ? 'border-red-200 text-red-700' : 'text-[var(--portal-ink)]'}`}>
-      {error || notice}
-    </p>
-  );
-}
-
 export function Card({ title, description, actions, children, className = '' }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={`mb-5 min-w-0 rounded-2xl border bg-card shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)] ${className}`}>

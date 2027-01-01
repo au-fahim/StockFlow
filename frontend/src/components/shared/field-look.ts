@@ -58,6 +58,17 @@ export const fieldLook = {
     label: 'block text-xs font-medium',
     input: 'w-full rounded-lg border px-3 py-2 text-sm',
   },
+  /** A returned item with its choice on the right. */
+  condition: {
+    box: 'flex items-center justify-between gap-3 rounded-xl border p-3 text-sm',
+    label: 'min-w-0 break-words font-medium text-[var(--portal-ink)]',
+    input: 'shrink-0 rounded-lg border bg-card px-2.5 py-2 text-xs',
+  },
+  /** With an icon on the left. */
+  scan: {
+    label: 'sr-only',
+    input: 'block w-full rounded-xl border py-2.5 pl-9 pr-3 text-sm',
+  },
 } satisfies Record<string, Look>;
 
 export type FieldTheme = keyof typeof fieldLook;
