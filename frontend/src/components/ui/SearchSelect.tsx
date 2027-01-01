@@ -20,11 +20,14 @@ interface SearchSelectProps {
   disabled?: boolean;
   placeholder?: string;
   className?: string;
+  onBlur?: () => void;
   'aria-label'?: string;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
 }
 
 /** A select with a search box, for lists that can grow past five options. */
-export default function SearchSelect({ options, value, defaultValue = '', onChange, name, id, required, disabled, placeholder = 'Select an option', className = '', 'aria-label': ariaLabel }: SearchSelectProps) {
+export default function SearchSelect({ options, value, defaultValue = '', onChange, name, id, required, disabled, placeholder = 'Select an option', className = '', onBlur, 'aria-label': ariaLabel, 'aria-invalid': invalid, 'aria-describedby': describedBy }: SearchSelectProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [inner, setInner] = useState(defaultValue);
   const current = value ?? inner;
@@ -53,7 +56,7 @@ export default function SearchSelect({ options, value, defaultValue = '', onChan
       disabled={disabled}
       autoHighlight
     >
-      <Combobox.Trigger ref={trigger} id={id} aria-label={ariaLabel} className={`flex items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60 ${className}`}>
+      <Combobox.Trigger ref={trigger} id={id} aria-label={ariaLabel} aria-invalid={invalid} aria-describedby={describedBy} onBlur={onBlur} className={`flex items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60 ${className}`}>
         <span className={`min-w-0 truncate ${selected ? '' : 'text-muted-foreground'}`}>{selected?.label ?? placeholder}</span>
         <ChevronDown size={15} className="shrink-0 opacity-60" aria-hidden="true" />
       </Combobox.Trigger>

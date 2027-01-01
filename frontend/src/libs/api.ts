@@ -1,4 +1,5 @@
 import type { MembershipRole } from '@/types/auth.type';
+import type { Branch } from '@/types/business.type';
 import type { OrderStatus } from '@/types/order.type';
 import type { RefundStatus } from '@/types/payment.type';
 
@@ -72,46 +73,6 @@ export type { Me, Membership, MembershipRole } from '@/types/auth.type';
 export type { OrderStatus } from '@/types/order.type';
 export type { OrderPayments, Payment } from '@/types/payment.type';
 export type { ReturnRequest } from '@/types/return.type';
-
-export interface Business {
-  id: string;
-  name: string;
-  slug: string;
-  status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
-  settings: Record<string, unknown> | null;
-}
-
-export interface Branch {
-  id: string;
-  businessId: string;
-  name: string;
-  code: string;
-  address: string | null;
-  phone: string | null;
-  status: 'ACTIVE' | 'INACTIVE';
-}
-
-export interface BusinessMember {
-  id: string;
-  businessId: string;
-  role: MembershipRole;
-  status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' | 'REMOVED';
-  joinedAt: string;
-  user: { id: string; name: string; email: string; phone: string | null };
-  assignments: BranchAssignment[];
-}
-
-export interface BranchAssignment {
-  id: string;
-  businessId: string;
-  businessMemberId: string;
-  branchId: string;
-  status: 'ACTIVE' | 'ENDED';
-  activeFrom: string;
-  activeTo: string | null;
-  businessMember?: Pick<BusinessMember, 'id' | 'role' | 'status' | 'user'>;
-  branch?: Pick<Branch, 'id' | 'name' | 'code'>;
-}
 
 export interface Category {
   id: string;
@@ -324,18 +285,6 @@ export interface RefundDetails extends RefundRecord {
   payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string; provider: string | null } | null;
 }
 
-export interface Suspension {
-  id: string;
-  branchId: string | null;
-  reason: string;
-  status: 'ACTIVE' | 'REVOKED' | 'EXPIRED';
-  startsAt: string;
-  endsAt: string | null;
-  revokedAt: string | null;
-  branch?: Pick<Branch, 'id' | 'name' | 'code'> | null;
-  suspendedBy?: { user: { name: string } } | null;
-}
-
 export type MovementType = 'PURCHASE_RECEIPT' | 'POS_SALE' | 'ORDER_RESERVATION' | 'RESERVATION_RELEASE' | 'TRANSFER_DISPATCH' | 'TRANSFER_RECEIPT' | 'RETURN_RESTOCK' | 'STOCK_ADJUSTMENT';
 
 export interface LedgerEntry {
@@ -353,21 +302,6 @@ export interface VariantAvailability {
   variantId: string;
   quantityAvailable: number;
   branches: { branch: Pick<Branch, 'id' | 'name' | 'code'>; quantityOnHand: number; quantityReserved: number; quantityDamaged: number; quantityAvailable: number }[];
-}
-
-export type DeliveryAreaType = 'ALL' | 'REGION' | 'CITY' | 'POSTAL_CODE';
-
-export interface DeliveryPolicy {
-  id: string;
-  branchId: string | null;
-  name: string;
-  areaType: DeliveryAreaType;
-  areaValue: string | null;
-  fee: string;
-  isActive: boolean;
-  startsAt: string | null;
-  endsAt: string | null;
-  branch?: Pick<Branch, 'id' | 'name' | 'code'> | null;
 }
 
 export type DraftStatus = 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED';

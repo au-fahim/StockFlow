@@ -4,9 +4,10 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLogout, useSession } from '@/hook/auth.hook';
-import { activeBranchesQuery, businessQuery } from '@/hook/business.hook';
-import { errorMessage, type Branch, type Business, type Me, type Membership } from '@/libs/api';
+import { branchesQuery, businessQuery } from '@/hook/business.hook';
+import { errorMessage, type Me, type Membership } from '@/libs/api';
 import { authKeys, businessKeys } from '@/libs/query-keys';
+import type { Branch, Business } from '@/types/business.type';
 
 interface PortalAccessValue {
   me: Me | null;
@@ -26,8 +27,6 @@ interface PortalAccessValue {
   selectBranch: (branchId: string | null) => void;
   /** Reads the account, business and branches again without unmounting the open page. */
   reload: () => void;
-  /** Reads the business again without unmounting the open page. */
-  refreshBusiness: () => Promise<void>;
   signOut: () => void;
 }
 
@@ -54,7 +53,7 @@ export function PortalAccessProvider({ children }: { children: React.ReactNode }
   const businessNames = Object.fromEntries(memberships.map((item, index) => [item.businessId, businesses[index]?.data?.name ?? `Business ${index + 1}`]));
 
   const activeBusiness = useQuery(businessQuery(businessId));
-  const activeBranches = useQuery(activeBranchesQuery(businessId));
+  const activeBranches = useQuery(branchesQuery(businessId, 'ACTIVE'));
   const ready = activeBusiness.data && activeBranches.data;
   const business = ready ? activeBusiness.data : null;
   const branches = (ready && activeBranches.data) || [];
@@ -79,7 +78,8 @@ export function PortalAccessProvider({ children }: { children: React.ReactNode }
     if (checkedPath.current === pathname) return;
     checkedPath.current = pathname;
     void queryClient.invalidateQueries({ queryKey: authKeys.session() });
-    void queryClient.invalidateQueries({ queryKey: businessKeys.all });
+    // The new page may have just started loading its own data, which then needs no second request.
+    void queryClient.invalidateQueries({ queryKey: businessKeys.all }, { cancelRefetch: false });
   }, [pathname, queryClient]);
 
   const selectBusiness = (nextBusinessId: string) => {
@@ -125,7 +125,6 @@ export function PortalAccessProvider({ children }: { children: React.ReactNode }
       void queryClient.invalidateQueries({ queryKey: authKeys.session() });
       void queryClient.invalidateQueries({ queryKey: businessKeys.all });
     },
-    refreshBusiness: () => queryClient.invalidateQueries({ queryKey: businessKeys.detail(businessId), exact: true }),
     signOut: () => logout.mutate(),
   };
 
@@ -136,4 +135,11 @@ export function usePortalAccess() {
   const context = useContext(PortalAccessContext);
   if (!context) throw new Error('usePortalAccess must be used inside PortalAccessProvider');
   return context;
+}
+
+/** The open business. PortalShell shows a page only after the business has loaded. */
+export function usePortalBusiness() {
+  const { business } = usePortalAccess();
+  if (!business) throw new Error('usePortalBusiness must be used inside a page of PortalShell');
+  return business;
 }

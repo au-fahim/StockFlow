@@ -1,4 +1,6 @@
+import type { BranchStatus } from '@/types/business.type';
 import type { CheckoutItem, CheckoutRequest } from '@/types/checkout.type';
+import type { MemberFilters } from '@/types/member.type';
 import type { ProductFilters } from '@/types/storefront.type';
 
 export const authKeys = {
@@ -61,8 +63,22 @@ export const notificationKeys = {
   list: (page: number) => [...notificationKeys.lists(), { page }] as const,
 };
 
+/** Everything of one business sits below its own key, so opening another portal page checks all of it again. */
 export const businessKeys = {
   all: ['businesses'] as const,
   detail: (businessId: string | null) => [...businessKeys.all, businessId] as const,
-  activeBranches: (businessId: string | null) => [...businessKeys.detail(businessId), 'branches', { status: 'ACTIVE' }] as const,
+  branches: (businessId: string | null) => [...businessKeys.detail(businessId), 'branches'] as const,
+  branchList: (businessId: string | null, status: BranchStatus) => [...businessKeys.branches(businessId), 'list', { status }] as const,
+  branch: (businessId: string, branchId: string) => [...businessKeys.branches(businessId), branchId] as const,
+  /** People, with their assignments and suspensions. */
+  members: (businessId: string) => [...businessKeys.detail(businessId), 'members'] as const,
+  memberList: (businessId: string, filters: MemberFilters) => [...businessKeys.members(businessId), 'list', filters] as const,
+  member: (businessId: string, memberId: string) => [...businessKeys.members(businessId), memberId] as const,
+  memberAssignments: (businessId: string, memberId: string) => [...businessKeys.member(businessId, memberId), 'assignments'] as const,
+  memberSuspensions: (businessId: string, memberId: string) => [...businessKeys.member(businessId, memberId), 'suspensions'] as const,
+  branchTeam: (businessId: string, branchId: string) => [...businessKeys.members(businessId), 'branch', branchId] as const,
+  deliveryPolicies: (businessId: string) => [...businessKeys.detail(businessId), 'delivery-policies'] as const,
+  deliveryPolicyList: (businessId: string, branchId: string | null) => [...businessKeys.deliveryPolicies(businessId), { branchId }] as const,
+  products: (businessId: string) => [...businessKeys.detail(businessId), 'products'] as const,
+  allProducts: (businessId: string) => [...businessKeys.products(businessId), 'all'] as const,
 };

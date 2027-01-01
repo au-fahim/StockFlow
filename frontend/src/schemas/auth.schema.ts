@@ -1,7 +1,6 @@
 import { z } from 'zod';
+import { email, newPassword } from './shared';
 
-const email = z.email('Enter a valid email address.');
-const newPassword = z.string().min(8, 'Use at least 8 characters.').max(72, 'Use at most 72 characters.');
 const otp = z.string().regex(/^\d{6}$/, 'Enter the six-digit code.');
 
 export const loginSchema = z.object({

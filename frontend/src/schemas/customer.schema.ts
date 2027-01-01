@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import type { CustomerAddress } from '@/types/customer.type';
+import { requiredText as required, text } from './shared';
 
 const PHONE = /^\+?[0-9]{6,15}$/;
 const phoneMessage = 'Enter 6 to 15 digits, without spaces.';
 
-const required = (min: number, max: number, message: string) => z.string().trim().min(min, message).max(max, `Use at most ${max} characters.`);
 /** An empty optional field is left out of the request, because the API refuses empty text. */
-const optional = (max: number) => z.string().trim().max(max, `Use at most ${max} characters.`).transform((value) => value || undefined);
+const optional = (max: number) => text(max).transform((value) => value || undefined);
 
 export const profileSchema = z.object({
   name: required(2, 80, 'Enter your name.'),

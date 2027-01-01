@@ -34,20 +34,6 @@ function RatingField({ legend }: { legend: string }) {
   );
 }
 
-function CommentField() {
-  const id = useId();
-  const field = useFieldContext<string>();
-  const value = useSelector(field.store, (state) => state.value);
-  const problem: { message?: string } | undefined = useSelector(field.store, (state) => state.meta.errors[0]);
-  return (
-    <div className="mt-3">
-      <label htmlFor={id} className="block text-sm font-medium">Comment (optional)</label>
-      <textarea id={id} name={field.name} maxLength={1000} rows={3} value={value} onChange={(event) => field.handleChange(event.target.value)} onBlur={field.handleBlur} aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-error` : undefined} className="mt-2 w-full rounded-xl border border-line bg-card p-3 font-normal aria-invalid:border-destructive" />
-      {problem && <p id={`${id}-error`} className="mt-1.5 text-sm text-destructive">{problem.message}</p>}
-    </div>
-  );
-}
-
 interface ReviewFormProps {
   product: Pick<StoreProduct, 'id' | 'slug'>;
   /** The saved review, or null to write the first one. Change the `key` with it. */
@@ -75,7 +61,9 @@ export default function ReviewForm({ product, review, onChanged }: ReviewFormPro
     <form.AppForm>
       <form.Form className="rounded-2xl border border-line bg-card p-5">
         <form.AppField name="rating">{() => <RatingField legend={review ? 'Your review' : 'Write a review'} />}</form.AppField>
-        <form.AppField name="comment">{() => <CommentField />}</form.AppField>
+        <div className="mt-3">
+          <form.AppField name="comment">{(field) => <field.FormTextarea theme="review" label="Comment (optional)" maxLength={1000} />}</form.AppField>
+        </div>
         <div className="mt-3 flex flex-wrap gap-3">
           <button type="submit" disabled={busy} className="btn btn-primary disabled:opacity-50">{save.isPending ? 'Saving…' : review ? 'Update review' : 'Send review'}</button>
           {review && <button type="button" disabled={busy} onClick={() => void removeReview()} className="btn btn-outline disabled:opacity-50">{remove.isPending ? 'Deleting…' : 'Delete'}</button>}
