@@ -207,9 +207,18 @@ export interface BusinessOrder {
   discountTotal: string;
   deliveryCharge: string;
   fulfillmentDetails: Record<string, string | null> | null;
+  customerName: string | null;
+  customerPhone: string | null;
+  customer: { name: string; phone: string | null } | null;
   payments: { id: string; method: string; status: string; amount: string }[];
   statusHistory: { id: string; fromStatus: OrderStatus | null; toStatus: OrderStatus; reason: string | null; createdAt: string }[];
 }
+
+/** Till sales carry their own details; online orders use the delivery details, then the account. */
+export const orderCustomer = (order: BusinessOrder) => ({
+  name: order.customerName ?? order.fulfillmentDetails?.recipientName ?? order.customer?.name ?? null,
+  phone: order.customerPhone ?? order.fulfillmentDetails?.phone ?? order.customer?.phone ?? null,
+});
 
 export interface PosProduct {
   productId: string;

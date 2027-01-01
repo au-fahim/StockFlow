@@ -193,7 +193,18 @@ const getProduct = async (businessSlug: string, productSlug: string, branchId?: 
     select: productSelect,
   });
   if (!product) throw notFound();
-  return shapeProduct(product, branchId);
+  const branches = await prisma.branch.findMany({
+    where: { id: { in: product.branchProducts.map((item) => item.branchId) }, status: 'ACTIVE', deletedAt: null },
+    select: { id: true, name: true, address: true },
+    orderBy: [{ name: 'asc' }, { code: 'asc' }],
+  });
+  return {
+    ...shapeProduct(product, branchId),
+    branches: branches.map((branch) => ({
+      ...branch,
+      variants: shapeProduct(product, branch.id).variants.map(({ id, price, availableQuantity = 0 }) => ({ variantId: id, price, availableQuantity })),
+    })),
+  };
 };
 
 const getBranchAvailability = async (businessSlug: string, branchId: string) => {

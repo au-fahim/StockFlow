@@ -8,6 +8,9 @@ model Order {
   createdByMemberId String?          @map("created_by_member_id") @db.Uuid
   fulfillmentType   FulfillmentType  @map("fulfillment_type")
   fulfillmentDetails Json?           @map("fulfillment_details")
+  /// Given at the till; online orders use the customer profile instead.
+  customerName      String?          @map("customer_name")
+  customerPhone     String?          @map("customer_phone")
   orderStatus       OrderStatus      @default(PENDING_BRANCH_CONFIRMATION) @map("order_status")
   subtotal          Decimal          @db.Decimal(12, 2)
   discountTotal     Decimal          @default(0) @map("discount_total") @db.Decimal(12, 2)

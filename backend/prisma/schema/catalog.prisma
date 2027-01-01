@@ -39,6 +39,7 @@ model Product {
   images         ProductImage[]
   branchProducts BranchProduct[]
   aiDraftSources ProductDraft[] @relation("ProductDraftCreatedProduct")
+  reviews        ProductReview[]
 
   @@unique([businessId, slug])
   @@unique([businessId, sku])

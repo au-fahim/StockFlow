@@ -254,7 +254,7 @@ Lifecycle: `REQUESTED → APPROVED → DISPATCHED → RECEIVED`. Alternatives: `
 | GET    | `/branches/:branchId/pos/products`         | Admin/assigned Manager/Staff | Search POS products                          |
 | GET    | `/branches/:branchId/pos/barcode/:barcode` | Same                                       | Resolve barcode                              |
 | POST   | `/branches/:branchId/pos/cart-validation`  | Same                                       | Validate draft cart                          |
-| POST   | `/pos/orders`                              | Admin/assigned Manager/Staff | Create POS sale through shared Order Service |
+| POST   | `/pos/orders`                              | Admin/assigned Manager/Staff | Create POS sale through shared Order Service; optional `customerName` and `customerPhone` |
 | GET    | `/pos/orders/:orderId/receipt`             | Authorized order scope                     | Receipt data                                 |
 | GET    | `/branches/:branchId/pos/summary`          | Authorized branch reporting scope          | POS summary                                  |
 
@@ -270,7 +270,11 @@ POS orders use source `POS`, require branch and employee actor, and use shared O
 | GET    | `/storefront/:businessSlug/branches`                        | Public   | Public branches            |
 | POST   | `/storefront/:businessSlug/pickup-branches`                 | Public   | Branches that have every item in the bag |
 | GET    | `/storefront/:businessSlug/branches/:branchId/availability` | Public   | Public branch availability |
-| GET    | `/storefront/:businessSlug/products/:slug`                  | Public   | Product details            |
+| GET    | `/storefront/:businessSlug/products/:slug`                  | Public   | Product details, with price and stock per branch in `branches` |
+| GET    | `/storefront/:businessSlug/products/:slug/reviews`          | Public   | Product reviews and average rating |
+| GET    | `/me/reviews/:productId`                                    | Customer | Own review, and whether the customer may write one |
+| PUT    | `/me/reviews/:productId`                                    | Customer | Write or replace own review; needs a completed order of the product |
+| DELETE | `/me/reviews/:productId`                                    | Customer | Delete own review |
 | GET    | `/cart`                                                     | Customer | Own active cart            |
 | POST   | `/cart/items`                                               | Customer | Add cart item              |
 | PATCH  | `/cart/items/:itemId`                                       | Customer | Change quantity            |

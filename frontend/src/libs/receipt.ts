@@ -39,13 +39,13 @@ const toDataUrl = async (url: string) => {
   });
 };
 
-/** Saves the receipt as one HTML file that opens and prints without the app. */
-export async function downloadReceipt(receipt: HTMLElement, paper: ReceiptPaper, title: string) {
+/** The receipt as one HTML file that opens and prints without the app. */
+const receiptFile = async (receipt: HTMLElement, paper: ReceiptPaper, title: string) => {
   const copy = receipt.cloneNode(true) as HTMLElement;
   const logo = copy.querySelector('img');
   // A logo host that blocks downloads leaves a normal link to the picture.
   if (logo) logo.src = await toDataUrl(logo.src).catch(() => logo.src);
-  const html = `<!doctype html>
+  return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -62,6 +62,32 @@ ${pageRule(receipt, paper)}
 ${copy.outerHTML}
 </body>
 </html>`;
+};
+
+/** Prints only the receipt, also when it is open in a popup above another page. */
+export async function printReceipt(receipt: HTMLElement, paper: ReceiptPaper, title: string) {
+  const frame = document.createElement('iframe');
+  frame.title = title;
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  frame.srcdoc = await receiptFile(receipt, paper, title);
+  await new Promise((resolve) => {
+    frame.onload = resolve;
+    document.body.append(frame);
+  });
+  const page = frame.contentWindow;
+  if (!page) return;
+  page.addEventListener('afterprint', () => setTimeout(() => frame.remove(), 1000));
+  // Browsers suggest the title of the main page as the PDF file name.
+  const previousTitle = document.title;
+  document.title = title;
+  page.focus();
+  page.print();
+  document.title = previousTitle;
+}
+
+export async function downloadReceipt(receipt: HTMLElement, paper: ReceiptPaper, title: string) {
+  const html = await receiptFile(receipt, paper, title);
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
