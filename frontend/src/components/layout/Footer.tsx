@@ -6,7 +6,7 @@ import NewsletterForm from '@/components/forms/NewsletterForm';
 import { Mail, Phone } from 'lucide-react';
 import { FaFacebookF, FaTiktok, FaXTwitter, FaInstagram, FaYoutube } from 'react-icons/fa6';
 import { footerNav, phoneHref, site } from '@/libs/site';
-import { usePayProviders } from '@/components/account/PayOnline';
+import { usePayProviders } from '@/hook/payment.hook';
 import StoreLogo from '@/components/ui/StoreLogo';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
 import { brandOf } from '@/libs/branding';
@@ -41,7 +41,7 @@ function LinkColumn({ title, links }: { title: string; links: { label: string; h
 
 export default function Footer() {
   const brand = brandOf(useStorefrontBranding());
-  const providers = usePayProviders();
+  const { data: providers = [] } = usePayProviders();
   const socials = socialIcons.filter((s) => site.socials[s.key]);
 
   return (

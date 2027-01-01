@@ -14,7 +14,7 @@ const HOME_PAGES = 5;
 const storefrontQuery = queryOptions({ queryKey: storefrontKeys.detail(), queryFn: storefrontApi.getStorefront });
 
 /** The other shop addresses contain the store's slug, so they share one request for the store. */
-const storeSlug = async (client: QueryClient) => (await client.ensureQueryData(storefrontQuery)).slug;
+export const storeSlug = async (client: QueryClient) => (await client.ensureQueryData(storefrontQuery)).slug;
 
 /** For "Try again": one press loads every part of the open page that failed, because they often fail together. */
 export function useRetryShop() {

@@ -10,6 +10,7 @@ export default function Form({ className, children }: { className?: string; chil
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (form.state.isSubmitting) return;
     await form.handleSubmit();
     element.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   };

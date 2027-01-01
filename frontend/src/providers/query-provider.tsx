@@ -1,7 +1,7 @@
 'use client';
 
 import { environmentManager, MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ApiError, errorMessage } from '@/libs/api';
+import { ApiError, errorMessage, isSignedOut } from '@/libs/api';
 import { notify } from '@/libs/notify';
 
 declare module '@tanstack/react-query' {
@@ -10,8 +10,6 @@ declare module '@tanstack/react-query' {
     mutationMeta: { handles401?: boolean };
   }
 }
-
-const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
 
 const makeQueryClient = () =>
   new QueryClient({

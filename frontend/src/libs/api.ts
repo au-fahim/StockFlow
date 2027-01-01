@@ -1,4 +1,6 @@
 import type { MembershipRole } from '@/types/auth.type';
+import type { OrderStatus } from '@/types/order.type';
+import type { RefundStatus } from '@/types/payment.type';
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -13,6 +15,9 @@ export interface PageMeta {
   dataCount: number;
   totalPages: number;
 }
+
+/** True when the server no longer knows the person, even after renewing the session. */
+export const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
 
 interface Envelope<T> {
   data: T;
@@ -64,7 +69,9 @@ export const errorMessage = (error: unknown, fallback = 'Something went wrong. T
   error instanceof Error && error.message ? error.message : fallback;
 
 export type { Me, Membership, MembershipRole } from '@/types/auth.type';
-export type { CustomerAddress } from '@/types/customer.type';
+export type { OrderStatus } from '@/types/order.type';
+export type { OrderPayments, Payment } from '@/types/payment.type';
+export type { ReturnRequest } from '@/types/return.type';
 
 export interface Business {
   id: string;
@@ -177,8 +184,6 @@ export interface StockAdjustmentRequest {
   createdAt: string;
   resolvedAt: string | null;
 }
-
-export type OrderStatus = 'PENDING_BRANCH_CONFIRMATION' | 'CONFIRMED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'OUT_FOR_DELIVERY' | 'COMPLETED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED' | 'DELIVERY_FAILED';
 
 export interface BusinessOrder {
   id: string;
@@ -301,22 +306,6 @@ export interface GoodsReceipt {
   items: { id: string; variantId: string; expectedQty: number; receivedQty: number; acceptedQty: number; damagedQty: number; reason: string | null; variant: { id: string; variantName: string; product: { id: string; name: string; sku: string } } }[];
 }
 
-export type ReturnStatus = 'REQUESTED' | 'INSPECTED' | 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED';
-export interface ReturnRequest {
-  id: string;
-  businessId: string;
-  branchId: string;
-  orderId: string;
-  orderNumber?: string;
-  customerId: string;
-  reason: string;
-  status: ReturnStatus;
-  note: string | null;
-  createdAt: string;
-  items: { id: string; orderItemId: string; quantity: number; condition: 'SELLABLE' | 'DAMAGED' | null; name?: string }[];
-}
-
-export type RefundStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
 export interface RefundRecord {
   id: string;
   businessId: string;
@@ -366,25 +355,6 @@ export interface VariantAvailability {
   branches: { branch: Pick<Branch, 'id' | 'name' | 'code'>; quantityOnHand: number; quantityReserved: number; quantityDamaged: number; quantityAvailable: number }[];
 }
 
-export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUND_PENDING' | 'REFUNDED';
-
-export interface Payment {
-  id: string;
-  orderId: string;
-  method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE';
-  status: PaymentStatus;
-  provider: 'stripe' | 'sslcommerz' | null;
-  amount: string;
-  paidAt: string | null;
-  createdAt: string;
-  refunds: { id: string; amount: string; status: RefundStatus; reason: string; createdAt: string }[];
-}
-
-export interface OrderPayments {
-  items: Payment[];
-  paymentStatus: PaymentStatus;
-}
-
 export type DeliveryAreaType = 'ALL' | 'REGION' | 'CITY' | 'POSTAL_CODE';
 
 export interface DeliveryPolicy {
@@ -430,28 +400,4 @@ export interface AuditLog {
   branch: Pick<Branch, 'id' | 'name' | 'code'> | null;
   actorUser: { id: string; name: string } | null;
   actorMember: { id: string; role: MembershipRole } | null;
-}
-
-export interface CustomerOrder {
-  id: string;
-  orderNumber: string;
-  status: OrderStatus;
-  grandTotal: string;
-  placedAt: string;
-  returnStatus: string | null;
-  canPay: boolean;
-  canCancel: boolean;
-  canReturn: boolean;
-  items: { id: string; name: string; quantity: number; returnable: number }[];
-}
-
-export interface CheckoutQuote {
-  branch: Pick<Branch, 'id' | 'name' | 'code'>;
-  deliveryPolicy: { policyId: string; name: string } | null;
-  items: { variantId: string; productName: string; variantName: string; quantity: number; unitPrice: string; lineTotal: string; quantityAvailable: number; available: boolean }[];
-  subtotal: string;
-  discountTotal: string;
-  deliveryCharge: string;
-  grandTotal: string;
-  valid: boolean;
 }
