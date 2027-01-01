@@ -3,6 +3,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import * as authApi from '@/api/auth.api';
+import { forgetVisitedPages } from '@/app/actions/session';
 import { ApiError } from '@/libs/api';
 import { notify } from '@/libs/notify';
 import { authKeys, storefrontKeys } from '@/libs/query-keys';
@@ -24,7 +25,11 @@ const sessionQuery = queryOptions({ queryKey: authKeys.session(), queryFn: readS
 const startSession = async (queryClient: QueryClient) => {
   await queryClient.cancelQueries({ queryKey: authKeys.session() });
   queryClient.removeQueries({ type: 'inactive' });
-  return (await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 })).me;
+  const [session] = await Promise.all([
+    queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 }),
+    forgetVisitedPages().catch(() => undefined),
+  ]);
+  return session.me;
 };
 
 /** Open components hear about the sign-out first, then everything loaded for the account is dropped. */

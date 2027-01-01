@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { forgetVisitedPages } from '@/app/actions/session';
 import GoogleSignIn from '@/components/account/GoogleSignIn';
 import LoginForm from '@/components/forms/LoginForm';
 import { useConfirmedSignIn, useCustomerLogin } from '@/hook/auth.hook';
@@ -19,7 +20,7 @@ export default function Login() {
   const demoConfigured = Boolean(demoEmail && demoPassword);
 
   useEffect(() => {
-    if (alreadySignedIn) router.replace(nextPath('/'));
+    if (alreadySignedIn) void forgetVisitedPages().catch(() => undefined).then(() => router.replace(nextPath('/')));
   }, [alreadySignedIn, router]);
 
   const signIn = (values: LoginValues) => login.mutate(values, {
