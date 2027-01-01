@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import config from '../../config';
-import { callGateway, CURRENCY, type TGatewayResult, type TRefundResult, unavailable } from './gateway';
+import { callGateway, CURRENCY, refused, type TGatewayResult, type TRefundResult, unavailable } from './gateway';
 
 const base = () => `https://${config.sslcommerz.live ? 'securepay' : 'sandbox'}.sslcommerz.com`;
 const credentials = () => ({ store_id: config.sslcommerz.storeId, store_passwd: config.sslcommerz.storePassword });
@@ -72,8 +72,9 @@ const createSession = async ({ customer, ...input }: ISessionInput) => {
   const session = sessionSchema.safeParse(body).data;
   const url = session?.GatewayPageURL ?? '';
   if (session?.status !== 'SUCCESS' || !/^https:\/\/([\w-]+\.)*sslcommerz\.com\//.test(url)) {
-    console.error('SSLCOMMERZ refused a payment:', session?.failedreason ?? 'no reason given');
-    throw unavailable();
+    const reason = session?.failedreason || 'no reason given';
+    console.error(`SSLCOMMERZ refused a payment: ${reason}${/credential|store/i.test(reason) ? '. Check SSLCOMMERZ_STORE_ID, SSLCOMMERZ_STORE_PASSWORD and SSLCOMMERZ_LIVE' : ''}`);
+    throw refused();
   }
   return { reference: input.reference, url };
 };

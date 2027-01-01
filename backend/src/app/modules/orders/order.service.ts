@@ -19,6 +19,7 @@ const orderInclude = {
   items: { include: { variant: { include: { product: { select: { id: true, name: true, sku: true } } } } } },
   payments: { include: { events: true, refunds: true }, orderBy: { createdAt: 'asc' as const } },
   statusHistory: { orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }] },
+  customer: { select: { name: true, phone: true } },
 };
 
 const assertBranchAccess = async (db: DbClient, businessId: string, branchId: string, actor: Actor) => {
@@ -201,6 +202,8 @@ const createPosOrder = async (businessId: string, actor: Actor, payload: TCreate
           orderNumber: `POS-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 8).toUpperCase()}`,
           source: 'POS',
           ...(payload.customerId ? { customerId: payload.customerId } : {}),
+          customerName: payload.customerName ?? null,
+          customerPhone: payload.customerPhone ?? null,
           branchId: payload.branchId,
           createdByMemberId: actor.memberId,
           fulfillmentType: 'IN_STORE',

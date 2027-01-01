@@ -16,6 +16,7 @@ import { NotificationRoutes } from './app/modules/notifications/notification.rou
 import { MyOrderRoutes, RefundRoutes, ReturnRoutes } from './app/modules/returns/return.route';
 import { PaymentRoutes } from './app/modules/payments/payment.route';
 import { GatewayRoutes, MyPaymentRoutes } from './app/modules/payments/online.route';
+import { MyReviewRoutes, ProductReviewRoutes } from './app/modules/reviews/review.route';
 import { StorefrontRoutes } from './app/modules/storefront/storefront.route';
 import { CommerceRoutes } from './app/modules/commerce/commerce.route';
 import { BusinessDeliveryPolicyRoutes } from './app/modules/delivery-policies/delivery-policy.route';
@@ -65,6 +66,7 @@ app.use('/api/v1/auth', AuthRoutes);
 app.use('/api/v1/products/:businessId', ProductRoutes)
 app.use('/api/v1/me', MyPaymentRoutes);
 app.use('/api/v1/me/orders', MyOrderRoutes);
+app.use('/api/v1/me/reviews', MyReviewRoutes);
 app.use('/api/v1/me', CustomerRoutes);
 app.use('/api/v1/notifications', NotificationRoutes);
 app.use('/api/v1/returns', ReturnRoutes);
@@ -72,6 +74,7 @@ app.use('/api/v1/refunds', RefundRoutes);
 app.use('/api/v1/ai', AssistantRoutes);
 app.use('/api/v1', AiProductOnboardingRoutes);
 // Public routes come first: the routers below require sign-in for every path.
+app.use('/api/v1/storefront', ProductReviewRoutes);
 app.use('/api/v1', StorefrontRoutes);
 app.use('/api/v1', PaymentRoutes);
 app.use('/api/v1', CommerceRoutes);

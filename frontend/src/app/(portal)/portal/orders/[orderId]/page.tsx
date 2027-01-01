@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { ReceiptDialog } from '@/components/portal/Receipt';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { actionClass, Badge, Card, DataTable, dateTime, Details, Field, inputClass, label, Modal, money, Notice, PageHeader, primaryClass, text, Timeline } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
-import { api, type BusinessOrder, type OrderPayments, type Payment } from '@/libs/api';
+import { api, orderCustomer, type BusinessOrder, type OrderPayments, type Payment } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
 import { Loading } from '@/components/ui/States';
 
@@ -20,6 +20,7 @@ export default function OrderPage() {
   const payments = useRemote<OrderPayments>(business && `/orders/${orderId}/payments`);
   const { submit, busy } = useSubmit();
   const [dialog, setDialog] = useState<{ kind: 'reconcile' | 'refund'; payment: Payment } | null>(null);
+  const [showReceipt, setShowReceipt] = useState(false);
   const isAdmin = membership?.role === 'ADMIN';
   const data = order.data;
 
@@ -54,19 +55,20 @@ export default function OrderPage() {
     );
   };
 
-  const address = Object.entries(data?.fulfillmentDetails ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && Boolean(entry[1]) && !/(^id|Id)$/.test(entry[0]));
+  const address = Object.entries(data?.fulfillmentDetails ?? {}).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && Boolean(entry[1]) && !/(^id|Id|^recipientName|^phone)$/.test(entry[0]));
+  const customer = data && orderCustomer(data);
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Order" title={data?.orderNumber ?? 'Order'} back={{ href: '/portal/orders', label: 'Back to orders' }}>
         {data && <Badge value={data.orderStatus} />}
-        {data?.source === 'POS' && <Link href={`/portal/pos/receipt/${data.id}`} className={actionClass}>Receipt</Link>}
+        {data?.orderStatus === 'COMPLETED' && <button type="button" className={actionClass} onClick={() => setShowReceipt(true)}>Open receipt</button>}
       </PageHeader>
       <Notice error={order.error} />
       {order.loading && <Loading label="Loading order…" />}
       {data && (
         <>
           <Card title="Summary">
-            <Details items={[['Branch', branches.find((branch) => branch.id === data.branchId)?.name ?? '—'], ['Channel', data.source === 'POS' ? 'Point of sale' : 'Online'], ['Fulfillment', label(data.fulfillmentType)], ['Placed', dateTime(data.placedAt)], ...address.map(([name, value]): [string, string] => [label(name.replace(/([A-Z0-9])/g, ' $1')), value])]} />
+            <Details items={[['Branch', branches.find((branch) => branch.id === data.branchId)?.name ?? '—'], ['Channel', data.source === 'POS' ? 'Point of sale' : 'Online'], ['Fulfillment', label(data.fulfillmentType)], ['Placed', dateTime(data.placedAt)], ['Customer', customer?.name ?? '—'], ['Mobile', customer?.phone ?? '—'], ...address.map(([name, value]): [string, string] => [label(name.replace(/([A-Z0-9])/g, ' $1')), value])]} />
           </Card>
           <Card title="Items">
             <DataTable
@@ -88,6 +90,7 @@ export default function OrderPage() {
           <Card title="Status history"><Timeline items={data.statusHistory.map((item) => ({ id: item.id, title: label(item.toStatus), note: item.reason, at: item.createdAt }))} /></Card>
         </>
       )}
+      {showReceipt && data && <ReceiptDialog orderId={data.id} orderNumber={data.orderNumber} onClose={() => setShowReceipt(false)} />}
       {dialog && (
         <Modal title={dialog.kind === 'refund' ? 'Request a refund' : 'Reconcile payment'} description={`${label(dialog.payment.method)} payment of ${money(dialog.payment.amount)}`} onClose={() => setDialog(null)}>
           <form onSubmit={submitDialog} className="space-y-4">

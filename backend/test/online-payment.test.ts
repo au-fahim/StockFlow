@@ -121,7 +121,12 @@ describe('SSLCOMMERZ', () => {
     answer({ status: 'SUCCESS', GatewayPageURL: 'https://sandbox.sslcommerz.com/pay/1' });
     await expect(SslCommerz.createSession(session)).resolves.toEqual({ reference: 'SF1', url: 'https://sandbox.sslcommerz.com/pay/1' });
     answer({ status: 'SUCCESS', GatewayPageURL: 'https://sslcommerz.com.evil.test/pay' });
-    await expect(SslCommerz.createSession(session)).rejects.toThrow('did not answer');
+    await expect(SslCommerz.createSession(session)).rejects.toThrow('not working right now');
+  });
+  it('does not ask the customer to try again when the store details are wrong', async () => {
+    answer({ status: 'FAILED', failedreason: 'Store Password credential mismatch.' });
+    await expect(SslCommerz.createSession(session)).rejects.toThrow('not working right now');
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('SSLCOMMERZ_STORE_PASSWORD'));
   });
   it('reads a validated payment and its risk', async () => {
     answer({ status: 'VALID', tran_id: 'SF1', bank_tran_id: 'b1', currency_type: 'BDT', currency_amount: '1950.50', risk_level: '1' });

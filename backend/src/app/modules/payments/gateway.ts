@@ -23,6 +23,9 @@ export const toMinor = (amount: { toFixed(digits: number): string }) => Math.rou
 
 export const unavailable = () => new AppError(status.BAD_GATEWAY, 'The payment service did not answer. Please try again');
 
+/** The service answered but refused, for example because of wrong store details. Trying again does not help. */
+export const refused = () => new AppError(status.BAD_GATEWAY, 'This way to pay is not working right now. Please choose another one or contact the store');
+
 /** Never put the URL in a log: SSLCOMMERZ expects the store password in it. */
 export const callGateway = async (name: string, url: string, init: RequestInit = {}) => {
   try {
