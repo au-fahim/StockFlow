@@ -34,7 +34,7 @@ export default function BusinessSettingsPage() {
     if (!saved) return;
     void refreshBranding();
     if (name !== data.name) reloadWorkspace();
-    else record.reload();
+    record.reload();
   };
 
   return (

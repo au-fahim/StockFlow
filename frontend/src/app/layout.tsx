@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import AppProviders from '@/providers/AppProviders';
+import QueryProvider from '@/providers/query-provider';
 import { site, siteUrl } from '@/libs/site';
 import { themeScript } from '@/libs/theme';
 import { BrandingProvider } from '@/providers/BrandingProvider';
@@ -61,11 +62,13 @@ export default async function RootLayout({
         >
           Skip to content
         </a>
-        <BrandingProvider initial={branding}>
-          <AppProviders>
-            {children}
-          </AppProviders>
-        </BrandingProvider>
+        <QueryProvider>
+          <BrandingProvider initial={branding}>
+            <AppProviders>
+              {children}
+            </AppProviders>
+          </BrandingProvider>
+        </QueryProvider>
       </body>
     </html>
   );

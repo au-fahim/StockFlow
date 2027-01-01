@@ -1,8 +1,12 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { api, ApiError, type Branch, type Business, type Me, type Membership } from '@/libs/api';
+import { useLogout, useSession } from '@/hook/auth.hook';
+import { activeBranchesQuery, businessQuery } from '@/hook/business.hook';
+import { errorMessage, type Branch, type Business, type Me, type Membership } from '@/libs/api';
+import { authKeys, businessKeys } from '@/libs/query-keys';
 
 interface PortalAccessValue {
   me: Me | null;
@@ -17,12 +21,14 @@ interface PortalAccessValue {
   redirecting: boolean;
   contextLoading: boolean;
   contextError: string;
+  signingOut: boolean;
   selectBusiness: (businessId: string) => void;
   selectBranch: (branchId: string | null) => void;
+  /** Reads the account, business and branches again without unmounting the open page. */
   reload: () => void;
   /** Reads the business again without unmounting the open page. */
   refreshBusiness: () => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: () => void;
 }
 
 const PortalAccessContext = createContext<PortalAccessValue | null>(null);
@@ -33,170 +39,94 @@ const selectedBranchKey = (businessId: string) => `stockflow.portal.branch.${bus
 export function PortalAccessProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [me, setMe] = useState<Me | null>(null);
-  const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
-  const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
-  const [business, setBusiness] = useState<Business | null>(null);
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const [businessNames, setBusinessNames] = useState<Record<string, string>>({});
-  const [authLoading, setAuthLoading] = useState(true);
-  const [redirecting, setRedirecting] = useState(false);
-  const [contextLoading, setContextLoading] = useState(false);
-  const [contextError, setContextError] = useState('');
+  const queryClient = useQueryClient();
+  const { me, status, error: sessionError } = useSession();
+  const [chosenBusinessId, setChosenBusinessId] = useState<string | null>(null);
+  const [chosenBranch, setChosenBranch] = useState<{ businessId: string; branchId: string | null } | null>(null);
 
-  const loadMe = useCallback(async () => {
-    setAuthLoading(true);
-    setRedirecting(false);
-    setContextError('');
-    try {
-      const currentUser = await api<Me>('/auth/me');
-      setMe(currentUser);
-      const storedBusinessId = window.sessionStorage.getItem(selectedBusinessKey);
-      const businessId = currentUser.memberships.some((item) => item.businessId === storedBusinessId)
-        ? storedBusinessId
-        : currentUser.memberships[0]?.businessId ?? null;
-      setSelectedBusinessId(businessId);
-      if (businessId) window.sessionStorage.setItem(selectedBusinessKey, businessId);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        setRedirecting(true);
-        router.replace(`/portal/login?next=${encodeURIComponent(pathname)}`);
-      } else {
-        setContextError(error instanceof Error ? error.message : 'Could not load your account.');
-      }
-    } finally {
-      setAuthLoading(false);
-    }
-  }, [pathname, router]);
+  // The choices are remembered for this browser tab only.
+  const wantedBusinessId = me ? chosenBusinessId ?? window.sessionStorage.getItem(selectedBusinessKey) : null;
+  const membership = me?.memberships.find((item) => item.businessId === wantedBusinessId) ?? me?.memberships[0] ?? null;
+  const businessId = membership?.businessId ?? null;
+
+  const memberships = me?.memberships ?? [];
+  const businesses = useQueries({ queries: memberships.map((item) => businessQuery(item.businessId)) });
+  const businessNames = Object.fromEntries(memberships.map((item, index) => [item.businessId, businesses[index]?.data?.name ?? `Business ${index + 1}`]));
+
+  const activeBusiness = useQuery(businessQuery(businessId));
+  const activeBranches = useQuery(activeBranchesQuery(businessId));
+  const ready = activeBusiness.data && activeBranches.data;
+  const business = ready ? activeBusiness.data : null;
+  const branches = (ready && activeBranches.data) || [];
+  const contextProblem = status === 'unknown' ? sessionError : ready ? null : activeBusiness.error ?? activeBranches.error;
+
+  const isOpen = (branchId: string | null) => branches.some((branch) => branch.id === branchId);
+  const startBranchId = () => {
+    const stored = businessId && window.sessionStorage.getItem(selectedBranchKey(businessId));
+    if (stored && isOpen(stored)) return stored;
+    return branches.length === 1 ? branches[0].id : null;
+  };
+  const chosen = chosenBranch?.businessId === businessId ? chosenBranch : null;
+  const selectedBranchId = chosen && (chosen.branchId === null || isOpen(chosen.branchId)) ? chosen.branchId : startBranchId();
 
   useEffect(() => {
-    void loadMe();
-  }, [loadMe]);
+    if (status === 'out') router.replace(`/portal/login?next=${encodeURIComponent(pathname)}`);
+  }, [status, pathname, router]);
 
-  const membership = useMemo(
-    () => me?.memberships.find((item) => item.businessId === selectedBusinessId) ?? null,
-    [me, selectedBusinessId],
-  );
-
+  // Access and branches may have changed since the last page, so each page change checks them in the background.
+  const checkedPath = useRef(pathname);
   useEffect(() => {
-    if (!me?.memberships.length) return;
-    let current = true;
+    if (checkedPath.current === pathname) return;
+    checkedPath.current = pathname;
+    void queryClient.invalidateQueries({ queryKey: authKeys.session() });
+    void queryClient.invalidateQueries({ queryKey: businessKeys.all });
+  }, [pathname, queryClient]);
 
-    void Promise.all(
-      me.memberships.map(async (item, index) => {
-        try {
-          const result = await api<Business>(`/businesses/${item.businessId}`);
-          return [item.businessId, result.name] as const;
-        } catch {
-          return [item.businessId, `Business ${index + 1}`] as const;
-        }
-      }),
-    ).then((entries) => {
-      if (current) setBusinessNames(Object.fromEntries(entries));
-    });
-
-    return () => {
-      current = false;
-    };
-  }, [me]);
-
-  useEffect(() => {
-    if (!membership) {
-      setBusiness(null);
-      setBranches([]);
-      setSelectedBranchId(null);
-      return;
-    }
-
-    let current = true;
-    setContextLoading(true);
-    setContextError('');
-    setSelectedBranchId(null);
-
-    void Promise.all([
-      api<Business>(`/businesses/${membership.businessId}`),
-      api<Branch[]>(`/businesses/${membership.businessId}/branches?status=ACTIVE`),
-    ])
-      .then(([activeBusiness, availableBranches]) => {
-        if (!current) return;
-        setBusiness(activeBusiness);
-        setBranches(availableBranches);
-        const storedBranchId = window.sessionStorage.getItem(selectedBranchKey(membership.businessId));
-        const storedIsAvailable = availableBranches.some((branch) => branch.id === storedBranchId);
-        const initialBranchId = storedIsAvailable
-          ? storedBranchId
-          : availableBranches.length === 1
-            ? availableBranches[0].id
-            : null;
-        setSelectedBranchId(initialBranchId);
-        if (initialBranchId) window.sessionStorage.setItem(selectedBranchKey(membership.businessId), initialBranchId);
-      })
-      .catch((error: unknown) => {
-        if (current) setContextError(error instanceof Error ? error.message : 'Could not load business context.');
-      })
-      .finally(() => {
-        if (current) setContextLoading(false);
-      });
-
-    return () => {
-      current = false;
-    };
-  }, [membership]);
-
-  const selectBusiness = (businessId: string) => {
-    if (!me?.memberships.some((item) => item.businessId === businessId)) return;
-    setSelectedBusinessId(businessId);
-    setSelectedBranchId(null);
-    window.sessionStorage.setItem(selectedBusinessKey, businessId);
+  const selectBusiness = (nextBusinessId: string) => {
+    if (!memberships.some((item) => item.businessId === nextBusinessId)) return;
+    setChosenBusinessId(nextBusinessId);
+    setChosenBranch(null);
+    window.sessionStorage.setItem(selectedBusinessKey, nextBusinessId);
   };
 
   const selectBranch = (branchId: string | null) => {
     if (!membership) return;
-    if (branchId && !branches.some((branch) => branch.id === branchId)) return;
+    if (branchId && !isOpen(branchId)) return;
     if (!branchId && membership.role !== 'ADMIN') return;
-    setSelectedBranchId(branchId);
+    setChosenBranch({ businessId: membership.businessId, branchId });
     const key = selectedBranchKey(membership.businessId);
     if (branchId) window.sessionStorage.setItem(key, branchId);
     else window.sessionStorage.removeItem(key);
   };
 
-  const refreshBusiness = async () => {
-    if (!membership) return;
-    const latest = await api<Business>(`/businesses/${membership.businessId}`).catch(() => null);
-    // The user may have switched to another business meanwhile.
-    if (latest) setBusiness((open) => (open && open.id !== latest.id ? open : latest));
-  };
+  const logout = useLogout(() => {
+    window.sessionStorage.removeItem(selectedBusinessKey);
+    if (businessId) window.sessionStorage.removeItem(selectedBranchKey(businessId));
+    router.replace('/portal/login');
+  });
 
-  const signOut = async () => {
-    try {
-      await api('/auth/logout', 'POST');
-      window.sessionStorage.removeItem(selectedBusinessKey);
-      if (membership) window.sessionStorage.removeItem(selectedBranchKey(membership.businessId));
-      router.replace('/portal/login');
-    } catch (error) {
-      setContextError(error instanceof Error ? error.message : 'Could not sign out.');
-    }
-  };
-
-  const selectedBranch = branches.find((branch) => branch.id === selectedBranchId) ?? null;
   const value: PortalAccessValue = {
     me,
     membership,
     business,
     branches,
-    selectedBusinessId,
+    selectedBusinessId: businessId,
     selectedBranchId,
-    selectedBranch,
+    selectedBranch: branches.find((branch) => branch.id === selectedBranchId) ?? null,
     businessNames,
-    authLoading,
-    redirecting,
-    contextLoading,
-    contextError,
+    authLoading: status === 'loading',
+    redirecting: status === 'out' || status === 'left',
+    contextLoading: membership !== null && !ready && !contextProblem,
+    contextError: contextProblem ? errorMessage(contextProblem) : '',
+    signingOut: logout.isPending,
     selectBusiness,
     selectBranch,
-    reload: () => void loadMe(),
-    refreshBusiness,
-    signOut,
+    reload: () => {
+      void queryClient.invalidateQueries({ queryKey: authKeys.session() });
+      void queryClient.invalidateQueries({ queryKey: businessKeys.all });
+    },
+    refreshBusiness: () => queryClient.invalidateQueries({ queryKey: businessKeys.detail(businessId), exact: true }),
+    signOut: () => logout.mutate(),
   };
 
   return <PortalAccessContext.Provider value={value}>{children}</PortalAccessContext.Provider>;

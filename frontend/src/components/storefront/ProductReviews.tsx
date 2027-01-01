@@ -7,7 +7,7 @@ import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api } from '@/libs/api';
 import { confirmAction } from '@/libs/confirm';
 import { notify } from '@/libs/notify';
-import { useSession } from '@/providers/SessionProvider';
+import { useSession } from '@/hook/auth.hook';
 import { Empty, Loading } from '@/components/ui/States';
 
 interface ReviewList {

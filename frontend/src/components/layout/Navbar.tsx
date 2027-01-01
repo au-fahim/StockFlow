@@ -13,7 +13,7 @@ import { mainNav, site } from '@/libs/site';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
 import { api } from '@/libs/api';
 import { loginPath } from '@/libs/nextPath';
-import { useSession } from '@/providers/SessionProvider';
+import { useCustomerLogout, useSession } from '@/hook/auth.hook';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import ReturnWindow from '@/components/storefront/ReturnWindow';
 import StoreLogo from '@/components/ui/StoreLogo';
@@ -27,8 +27,8 @@ export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
   const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
-  const [leaving, setLeaving] = useState(false);
-  const { status, me, signOut } = useSession();
+  const { status, me } = useSession();
+  const logout = useCustomerLogout();
   const signedIn = status === 'in';
   // Customers log out from their account page.
   const isTeam = Boolean(me?.memberships.length);
@@ -74,12 +74,7 @@ export default function Navbar() {
     setIsMobileMenuOpen(false);
     router.push(loginPath());
   };
-  const logOut = async () => {
-    setLeaving(true);
-    await signOut();
-    setLeaving(false);
-    setIsMobileMenuOpen(false);
-  };
+  const logOut = () => logout.mutate(undefined, { onSettled: () => setIsMobileMenuOpen(false) });
 
   const linkClass = (href: string) =>
     `relative py-2 text-[15px] transition-colors hover:text-ink ${
@@ -222,7 +217,7 @@ export default function Navbar() {
                 <Link href="/dashboard/user" className={`${iconButton} hidden! sm:inline-flex!`} aria-label="My account" title="My account">
                   <User size={21} strokeWidth={1.6} />
                 </Link>
-                {isTeam && <button type="button" disabled={leaving} onClick={() => void logOut()} className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-well disabled:opacity-50 sm:inline-flex">Log out</button>}
+                {isTeam && <button type="button" disabled={logout.isPending} onClick={logOut} className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-well disabled:opacity-50 sm:inline-flex">Log out</button>}
               </>
             ) : status !== 'loading' && (
               <Link href="/login" onClick={logIn} className="mr-1 hidden h-10 items-center whitespace-nowrap rounded-full bg-ink px-5 text-[15px] font-medium text-surface transition-opacity hover:opacity-90 sm:inline-flex">Log in</Link>
@@ -279,7 +274,7 @@ export default function Navbar() {
                   {signedIn ? (
                     <div className="flex flex-wrap items-center gap-x-6">
                       <Link href="/dashboard/user" className="flex min-h-11 items-center gap-2 text-sm"><User size={18} /> My account</Link>
-                      {isTeam && <button type="button" disabled={leaving} onClick={() => void logOut()} className="flex min-h-11 items-center gap-2 text-sm disabled:opacity-50"><LogOut size={18} /> Log out</button>}
+                      {isTeam && <button type="button" disabled={logout.isPending} onClick={logOut} className="flex min-h-11 items-center gap-2 text-sm disabled:opacity-50"><LogOut size={18} /> Log out</button>}
                     </div>
                   ) : <Link href="/login" onClick={logIn} className="btn btn-primary">Log in</Link>}
                   <ThemeToggle className="text-ink" />

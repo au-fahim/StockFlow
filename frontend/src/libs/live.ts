@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-import { api } from '@/libs/api';
+import { getSocketToken } from '@/api/auth.api';
 
 /** Status changes, plus payments, expiry and returns, which arrive as notifications. */
 export const ORDER_EVENTS = ['order.updated', 'notification.created'];
@@ -12,7 +12,7 @@ let users = 0;
 const connect = () => {
   const live = io({
     addTrailingSlash: false,
-    auth: (send) => { api<{ token: string }>('/auth/socket-token').then(send).catch(() => send({})); },
+    auth: (send) => { getSocketToken().then(send).catch(() => send({})); },
   });
   // Socket.IO gives up when the server refuses a sign-in, for example while a session is being renewed.
   live.on('connect_error', () => {

@@ -1,3 +1,5 @@
+import type { MembershipRole } from '@/types/auth.type';
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -61,23 +63,7 @@ export const apiPage = <T,>(path: string) => request<T>(path, 'GET');
 export const errorMessage = (error: unknown, fallback = 'Something went wrong. Try again.') =>
   error instanceof Error && error.message ? error.message : fallback;
 
-export type MembershipRole = 'ADMIN' | 'MANAGER' | 'STAFF';
-
-export interface Membership {
-  id: string;
-  businessId: string;
-  role: MembershipRole;
-  branchIds: string[];
-}
-
-export interface Me {
-  userId: string;
-  name: string;
-  email: string;
-  memberships: Membership[];
-  /** Compatibility field returned only when the user has exactly one active membership. */
-  membership: Membership | null;
-}
+export type { Me, Membership, MembershipRole } from '@/types/auth.type';
 
 export interface Business {
   id: string;

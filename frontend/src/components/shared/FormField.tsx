@@ -1,0 +1,50 @@
+'use client';
+
+import { useSelector } from '@tanstack/react-form';
+import { useId } from 'react';
+import { useFieldContext } from '@/libs/form-context';
+
+const look = {
+  store: {
+    label: 'block font-medium mb-2',
+    input: 'w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent',
+  },
+  portal: {
+    label: 'block text-sm font-medium text-[var(--portal-ink)]',
+    input: 'mt-1.5 w-full rounded-xl border px-3.5 py-3 text-sm font-medium text-[var(--portal-ink)] outline-none focus:border-[var(--portal-green)]',
+  },
+};
+
+interface FormFieldProps extends Omit<React.ComponentProps<'input'>, 'id' | 'name' | 'value' | 'onChange' | 'onBlur'> {
+  label: string;
+  theme?: keyof typeof look;
+  /** Cleans what is typed, for example to keep digits only. */
+  format?: (value: string) => string;
+}
+
+/** A labelled text input with its error beside it. Use it inside `form.AppField`. */
+export default function FormField({ label, theme = 'store', format, className = '', ...input }: FormFieldProps) {
+  const id = useId();
+  const field = useFieldContext<string>();
+  const value = useSelector(field.store, (state) => state.value);
+  const problem: { message?: string } | undefined = useSelector(field.store, (state) => state.meta.errors[0]);
+  const styles = look[theme];
+
+  return (
+    <div>
+      <label htmlFor={id} className={styles.label}>{label}</label>
+      <input
+        {...input}
+        id={id}
+        name={field.name}
+        value={value}
+        onChange={(event) => field.handleChange(format ? format(event.target.value) : event.target.value)}
+        onBlur={field.handleBlur}
+        aria-invalid={problem ? true : undefined}
+        aria-describedby={problem ? `${id}-error` : undefined}
+        className={`${styles.input} aria-invalid:border-destructive ${className}`}
+      />
+      {problem && <p id={`${id}-error`} className="mt-1.5 text-sm text-destructive">{problem.message}</p>}
+    </div>
+  );
+}
