@@ -64,5 +64,5 @@ export const apiPage = <T,>(path: string) => request<T>(path, 'GET');
 export const errorMessage = (error: unknown, fallback = 'Something went wrong. Try again.') =>
   error instanceof Error && error.message ? error.message : fallback;
 
-export type { Me, Membership, MembershipRole } from '@/types/auth.type';
+export type { Me, Membership } from '@/types/auth.type';
 export type { Product } from '@/types/product.type';

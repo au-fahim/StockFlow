@@ -21,8 +21,6 @@ export const money = (value: string | number) => {
 };
 export const dateTime = (value: string | null | undefined) => (value ? new Date(value).toLocaleString() : '—');
 export const label = (value: string) => value.replaceAll('_', ' ').toLowerCase().replace(/^./, (first) => first.toUpperCase());
-/** datetime-local has no zone; the API needs one. */
-export const toIso = (value: FormDataEntryValue | null) => (value ? new Date(String(value)).toISOString() : null);
 export const toLocalInput = (value: string | null | undefined) => {
   if (!value) return '';
   const date = new Date(value);

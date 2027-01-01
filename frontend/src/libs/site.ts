@@ -32,9 +32,6 @@ export const phoneHref = `tel:${site.phone.replace(/[^+\d]/g, '')}`;
 
 export const formatPrice = (value: number) => `${site.currency}${value.toLocaleString('en-US')}`;
 
-export const shippingFor = (subtotal: number) =>
-  subtotal === 0 || subtotal >= site.freeShippingThreshold ? 0 : site.shippingFee;
-
 export const footerNav = {
   account: [
     { label: 'My account', href: '/dashboard/user' },
