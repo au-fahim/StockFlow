@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import * as authApi from '@/api/auth.api';
 import { ApiError } from '@/libs/api';
 import { notify } from '@/libs/notify';
-import { authKeys } from '@/libs/query-keys';
+import { authKeys, storefrontKeys } from '@/libs/query-keys';
 import type { LoginValues } from '@/schemas/auth.schema';
 import type { Session, SessionStatus } from '@/types/auth.type';
 
@@ -31,7 +31,8 @@ const startSession = async (queryClient: QueryClient) => {
 const endSession = (queryClient: QueryClient) => {
   const signedOut: Session = { me: null, left: true };
   queryClient.setQueryData(authKeys.session(), signedOut);
-  queryClient.clear();
+  queryClient.getMutationCache().clear();
+  queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== storefrontKeys.all[0] });
   queryClient.setQueryData(authKeys.session(), signedOut);
 };
 
@@ -130,5 +131,31 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: authApi.resetPassword,
     onSuccess: () => notify.success('Your password has been changed.'),
+  });
+}
+
+export function useDevices() {
+  return useQuery({ queryKey: authKeys.devices(), queryFn: authApi.getDevices, staleTime: 0 });
+}
+
+export function useSignOutDevice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.signOutDevice,
+    onSuccess: () => {
+      notify.success('Device signed out.');
+      return queryClient.invalidateQueries({ queryKey: authKeys.devices() });
+    },
+  });
+}
+
+export function useChangePassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.changePassword,
+    onSuccess: () => {
+      notify.success('Password changed. Other devices were signed out.');
+      return queryClient.invalidateQueries({ queryKey: authKeys.devices() });
+    },
   });
 }

@@ -9,6 +9,14 @@ const look = {
     label: 'block font-medium mb-2',
     input: 'w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent',
   },
+  compact: {
+    label: 'block text-sm font-medium',
+    input: 'mt-1 w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent',
+  },
+  filter: {
+    label: 'block text-xs text-muted',
+    input: 'mt-1 h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-ink',
+  },
   portal: {
     label: 'block text-sm font-medium text-[var(--portal-ink)]',
     input: 'mt-1.5 w-full rounded-xl border px-3.5 py-3 text-sm font-medium text-[var(--portal-ink)] outline-none focus:border-[var(--portal-green)]',

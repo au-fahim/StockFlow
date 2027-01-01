@@ -7,7 +7,7 @@ import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardList, Layou
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import ThemeToggle from '@/components/ui/ThemeToggle';
-import { useUnreadCount } from '@/hook/useNotifications';
+import { useUnreadCount } from '@/hook/notification.hook';
 import SearchSelect from '@/components/ui/SearchSelect';
 import StoreLogo from '@/components/ui/StoreLogo';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';

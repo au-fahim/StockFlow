@@ -4,6 +4,15 @@ import { environmentManager, MutationCache, QueryClient, QueryClientProvider } f
 import { ApiError, errorMessage } from '@/libs/api';
 import { notify } from '@/libs/notify';
 
+declare module '@tanstack/react-query' {
+  interface Register {
+    /** `handles401`: the screen sends a signed-out person to the login page itself, so no error is shown. */
+    mutationMeta: { handles401?: boolean };
+  }
+}
+
+const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
+
 const makeQueryClient = () =>
   new QueryClient({
     defaultOptions: {
@@ -17,7 +26,11 @@ const makeQueryClient = () =>
       // The default waits silently while the device is offline. This shows an error, as before.
       mutations: { networkMode: 'always' },
     },
-    mutationCache: new MutationCache({ onError: (error) => notify.error(errorMessage(error)) }),
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _result, mutation) => {
+        if (!(mutation.meta?.handles401 && isSignedOut(error))) notify.error(errorMessage(error));
+      },
+    }),
   });
 
 let browserQueryClient: QueryClient | undefined;

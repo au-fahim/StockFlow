@@ -28,3 +28,12 @@ export type SessionStatus = 'loading' | 'in' | 'out' | 'left' | 'unknown';
 export interface SignInOptions {
   google: boolean;
 }
+
+/** A device where the account is signed in. */
+export interface SignedInDevice {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  lastUsedAt: string;
+  current: boolean;
+}

@@ -1,82 +1,41 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { MessageSquare, Star } from 'lucide-react';
-import { useRemote, useSubmit } from '@/hook/useRemote';
-import { api } from '@/libs/api';
-import { confirmAction } from '@/libs/confirm';
-import { notify } from '@/libs/notify';
-import { useSession } from '@/hook/auth.hook';
+import ReviewForm from '@/components/forms/ReviewForm';
+import ErrorState from '@/components/shared/ErrorState';
 import { Empty, Loading } from '@/components/ui/States';
-
-interface ReviewList {
-  average: number | null;
-  count: number;
-  items: { id: string; name: string; rating: number; comment: string | null; updatedAt: string }[];
-}
-interface MyReview {
-  canReview: boolean;
-  review: { rating: number; comment: string | null } | null;
-}
+import { useSession } from '@/hook/auth.hook';
+import { useMyReview, useProductReviews, useRetryShop } from '@/hook/storefront.hook';
+import type { StoreProduct } from '@/types/storefront.type';
 
 const PAGE_SIZE = 10;
-const SCORES = [1, 2, 3, 4, 5];
 
 function Stars({ value }: { value: number }) {
   return (
     <span role="img" aria-label={`${value} out of 5 stars`} className="inline-flex text-accent">
-      {SCORES.map((score) => <Star key={score} size={16} aria-hidden="true" fill={score <= Math.round(value) ? 'currentColor' : 'none'} />)}
+      {[1, 2, 3, 4, 5].map((score) => <Star key={score} size={16} aria-hidden="true" fill={score <= Math.round(value) ? 'currentColor' : 'none'} />)}
     </span>
   );
 }
 
-function ReviewForm({ productId, mine, onChanged }: { productId: string; mine: MyReview; onChanged: () => void }) {
-  const [rating, setRating] = useState(mine.review?.rating ?? 0);
-  const { submit, busy } = useSubmit();
-
-  const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const comment = String(new FormData(event.currentTarget).get('comment') ?? '').trim();
-    if (!rating) return notify.warning('Choose how many stars you give.');
-    if (await submit(() => api(`/me/reviews/${productId}`, 'PUT', { rating, ...(comment ? { comment } : {}) }), 'Thank you. Your review is saved.')) onChanged();
-  };
-  const remove = async () => {
-    if (!(await confirmAction('Delete your review?'))) return;
-    if (await submit(() => api(`/me/reviews/${productId}`, 'DELETE'), 'Your review is deleted.')) onChanged();
-  };
-
-  return (
-    <form onSubmit={(event) => void save(event)} className="rounded-2xl border border-line bg-card p-5">
-      <fieldset>
-        <legend className="font-semibold">{mine.review ? 'Your review' : 'Write a review'}</legend>
-        <div className="mt-2 flex">
-          {SCORES.map((score) => (
-            <label key={score} className="grid size-11 cursor-pointer place-items-center rounded-full text-accent has-focus-visible:outline-2">
-              <input type="radio" name="rating" value={score} checked={rating === score} onChange={() => setRating(score)} className="sr-only" />
-              <Star size={24} aria-hidden="true" fill={score <= rating ? 'currentColor' : 'none'} />
-              <span className="sr-only">{score} {score === 1 ? 'star' : 'stars'}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <label className="mt-3 block text-sm font-medium">Comment (optional)
-        <textarea name="comment" maxLength={1000} rows={3} defaultValue={mine.review?.comment ?? ''} className="mt-2 w-full rounded-xl border border-line bg-card p-3 font-normal" />
-      </label>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <button type="submit" disabled={busy} className="btn btn-primary disabled:opacity-50">{mine.review ? 'Update review' : 'Send review'}</button>
-        {mine.review && <button type="button" disabled={busy} onClick={() => void remove()} className="btn btn-outline disabled:opacity-50">Delete</button>}
-      </div>
-    </form>
-  );
+function MyReviewPanel({ product, onChanged }: { product: Pick<StoreProduct, 'id' | 'slug'>; onChanged: () => void }) {
+  const { status } = useSession();
+  const mine = useMyReview(product.id, status === 'in');
+  if (status === 'loading') return null;
+  if (status !== 'in') return <p className="rounded-2xl bg-well p-5"><Link href={`/login?next=${encodeURIComponent(`/product/${product.slug}`)}`} className="font-semibold underline">Log in</Link> to review a product you bought.</p>;
+  if (mine.isPending) return <Loading label="Loading your review…" rows={1} />;
+  if (!mine.data) return <ErrorState error={mine.error} onRetry={() => void mine.refetch()} className="text-red-700" />;
+  if (!mine.data.canReview) return <p className="rounded-2xl bg-well p-5">You can review this product after your order for it is completed.</p>;
+  return <ReviewForm key={mine.data.review ? 'edit' : 'new'} product={product} review={mine.data.review} onChanged={onChanged} />;
 }
 
-export default function ProductReviews({ storeSlug, productSlug, productId }: { storeSlug: string; productSlug: string; productId: string }) {
-  const { status } = useSession();
+export default function ProductReviews({ product }: { product: Pick<StoreProduct, 'id' | 'slug'> }) {
   const [page, setPage] = useState(1);
-  const reviews = useRemote<ReviewList>(`/storefront/${storeSlug}/products/${productSlug}/reviews?page=${page}`);
-  const mine = useRemote<MyReview>(status === 'in' ? `/me/reviews/${productId}` : null);
+  const reviews = useProductReviews(product.slug, page);
   const { data } = reviews;
+  const retry = useRetryShop();
 
   return (
     <section aria-labelledby="reviews-title">
@@ -84,8 +43,8 @@ export default function ProductReviews({ storeSlug, productSlug, productId }: { 
       {data && data.average !== null && <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><Stars value={data.average} /><strong>{data.average.toFixed(1)}</strong><span className="text-muted">from {data.count} {data.count === 1 ? 'review' : 'reviews'}</span></p>}
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div>
-          {reviews.loading && <Loading label="Loading reviews…" className="py-2" />}
-          {reviews.error && <p role="alert" className="text-sm text-red-700">{reviews.error}</p>}
+          {reviews.isPending && <Loading label="Loading reviews…" className="py-2" />}
+          {reviews.isError && !data && <ErrorState error={reviews.error} onRetry={retry} className="text-red-700" />}
           {data?.count === 0 && <Empty icon={MessageSquare} className="rounded-2xl bg-well">No reviews yet.</Empty>}
           <ul className="divide-y divide-line">
             {data?.items.map((item) => (
@@ -102,12 +61,7 @@ export default function ProductReviews({ storeSlug, productSlug, productId }: { 
             </div>
           )}
         </div>
-        <div className="text-sm">
-          {status !== 'in' && status !== 'loading' && <p className="rounded-2xl bg-well p-5"><Link href={`/login?next=${encodeURIComponent(`/product/${productSlug}`)}`} className="font-semibold underline">Log in</Link> to review a product you bought.</p>}
-          {mine.data && (mine.data.canReview
-            ? <ReviewForm key={mine.data.review ? 'edit' : 'new'} productId={productId} mine={mine.data} onChanged={() => { setPage(1); mine.reload(); reviews.reload(); }} />
-            : <p className="rounded-2xl bg-well p-5">You can review this product after your order for it is completed.</p>)}
-        </div>
+        <div className="text-sm"><MyReviewPanel product={product} onChanged={() => setPage(1)} /></div>
       </div>
     </section>
   );

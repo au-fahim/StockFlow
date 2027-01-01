@@ -9,9 +9,10 @@ import { m, AnimatePresence, useAnimationControls } from 'framer-motion';
 import { useCart } from '@/providers/CartContext';
 import CartSidebar from '@/components/cart/CartSidebar';
 import SearchForm from '@/components/layout/SearchForm';
-import { mainNav, site } from '@/libs/site';
+import ErrorState from '@/components/shared/ErrorState';
+import { mainNav } from '@/libs/site';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
-import { api } from '@/libs/api';
+import { useCategories, useRetryShop } from '@/hook/storefront.hook';
 import { loginPath } from '@/libs/nextPath';
 import { useCustomerLogout, useSession } from '@/hook/auth.hook';
 import ThemeToggle from '@/components/ui/ThemeToggle';
@@ -26,7 +27,8 @@ export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
-  const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
+  const categories = useCategories();
+  const retry = useRetryShop();
   const { status, me } = useSession();
   const logout = useCustomerLogout();
   const signedIn = status === 'in';
@@ -38,12 +40,6 @@ export default function Navbar() {
   const brand = brandOf(useStorefrontBranding());
   const badgeControls = useAnimationControls();
   const shopToggleRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    void api<{ slug: string }>('/storefront').then((store) => api<{ id: string; name: string; slug: string }[]>(`/storefront/${store.slug}/categories`)).then((rows) => { if (active) setCategories(rows); }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
 
   // Replay a small spring "bump" on the badge whenever the cart count changes.
   useEffect(() => {
@@ -82,6 +78,10 @@ export default function Navbar() {
         ? 'text-ink font-semibold after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-px after:bg-ink'
         : 'text-muted'
     }`;
+
+  const categoriesProblem = categories.isError && !categories.data && (
+    <ErrorState error={categories.error} onRetry={retry} />
+  );
 
   const cartBadge = (
     <AnimatePresence>
@@ -172,7 +172,7 @@ export default function Navbar() {
                           <div className="col-span-2">
                             <p className="eyebrow mb-3">Categories</p>
                             <div className="grid grid-cols-2 gap-x-8 gap-y-1">
-                              {categories.map((c) => (
+                              {categories.data?.map((c) => (
                                 <Link
                                   key={c.slug}
                                   href={`/shop?category=${c.slug}`}
@@ -182,6 +182,7 @@ export default function Navbar() {
                                 </Link>
                               ))}
                             </div>
+                            {categoriesProblem}
                           </div>
                           <div className="border-l border-line pl-8">
                             <p className="eyebrow mb-3">Browse</p>
@@ -260,7 +261,7 @@ export default function Navbar() {
                 ))}
                 <p className="eyebrow mt-4 mb-2">Categories</p>
                 <div className="flex flex-wrap gap-2">
-                  {categories.map((c) => (
+                  {categories.data?.map((c) => (
                     <Link
                       key={c.slug}
                       href={`/shop?category=${c.slug}`}
@@ -270,6 +271,7 @@ export default function Navbar() {
                     </Link>
                   ))}
                 </div>
+                {categoriesProblem}
                 <div className="mt-5 flex items-center justify-between border-t border-line pt-3">
                   {signedIn ? (
                     <div className="flex flex-wrap items-center gap-x-6">

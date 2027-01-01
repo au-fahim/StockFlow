@@ -64,6 +64,7 @@ export const errorMessage = (error: unknown, fallback = 'Something went wrong. T
   error instanceof Error && error.message ? error.message : fallback;
 
 export type { Me, Membership, MembershipRole } from '@/types/auth.type';
+export type { CustomerAddress } from '@/types/customer.type';
 
 export interface Business {
   id: string;
@@ -431,15 +432,6 @@ export interface AuditLog {
   actorMember: { id: string; role: MembershipRole } | null;
 }
 
-export interface AppNotification {
-  id: string;
-  type: string;
-  title: string;
-  message: string;
-  readAt: string | null;
-  createdAt: string;
-}
-
 export interface CustomerOrder {
   id: string;
   orderNumber: string;
@@ -451,24 +443,6 @@ export interface CustomerOrder {
   canCancel: boolean;
   canReturn: boolean;
   items: { id: string; name: string; quantity: number; returnable: number }[];
-}
-
-export interface CustomerAddress {
-  id: string;
-  label: string | null;
-  recipientName: string;
-  phone: string;
-  line1: string;
-  line2: string | null;
-  city: string;
-  region: string | null;
-  postalCode: string | null;
-  isDefault: boolean;
-}
-
-export interface Wishlist {
-  id: string;
-  items: { id: string; variantId: string; variantName: string; product: { id: string; name: string; slug: string; sku: string; status: string; deletedAt: string | null } }[];
 }
 
 export interface CheckoutQuote {

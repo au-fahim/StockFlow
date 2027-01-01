@@ -22,12 +22,12 @@ export function Loading({ label = 'Loading…', rows = 3, className = 'p-5' }: {
   );
 }
 
-export function ProductGridLoading({ label = 'Loading products…', className = '' }: { label?: string; className?: string }) {
+export function ProductGridLoading({ label = 'Loading products…', count = 8, className = '' }: { label?: string; count?: number; className?: string }) {
   return (
     <div role="status" className={className}>
       <span className="sr-only">{label}</span>
       <div aria-hidden="true" className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-        {Array.from({ length: 8 }, (_, index) => (
+        {Array.from({ length: count }, (_, index) => (
           <div key={index}>
             <div className={`aspect-[3/2] rounded-2xl! ${bone}`} />
             <div className={`mt-3 h-3 w-1/3 ${bone}`} />
@@ -42,7 +42,7 @@ export function ProductGridLoading({ label = 'Loading products…', className = 
 
 export function ProductLoading() {
   return (
-    <main role="status" className="container mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2">
+    <div role="status" className="container mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2">
       <span className="sr-only">Loading product…</span>
       <div aria-hidden="true" className={`aspect-[4/5] rounded-3xl! ${bone}`} />
       <div aria-hidden="true" className="space-y-5 lg:py-8">
@@ -52,7 +52,7 @@ export function ProductLoading() {
         <div className={`h-20 w-full ${bone}`} />
         <div className={`h-14 w-full rounded-full! ${bone}`} />
       </div>
-    </main>
+    </div>
   );
 }
 

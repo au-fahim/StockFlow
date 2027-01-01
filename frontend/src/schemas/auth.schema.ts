@@ -27,6 +27,12 @@ export const resetPasswordSchema = z
     message: 'The two passwords do not match.',
   });
 
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password.'),
+  newPassword,
+});
+
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
