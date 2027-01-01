@@ -11,6 +11,7 @@ import { DeliveryPolicyService } from '../delivery-policies/delivery-policy.serv
 import { enabledProviders } from '../payments/gateway';
 import { PAYMENT_HOLD_MS } from '../payments/online.service';
 import type { TAddCartItem, TCheckout } from './commerce.validation';
+import { planDelivery } from './deliveryBranch';
 
 type Tx = Prisma.TransactionClient;
 const notFound = (message: string) => new AppError(httpStatus.NOT_FOUND, message);
@@ -195,8 +196,47 @@ const checkoutBranch = async (tx: Tx, businessId: string, cartBranchId: string |
   return ensureActiveBranch(tx, businessId, branchId);
 };
 
+/** Customers do not choose a branch for delivery. The cheapest branch that has everything and delivers to the address sends it. */
+const findDeliveryBranch = async (tx: Tx, businessId: string, address: { city: string; region: string | null; postalCode: string | null }, lines: Array<{ variantId: string; quantity: number }>) => {
+  const activeBranch = { status: 'ACTIVE' as const, deletedAt: null };
+  const variants = await tx.productVariant.findMany({
+    where: { id: { in: lines.map((line) => line.variantId) }, businessId, status: 'ACTIVE', deletedAt: null, product: { status: 'PUBLISHED', deletedAt: null, category: { status: 'ACTIVE', deletedAt: null } } },
+    select: {
+      id: true,
+      basePrice: true,
+      product: { select: { name: true, branchProducts: { where: { status: 'ACTIVE', isAvailable: true, branch: activeBranch }, select: { branchId: true, priceOverride: true } } } },
+      inventoryBalances: { select: { branchId: true, quantityOnHand: true, quantityReserved: true, quantityDamaged: true } },
+    },
+  });
+  const byId = new Map(variants.map((variant) => [variant.id, variant]));
+  const plan = planDelivery(lines.map((line) => {
+    const variant = byId.get(line.variantId);
+    if (!variant) throw badRequest('A product in your bag is no longer sold. Please remove it to continue.');
+    return {
+      name: variant.product.name,
+      quantity: line.quantity,
+      offers: variant.product.branchProducts.map(({ branchId, priceOverride }) => {
+        const balance = variant.inventoryBalances.find((item) => item.branchId === branchId);
+        return { branchId, free: balance ? Math.max(0, balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged) : 0, price: (priceOverride ?? variant.basePrice).toNumber() };
+      }),
+    };
+  }));
+  if (plan.problem) throw conflict(plan.problem);
+  const options: Array<{ branchId: string; total: number; spare: number }> = [];
+  for (const { branchId, subtotal, spare } of plan.branches) {
+    try {
+      const { fee } = await DeliveryPolicyService.resolveDeliveryFee(businessId, branchId, address, tx);
+      options.push({ branchId, total: subtotal + fee.toNumber(), spare });
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+    }
+  }
+  const [best] = options.sort((left, right) => left.total - right.total || right.spare - left.spare || left.branchId.localeCompare(right.branchId));
+  if (!best) throw badRequest('Delivery is not available for this address');
+  return best.branchId;
+};
+
 const quoteFor = async (tx: Tx, businessId: string, customerId: string, cart: { branchId: string | null; items: Array<{ variantId: string; quantity: number }> }, input: TCheckout) => {
-  const branch = await checkoutBranch(tx, businessId, cart.branchId, input);
   let address: { id: string; recipientName: string; phone: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null } | null = null;
   if (input.paymentMethod === 'ONLINE' && !enabledProviders().length) throw badRequest('Online payment is not available');
   let deliveryCharge = new Prisma.Decimal(0);
@@ -205,6 +245,10 @@ const quoteFor = async (tx: Tx, businessId: string, customerId: string, cart: { 
     if (!input.addressId) throw badRequest('Delivery address is required');
     address = await tx.customerAddress.findFirst({ where: { id: input.addressId, customerId }, select: { id: true, recipientName: true, phone: true, line1: true, line2: true, city: true, region: true, postalCode: true } });
     if (!address) throw notFound('Customer address not found');
+  }
+  const branchId = input.branchId ?? cart.branchId ?? (address ? await findDeliveryBranch(tx, businessId, address, cart.items) : undefined);
+  const branch = await checkoutBranch(tx, businessId, cart.branchId, { ...input, branchId });
+  if (address) {
     const resolvedPolicy = await DeliveryPolicyService.resolveDeliveryFee(businessId, branch.id, address, tx);
     deliveryCharge = resolvedPolicy.fee;
     deliveryPolicy = { policyId: resolvedPolicy.policyId, name: resolvedPolicy.name };

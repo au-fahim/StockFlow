@@ -17,7 +17,7 @@ export const checkoutSchema = z.object({
   if (value.items && new Set(value.items.map((item) => item.variantId)).size !== value.items.length) {
     context.addIssue({ code: 'custom', path: ['items'], message: 'List each product only once' });
   }
-  if (value.items && !value.branchId) {
+  if (value.items && !value.branchId && value.fulfillmentType === 'PICKUP') {
     context.addIssue({ code: 'custom', path: ['branchId'], message: 'Choose a branch' });
   }
   if (value.fulfillmentType === 'PICKUP' && value.paymentMethod === 'COD') {
