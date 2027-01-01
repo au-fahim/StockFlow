@@ -28,7 +28,6 @@ export const toLocalInput = (value: string | null | undefined) => {
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
-export const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
 
 export function PageHeader({ eyebrow, title, description, back, children }: { eyebrow: string; title: string; description?: string; back?: { href: string; label: string }; children?: React.ReactNode }) {
   return (

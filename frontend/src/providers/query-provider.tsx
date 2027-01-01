@@ -6,8 +6,11 @@ import { notify } from '@/libs/notify';
 
 declare module '@tanstack/react-query' {
   interface Register {
-    /** `handles401`: the screen sends a signed-out person to the login page itself, so no error is shown. */
-    mutationMeta: { handles401?: boolean };
+    /**
+     * `handles401`: the screen sends a signed-out person to the login page itself, so no error is shown.
+     * `showsError`: the screen shows every error itself.
+     */
+    mutationMeta: { handles401?: boolean; showsError?: boolean };
   }
 }
 
@@ -26,7 +29,7 @@ const makeQueryClient = () =>
     },
     mutationCache: new MutationCache({
       onError: (error, _variables, _result, mutation) => {
-        if (!(mutation.meta?.handles401 && isSignedOut(error))) notify.error(errorMessage(error));
+        if (!mutation.meta?.showsError && !(mutation.meta?.handles401 && isSignedOut(error))) notify.error(errorMessage(error));
       },
     }),
   });

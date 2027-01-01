@@ -1,3 +1,4 @@
+import type { AuditFilters } from '@/types/audit.type';
 import type { BusinessOrderFilters } from '@/types/business-order.type';
 import type { BranchStatus } from '@/types/business.type';
 import type { CheckoutItem, CheckoutRequest } from '@/types/checkout.type';
@@ -6,6 +7,7 @@ import type { MemberFilters } from '@/types/member.type';
 import type { GoodsReceiptFilters, PurchaseOrderFilters } from '@/types/procurement.type';
 import type { PosProductFilters } from '@/types/pos.type';
 import type { ProductListFilters } from '@/types/product.type';
+import type { InventoryReportFilters, ReportFilters } from '@/types/report.type';
 import type { ProductFilters } from '@/types/storefront.type';
 import type { TransferFilters } from '@/types/transfer.type';
 
@@ -69,6 +71,11 @@ export const notificationKeys = {
   list: (page: number) => [...notificationKeys.lists(), { page }] as const,
 };
 
+export const assistantKeys = {
+  all: ['assistant'] as const,
+  conversations: () => [...assistantKeys.all, 'conversations'] as const,
+};
+
 /** Everything of one business sits below its own key, so opening another portal page checks all of it again. */
 export const businessKeys = {
   all: ['businesses'] as const,
@@ -125,4 +132,9 @@ export const businessKeys = {
   posSummary: (businessId: string, branchId: string) => [...businessKeys.orders(businessId), 'pos-summary', branchId] as const,
   returns: (businessId: string) => [...businessKeys.detail(businessId), 'returns'] as const,
   refunds: (businessId: string) => [...businessKeys.detail(businessId), 'refunds'] as const,
+  /** The summaries on the dashboard, and the reports. */
+  report: (businessId: string, name: string, filters: ReportFilters | InventoryReportFilters) => [...businessKeys.detail(businessId), 'reports', name, filters] as const,
+  auditLogs: (businessId: string) => [...businessKeys.detail(businessId), 'audit-logs'] as const,
+  auditLogList: (businessId: string, filters: AuditFilters) => [...businessKeys.auditLogs(businessId), 'list', filters] as const,
+  auditLog: (businessId: string, auditLogId: string) => [...businessKeys.auditLogs(businessId), auditLogId] as const,
 };

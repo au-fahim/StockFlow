@@ -1,6 +1,3 @@
-import type { MembershipRole } from '@/types/auth.type';
-import type { Branch } from '@/types/business.type';
-
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -69,15 +66,3 @@ export const errorMessage = (error: unknown, fallback = 'Something went wrong. T
 
 export type { Me, Membership, MembershipRole } from '@/types/auth.type';
 export type { Product } from '@/types/product.type';
-
-export interface AuditLog {
-  id: string;
-  action: string;
-  entityType: string;
-  entityId: string;
-  metadata: Record<string, unknown> | null;
-  createdAt: string;
-  branch: Pick<Branch, 'id' | 'name' | 'code'> | null;
-  actorUser: { id: string; name: string } | null;
-  actorMember: { id: string; role: MembershipRole } | null;
-}

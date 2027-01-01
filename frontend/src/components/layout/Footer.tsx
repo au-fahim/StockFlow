@@ -29,7 +29,8 @@ function LinkColumn({ title, links }: { title: string; links: { label: string; h
       <ul className="space-y-3 text-sm">
         {links.map((link) => (
           <li key={link.href}>
-            <Link href={link.href} className="text-white/75 hover:text-white transition-colors">
+            {/* A guest who preloads an account page gets the login page, which would still open after signing in. */}
+            <Link href={link.href} prefetch={link.href.startsWith('/dashboard') ? false : undefined} className="text-white/75 hover:text-white transition-colors">
               {link.label}
             </Link>
           </li>

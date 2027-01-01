@@ -58,11 +58,23 @@ export const fieldLook = {
     label: 'block text-xs font-medium',
     input: 'w-full rounded-lg border px-3 py-2 text-sm',
   },
+  /** The dates of a report. */
+  period: {
+    box: 'w-min text-xs',
+    label: 'block text-xs font-medium text-[var(--portal-muted)]',
+    input: 'mt-1 block rounded-lg border bg-card px-2.5 py-2 text-sm font-medium text-[var(--portal-text)]',
+  },
   /** A returned item with its choice on the right. */
   condition: {
     box: 'flex items-center justify-between gap-3 rounded-xl border p-3 text-sm',
     label: 'min-w-0 break-words font-medium text-[var(--portal-ink)]',
     input: 'shrink-0 rounded-lg border bg-card px-2.5 py-2 text-xs',
+  },
+  /** The shopping assistant, with its button on the right. */
+  chat: {
+    box: 'min-w-0 flex-1',
+    label: 'sr-only',
+    input: 'w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent',
   },
   /** With an icon on the left. */
   scan: {

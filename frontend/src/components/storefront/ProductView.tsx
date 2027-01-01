@@ -90,7 +90,7 @@ export default function ProductView({ product }: { product: StoreProductDetail }
             <h2 id="refund-title" className="font-display text-3xl">Refund policy</h2>
             <ul className="mt-4 list-disc space-y-3 pl-5 text-sm text-muted">
               <li>Return unworn items with their tags attached <ReturnWindow sentence />.</li>
-              <li>Request a return from your order in <Link href="/dashboard/user/orders" className="underline">My orders</Link>. The branch checks the item before approving it.</li>
+              <li>Request a return from your order in <Link href="/dashboard/user/orders" prefetch={false} className="underline">My orders</Link>. The branch checks the item before approving it.</li>
               <li>Refunds go to your original payment method within 5–7 business days after we receive the item.</li>
               <li>Items marked final sale cannot be returned.</li>
             </ul>
