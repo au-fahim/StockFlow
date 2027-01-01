@@ -265,7 +265,7 @@ POS orders use source `POS`, require branch and employee actor, and use shared O
 | Method | Endpoint                                                    | Access   | Purpose                    |
 | ------ | ----------------------------------------------------------- | -------- | -------------------------- |
 | GET    | `/storefront/:businessSlug`                                 | Public   | Store information/settings |
-| GET    | `/storefront/:businessSlug/products`                        | Public   | Browse products            |
+| GET    | `/storefront/:businessSlug/products`                        | Public   | Browse products. Filters: `search`, `categoryId`, `categorySlug`, `branchId`, `minPrice`, `maxPrice`, `inStock`; `sort`: `name`, `name-desc`, `newest`, `price`, `price-desc` |
 | GET    | `/storefront/:businessSlug/categories`                      | Public   | Browse categories          |
 | GET    | `/storefront/:businessSlug/branches`                        | Public   | Public branches            |
 | POST   | `/storefront/:businessSlug/pickup-branches`                 | Public   | Branches that have every item in the bag |

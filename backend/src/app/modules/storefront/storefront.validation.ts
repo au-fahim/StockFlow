@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const slug = z.string().trim().min(1).max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i);
 const uuid = z.uuid('ID must be a valid UUID');
+const price = z.coerce.number().min(0).max(100_000_000);
 // Uploaded images have a full address; the demo images are files of the website itself.
 const imageUrl = z.union([z.url({ protocol: /^https?$/ }), z.string().max(500).regex(/^\/(?!\/)[\w./-]+$/)], 'Enter an image address that starts with http://, https:// or /');
 // Blocks addresses such as javascript: that would run code in a customer's browser.
@@ -18,7 +19,12 @@ export const storefrontListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().min(1).max(100).optional(),
   categoryId: uuid.optional(),
+  categorySlug: slug.optional(),
   branchId: uuid.optional(),
+  minPrice: price.optional(),
+  maxPrice: price.optional(),
+  inStock: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
+  sort: z.enum(['name', 'name-desc', 'newest', 'price', 'price-desc']).default('name'),
 }).strict();
 export const storefrontCategoryQuerySchema = z.object({ branchId: uuid.optional() }).strict();
 export const storefrontBrandingSchema = z.object({

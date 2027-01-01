@@ -28,8 +28,10 @@ export default function Navbar() {
   const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
   const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
   const [leaving, setLeaving] = useState(false);
-  const { status, signOut } = useSession();
+  const { status, me, signOut } = useSession();
   const signedIn = status === 'in';
+  // Customers log out from their account page.
+  const isTeam = Boolean(me?.memberships.length);
   const router = useRouter();
   const { cartCount, toggleCart } = useCart();
   const pathname = usePathname();
@@ -220,7 +222,7 @@ export default function Navbar() {
                 <Link href="/dashboard/user" className={`${iconButton} hidden! sm:inline-flex!`} aria-label="My account" title="My account">
                   <User size={21} strokeWidth={1.6} />
                 </Link>
-                <button type="button" disabled={leaving} onClick={() => void logOut()} className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-well disabled:opacity-50 sm:inline-flex">Log out</button>
+                {isTeam && <button type="button" disabled={leaving} onClick={() => void logOut()} className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-well disabled:opacity-50 sm:inline-flex">Log out</button>}
               </>
             ) : status !== 'loading' && (
               <Link href="/login" onClick={logIn} className="mr-1 hidden h-10 items-center whitespace-nowrap rounded-full bg-ink px-5 text-[15px] font-medium text-surface transition-opacity hover:opacity-90 sm:inline-flex">Log in</Link>
@@ -251,7 +253,7 @@ export default function Navbar() {
               className="lg:hidden bg-surface border-t border-line overflow-hidden"
             >
               <nav className="flex max-h-[calc(100dvh-72px)] flex-col gap-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6" aria-label="Mobile">
-                <SearchForm className="mb-3" />
+                <SearchForm className="mb-3" onSearch={() => setIsMobileMenuOpen(false)} />
                 {mainNav.map((item) => (
                   <Link
                     key={item.href}
@@ -277,7 +279,7 @@ export default function Navbar() {
                   {signedIn ? (
                     <div className="flex flex-wrap items-center gap-x-6">
                       <Link href="/dashboard/user" className="flex min-h-11 items-center gap-2 text-sm"><User size={18} /> My account</Link>
-                      <button type="button" disabled={leaving} onClick={() => void logOut()} className="flex min-h-11 items-center gap-2 text-sm disabled:opacity-50"><LogOut size={18} /> Log out</button>
+                      {isTeam && <button type="button" disabled={leaving} onClick={() => void logOut()} className="flex min-h-11 items-center gap-2 text-sm disabled:opacity-50"><LogOut size={18} /> Log out</button>}
                     </div>
                   ) : <Link href="/login" onClick={logIn} className="btn btn-primary">Log in</Link>}
                   <ThemeToggle className="text-ink" />

@@ -100,7 +100,7 @@ export default function LiveProduct({ slug }: { slug: string }) {
           {!quantity && elsewhere && <p role="status" className="mt-3 text-sm text-red-700">Product out of stock from this branch, please try another branch.</p>}
           <button type="button" disabled={!variant || !branch || !quantity} onClick={() => variant && branch && addToCart({ productId: product.id, variantId: variant.id, branchId: branch.id, slug: product.slug, name: product.name, price, img: image ?? '', size: variant.variantName })} className="btn btn-primary mt-6 h-14 w-full disabled:opacity-50">{quantity ? 'Add to bag' : 'Out of stock'}</button>
           {variant && <WishlistButton variantId={variant.id} />}
-          <p className="mt-3 text-xs text-muted">You choose the branch for your order at checkout. Checkout requires a customer account.</p>
+          <p className="mt-3 text-xs text-muted">For delivery, we choose the branch for you. For pickup, you choose it at checkout. Checkout requires a customer account.</p>
         </section>
       </div>
 

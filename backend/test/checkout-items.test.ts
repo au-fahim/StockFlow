@@ -12,6 +12,9 @@ describe('checkout items', () => {
   it('accepts items for a chosen branch', () => {
     expect(accepts({ ...pickup, branchId: id(1), items: [{ variantId: id(2), quantity: 2 }] })).toBe(true);
   });
+  it('accepts delivery items without a branch, because the server chooses it', () => {
+    expect(accepts({ fulfillmentType: 'DELIVERY', paymentMethod: 'COD', addressId: id(3), items: [{ variantId: id(2), quantity: 1 }] })).toBe(true);
+  });
   it('refuses items without a branch, repeated products, empty lists and bad quantities', () => {
     const line = { variantId: id(2), quantity: 1 };
     expect(accepts({ ...pickup, items: [line] })).toBe(false);

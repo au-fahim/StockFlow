@@ -32,8 +32,8 @@ const newKey = (fingerprint: string) => {
 const CLOSED = ['CANCELLED', 'REJECTED', 'EXPIRED'];
 
 /** The server creates one order per key, so repeating a lost request returns the order it already made. */
-const submitOrder = async (request: string) => {
-  const send = (key: string) => api<Placed>('/checkout', 'POST', JSON.parse(request), { 'Idempotency-Key': key });
+const submitOrder = async (request: string, branchId: string) => {
+  const send = (key: string) => api<Placed>('/checkout', 'POST', { ...JSON.parse(request), branchId }, { 'Idempotency-Key': key });
   const key = savedKey(request);
   if (key) {
     const placed = await send(key);
@@ -54,10 +54,11 @@ export default function CheckoutPage() {
   const [fulfillment, setFulfillment] = useState<'PICKUP' | 'DELIVERY'>('PICKUP');
   const providers = usePayProviders();
   const [payWith, setPayWith] = useState<PayProvider | 'CASH'>('CASH');
-  const store = useRemote<{ branches: StoreBranch[] }>('/storefront');
+  const store = useRemote<{ slug: string; branches: StoreBranch[] }>('/storefront');
   const branches = store.data?.branches;
   const [chosenBranchId, setChosenBranchId] = useState('');
   const [result, setResult] = useState<{ request: string; quote: CheckoutQuote | null; error: string } | null>(null);
+  const [stocked, setStocked] = useState<{ items: string; names: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [leaving, setLeaving] = useState(false);
@@ -69,12 +70,11 @@ export default function CheckoutPage() {
     : '';
   const branchId = branches?.length === 1 ? branches[0].id : chosenBranchId;
   const needsAddress = fulfillment === 'DELIVERY' && !addressId;
-  const ready = Boolean(cartItems.length && !cartProblem && branchId && !needsAddress && !order);
+  const ready = Boolean(cartItems.length && !cartProblem && (fulfillment === 'DELIVERY' ? !needsAddress : branchId) && !order);
   const request = ready
     ? JSON.stringify({
         fulfillmentType: fulfillment,
-        branchId,
-        ...(fulfillment === 'DELIVERY' ? { addressId } : {}),
+        ...(fulfillment === 'DELIVERY' ? { addressId } : { branchId }),
         paymentMethod: payWith !== 'CASH' ? 'ONLINE' : fulfillment === 'DELIVERY' ? 'COD' : 'PAY_AT_PICKUP',
         items: cartItems.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
       })
@@ -112,11 +112,25 @@ export default function CheckoutPage() {
   const current = result?.request === request ? result : null;
   const quote = current?.quote ?? null;
 
+  const pickupItems = JSON.stringify(cartItems.map((item) => ({ variantId: item.variantId, quantity: item.quantity })));
+  const pickupFailed = fulfillment === 'PICKUP' && (current?.error === OUT_OF_STOCK || quote?.valid === false);
+  const storeSlug = store.data?.slug;
+  useEffect(() => {
+    if (!pickupFailed || !storeSlug) return;
+    let active = true;
+    api<StoreBranch[]>(`/storefront/${storeSlug}/pickup-branches`, 'POST', { items: JSON.parse(pickupItems) })
+      .then((rows) => { if (active) setStocked({ items: pickupItems, names: rows.map((row) => row.name) }); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [pickupFailed, storeSlug, pickupItems]);
+  const stockedNames = stocked?.items === pickupItems ? stocked.names : null;
+
   const placeOrder = async () => {
+    if (!quote) return;
     setBusy(true);
     setError('');
     try {
-      const placed = await submitOrder(request);
+      const placed = await submitOrder(request, quote.branch.id);
       sessionStorage.removeItem(ATTEMPT_KEY);
       if (payWith !== 'CASH') {
         const opened = await goToPayment(placed.id, payWith).then(() => true, (problem: unknown) => {
@@ -129,11 +143,15 @@ export default function CheckoutPage() {
           return;
         }
       }
-      setOrder({ ...placed, branchName: quote?.branch.name ?? 'the branch', unpaid: payWith !== 'CASH' });
+      setOrder({ ...placed, branchName: quote.branch.name, unpaid: payWith !== 'CASH' });
       clearCart();
     } catch (problem) {
       if (signInAgain(problem)) router.replace(LOGIN);
-      else notify.error(errorMessage(problem, 'Could not place the order.'));
+      else if (problem instanceof ApiError && (problem.status === 409 || problem.message === OUT_OF_STOCK)) {
+        notify.error('The stock changed while you were ordering. We checked it again, so please review your order.');
+        setResult(null);
+        setAttempt((value) => value + 1);
+      } else notify.error(errorMessage(problem, 'Could not place the order.'));
     } finally {
       setBusy(false);
     }
@@ -172,7 +190,7 @@ export default function CheckoutPage() {
     <main className="container mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <p className="eyebrow">Checkout</p>
       <h1 className="mt-2 font-display text-4xl">Place your order</h1>
-      <p className="mt-3 text-sm text-muted">Choose your branch, and we check its prices and stock.</p>
+      <p className="mt-3 text-sm text-muted">{fulfillment === 'PICKUP' ? 'Choose your branch, and we check its prices and stock.' : 'Choose your address. We send your order from a branch that has everything in stock.'}</p>
       {problem && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-card p-4 text-sm text-red-700">{problem}{canReload && <button type="button" onClick={reload} className="ml-3 font-semibold underline">Try again</button>}</p>}
       <fieldset disabled={busy} className="mt-8 rounded-2xl border border-line bg-card p-5">
         <legend className="px-1 font-semibold">How would you like to get it?</legend>
@@ -183,15 +201,16 @@ export default function CheckoutPage() {
             <SearchSelect value={addressId} onChange={setAddressId} placeholder="Choose an address" className="mt-2 w-full rounded-xl border border-line bg-card p-3" options={addresses.map((address) => ({ value: address.id, label: `${address.label || address.recipientName} — ${address.line1}, ${address.city}` }))} />
           </label>
         ) : <p className="mt-3 text-sm text-muted">Add an address in <Link className="underline" href="/dashboard/user/addresses">your account</Link> before choosing delivery.</p>)}
-        <div className="mt-3 text-sm">
+        {fulfillment === 'PICKUP' && <div className="mt-3 text-sm">
           {!branches ? !store.error && <p role="status" className="text-muted">Loading branches…</p> : (
-            <label className="block font-medium">{fulfillment === 'PICKUP' ? 'Pickup branch' : 'Branch that sends your order'}
+            <label className="block font-medium">Pickup branch
               <SearchSelect required value={branchId} onChange={setChosenBranchId} placeholder="Choose a branch" className="mt-2 w-full rounded-xl border border-line bg-card p-3 font-normal" options={branches.map((item) => ({ value: item.id, label: item.address ? `${item.name} — ${item.address}` : item.name }))} />
               {!branchId && <span className="mt-2 block font-normal text-muted">Choose a branch to continue.</span>}
             </label>
           )}
           {outOfStock && <p role="alert" className="mt-3 text-red-700">{OUT_OF_STOCK}.{unavailable.length > 0 && <span className="block">{unavailable.map((item) => `${item.productName}: ${item.quantityAvailable} left`).join(', ')}</span>}</p>}
-        </div>
+          {outOfStock && stockedNames && <p className="mt-2 text-muted">{stockedNames.length ? `Everything in your bag is available at: ${stockedNames.join(', ')}.` : 'No single branch has everything in your bag. Remove a product and order it separately.'}</p>}
+        </div>}
       </fieldset>
       {providers.length > 0 && (
         <fieldset disabled={busy} className="mt-5 rounded-2xl border border-line bg-card p-5">
