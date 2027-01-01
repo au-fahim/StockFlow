@@ -1,9 +1,9 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import * as deliveryApi from '@/api/delivery.api';
 import { usePortalBusiness } from '@/components/portal/PortalAccess';
-import { notify } from '@/libs/notify';
+import { usePortalMutation } from '@/hook/portal-mutation.hook';
 import { businessKeys } from '@/libs/query-keys';
 import type { DeliveryPolicyInput } from '@/schemas/delivery.schema';
 import type { DeliveryPolicy } from '@/types/delivery.type';
@@ -14,15 +14,8 @@ export function useDeliveryPolicies(branchId: string | null) {
   return useQuery({ queryKey: businessKeys.deliveryPolicyList(id, branchId), queryFn: () => deliveryApi.getDeliveryPolicies(id, branchId) });
 }
 
-const usePolicyMutation = <Variables,>(mutationFn: (businessId: string, variables: Variables) => Promise<unknown>, success: string) => {
-  const { id } = usePortalBusiness();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (variables: Variables) => mutationFn(id, variables),
-    onSuccess: () => notify.success(success),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: businessKeys.deliveryPolicies(id) }),
-  });
-};
+const usePolicyMutation = <Variables,>(mutationFn: (businessId: string, variables: Variables) => Promise<unknown>, success: string) =>
+  usePortalMutation(mutationFn, () => success, (businessId) => [businessKeys.deliveryPolicies(businessId)]);
 
 /** Pass the policy to change it, or null to create one. */
 export const useSaveDeliveryPolicy = (branchId: string | null, policy: DeliveryPolicy | null) =>

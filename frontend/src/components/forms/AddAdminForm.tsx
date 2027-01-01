@@ -6,6 +6,7 @@ import { useAppForm } from '@/hook/form.hook';
 import { useAddAdmin } from '@/hook/member.hook';
 import { confirmAction } from '@/libs/confirm';
 import { addAdminSchema } from '@/schemas/member.schema';
+import { resetAfterSave } from '@/utils/reset-form';
 
 export default function AddAdminForm() {
   const add = useAddAdmin();
@@ -15,7 +16,7 @@ export default function AddAdminForm() {
     validators: { onDynamic: addAdminSchema },
     onSubmit: async ({ value, formApi }) => {
       const { email } = addAdminSchema.parse(value);
-      if (await confirmAction(`Give ${email} full Admin access to this business?`, 'Make Admin')) add.mutate(email, { onSuccess: () => formApi.reset() });
+      if (await confirmAction(`Give ${email} full Admin access to this business?`, 'Make Admin')) add.mutate(email, { onSuccess: () => resetAfterSave(formApi, value) });
     },
   });
 

@@ -2,21 +2,20 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { Badge, Card, DataTable, dateTime, Details, Notice, PageHeader } from '@/components/portal/ui';
-import { useRemote } from '@/hook/useRemote';
-import type { GoodsReceipt } from '@/libs/api';
+import { Badge, Card, DataTable, dateTime, Details, PageHeader } from '@/components/portal/ui';
+import ErrorState from '@/components/shared/ErrorState';
 import { Loading } from '@/components/ui/States';
+import { useGoodsReceipt } from '@/hook/procurement.hook';
 
 export default function GoodsReceiptPage() {
   const { receiptId } = useParams<{ receiptId: string }>();
-  const { business } = usePortalAccess();
-  const { data, error, loading } = useRemote<GoodsReceipt>(business && `/businesses/${business.id}/goods-receipts/${receiptId}`);
+  const { data, isPending, error, refetch } = useGoodsReceipt(receiptId);
+
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Goods receipt" title={data ? `Received at ${data.branch.name}` : 'Goods receipt'} back={{ href: '/portal/procurement', label: 'Back to procurement' }}>{data && <Badge value={data.status} />}</PageHeader>
-      <Notice error={error} />
-      {loading && <Loading label="Loading receipt…" />}
+      {isPending && <Loading label="Loading receipt…" />}
+      {!data && error && <ErrorState error={error} onRetry={() => void refetch()} className="text-[var(--portal-danger)]" />}
       {data && (
         <>
           <Card title="Summary"><Details items={[['Created', dateTime(data.createdAt)], ['Purchase order', <Link key="order" href={`/portal/procurement/orders/${data.purchaseOrderId}`} className="underline">Open purchase order</Link>], ['Discrepancy', data.discrepancyReason ?? 'None reported']]} /></Card>

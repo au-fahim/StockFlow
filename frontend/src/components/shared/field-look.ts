@@ -37,6 +37,12 @@ export const fieldLook = {
     label: 'block text-xs font-semibold text-[var(--portal-ink)]',
     input: 'mt-1.5 w-full rounded-xl border bg-card px-3 py-2.5 text-sm font-normal text-[var(--portal-text)] outline-none focus:ring-2 focus:ring-[var(--portal-green)]/30 disabled:bg-[var(--portal-canvas)]',
   },
+  /** The forms beside the lists of the catalog. */
+  catalog: {
+    box: 'text-xs',
+    label: 'block text-xs font-semibold text-[var(--portal-ink)]',
+    input: 'mt-1.5 w-full rounded-xl border bg-card px-3 py-2.5 text-sm font-semibold text-[var(--portal-text)] outline-none focus:ring-2 focus:ring-[var(--portal-green)]/30',
+  },
   /** The forms that create branches and team accounts. */
   setup: {
     label: 'block text-sm font-medium text-[var(--portal-text)]',

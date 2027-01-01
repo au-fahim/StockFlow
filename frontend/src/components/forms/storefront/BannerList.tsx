@@ -1,7 +1,7 @@
 'use client';
 
 import { MAX_BANNERS } from '@/schemas/business.schema';
-import ImageField from './ImageField';
+import ImageField from '../ImageField';
 import type { StorefrontFormApi } from './StorefrontForm';
 
 const fields = [

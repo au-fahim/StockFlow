@@ -72,79 +72,8 @@ export const errorMessage = (error: unknown, fallback = 'Something went wrong. T
 export type { Me, Membership, MembershipRole } from '@/types/auth.type';
 export type { OrderStatus } from '@/types/order.type';
 export type { OrderPayments, Payment } from '@/types/payment.type';
+export type { Product } from '@/types/product.type';
 export type { ReturnRequest } from '@/types/return.type';
-
-export interface Category {
-  id: string;
-  businessId: string;
-  name: string;
-  slug: string;
-  parentId: string | null;
-  status: 'ACTIVE' | 'INACTIVE';
-}
-
-export interface ProductVariant {
-  id: string;
-  productId: string;
-  variantName: string;
-  attributes?: Record<string, unknown> | null;
-  barcode: string | null;
-  basePrice: string;
-  costPrice: string | null;
-  status: 'ACTIVE' | 'INACTIVE';
-}
-
-export interface Product {
-  id: string;
-  businessId: string;
-  categoryId: string;
-  name: string;
-  slug: string;
-  sku: string;
-  description: string | null;
-  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-  category: Pick<Category, 'id' | 'name'>;
-  variants: ProductVariant[];
-  images: { id: string; url: string; sortOrder: number }[];
-}
-
-export interface BranchProductAvailability {
-  branchId: string;
-  branchName: string;
-  branchCode: string;
-  isAvailable: boolean;
-  status: 'ACTIVE' | 'INACTIVE' | null;
-}
-
-export interface InventoryRecord {
-  id: string | null;
-  branchId: string;
-  variantId: string;
-  quantityOnHand: number;
-  quantityReserved: number;
-  quantityDamaged: number;
-  quantityAvailable: number;
-  lowStockThreshold: number | null;
-  isLowStock: boolean;
-  updatedAt: string | null;
-  product: Pick<Product, 'id' | 'name' | 'sku'>;
-  variant: Pick<ProductVariant, 'id' | 'variantName' | 'barcode'>;
-}
-
-export type StockAdjustmentStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
-
-export interface StockAdjustmentRequest {
-  id: string;
-  branchId: string;
-  variantId: string;
-  requestedById: string;
-  requestedDelta: number;
-  reason: string;
-  status: StockAdjustmentStatus;
-  decisionReason: string | null;
-  createdAt: string;
-  resolvedAt: string | null;
-}
 
 export interface BusinessOrder {
   id: string;
@@ -201,72 +130,6 @@ export interface PosSummary {
   payments: { method: string; status: string; _sum: { amount: string | null }; _count: { id: number } }[];
 }
 
-export type StockTransferStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'DISPATCHED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'DISCREPANCY' | 'CANCELLED';
-
-export interface StockTransferItem {
-  id: string;
-  transferId: string;
-  variantId: string;
-  requestedQty: number;
-  approvedQty: number | null;
-  dispatchedQty: number;
-  receivedQty: number;
-  acceptedQty: number;
-  damagedQty: number;
-}
-
-export interface StockTransfer {
-  id: string;
-  sourceBranchId: string;
-  destinationBranchId: string;
-  requestedById: string;
-  status: StockTransferStatus;
-  reason: string | null;
-  decisionReason: string | null;
-  createdAt: string;
-  items: StockTransferItem[];
-  events?: { id: string; eventType: string; reason: string | null; createdAt: string }[];
-}
-
-export interface Supplier {
-  id: string;
-  businessId: string;
-  name: string;
-  contactName: string | null;
-  email: string | null;
-  phone: string | null;
-  address: string | null;
-  notes: string | null;
-  status: 'ACTIVE' | 'INACTIVE';
-}
-
-export type PurchaseOrderStatus = 'DRAFT' | 'APPROVED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'CANCELLED';
-export interface PurchaseOrder {
-  id: string;
-  supplierId: string;
-  destinationBranchId: string;
-  status: PurchaseOrderStatus;
-  notes: string | null;
-  createdAt: string;
-  supplier: Pick<Supplier, 'id' | 'name'>;
-  destinationBranch: Pick<Branch, 'id' | 'name' | 'code'>;
-  items: { id: string; variantId: string; quantity: number; unitCost: string; variant: { id: string; variantName: string; product: { id: string; name: string; sku: string } } }[];
-  goodsReceipts: { id: string; status: GoodsReceiptStatus; createdAt: string }[];
-}
-
-export type GoodsReceiptStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'DISCREPANCY';
-export interface GoodsReceipt {
-  id: string;
-  purchaseOrderId: string;
-  branchId: string;
-  status: GoodsReceiptStatus;
-  discrepancyReason: string | null;
-  createdAt: string;
-  purchaseOrder: { id: string; status: PurchaseOrderStatus; supplierId: string; destinationBranchId: string };
-  branch: Pick<Branch, 'id' | 'name' | 'code'>;
-  items: { id: string; variantId: string; expectedQty: number; receivedQty: number; acceptedQty: number; damagedQty: number; reason: string | null; variant: { id: string; variantName: string; product: { id: string; name: string; sku: string } } }[];
-}
-
 export interface RefundRecord {
   id: string;
   businessId: string;
@@ -283,45 +146,6 @@ export interface RefundRecord {
 export interface RefundDetails extends RefundRecord {
   providerRefundId: string | null;
   payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string; provider: string | null } | null;
-}
-
-export type MovementType = 'PURCHASE_RECEIPT' | 'POS_SALE' | 'ORDER_RESERVATION' | 'RESERVATION_RELEASE' | 'TRANSFER_DISPATCH' | 'TRANSFER_RECEIPT' | 'RETURN_RESTOCK' | 'STOCK_ADJUSTMENT';
-
-export interface LedgerEntry {
-  id: string;
-  variantId: string;
-  movementType: MovementType;
-  quantityDelta: number;
-  referenceType: string | null;
-  referenceId: string | null;
-  reason: string | null;
-  createdAt: string;
-}
-
-export interface VariantAvailability {
-  variantId: string;
-  quantityAvailable: number;
-  branches: { branch: Pick<Branch, 'id' | 'name' | 'code'>; quantityOnHand: number; quantityReserved: number; quantityDamaged: number; quantityAvailable: number }[];
-}
-
-export type DraftStatus = 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED';
-
-export interface ProductDraft {
-  id: string;
-  jobId: string;
-  requestedByUserId: string;
-  suggestedCategoryId: string | null;
-  productId: string | null;
-  status: DraftStatus;
-  title: string;
-  description: string | null;
-  attributes: Record<string, unknown> | null;
-  tags: string[];
-  seoTitle: string | null;
-  seoDescription: string | null;
-  sourceImageUrl: string | null;
-  reviewNote: string | null;
-  createdAt: string;
 }
 
 export interface AuditLog {

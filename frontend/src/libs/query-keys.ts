@@ -1,7 +1,11 @@
 import type { BranchStatus } from '@/types/business.type';
 import type { CheckoutItem, CheckoutRequest } from '@/types/checkout.type';
+import type { AdjustmentFilters, LedgerFilters } from '@/types/inventory.type';
 import type { MemberFilters } from '@/types/member.type';
+import type { GoodsReceiptFilters, PurchaseOrderFilters } from '@/types/procurement.type';
+import type { ProductListFilters } from '@/types/product.type';
 import type { ProductFilters } from '@/types/storefront.type';
+import type { TransferFilters } from '@/types/transfer.type';
 
 export const authKeys = {
   all: ['auth'] as const,
@@ -81,4 +85,32 @@ export const businessKeys = {
   deliveryPolicyList: (businessId: string, branchId: string | null) => [...businessKeys.deliveryPolicies(businessId), { branchId }] as const,
   products: (businessId: string) => [...businessKeys.detail(businessId), 'products'] as const,
   allProducts: (businessId: string) => [...businessKeys.products(businessId), 'all'] as const,
+  productList: (businessId: string, filters: ProductListFilters) => [...businessKeys.products(businessId), 'list', filters] as const,
+  product: (businessId: string, productId: string) => [...businessKeys.products(businessId), productId] as const,
+  productBranches: (businessId: string, productId: string) => [...businessKeys.product(businessId, productId), 'branches'] as const,
+  categories: (businessId: string) => [...businessKeys.detail(businessId), 'categories'] as const,
+  categoryList: (businessId: string, activeOnly: boolean) => [...businessKeys.categories(businessId), { activeOnly }] as const,
+  drafts: (businessId: string) => [...businessKeys.detail(businessId), 'drafts'] as const,
+  draftList: (businessId: string) => [...businessKeys.drafts(businessId), 'list'] as const,
+  draft: (businessId: string, draftId: string) => [...businessKeys.drafts(businessId), draftId] as const,
+  draftJob: (businessId: string, jobId: string | undefined) => [...businessKeys.drafts(businessId), 'job', jobId] as const,
+  /** Quantities, movements and adjustment requests. */
+  stock: (businessId: string) => [...businessKeys.detail(businessId), 'stock'] as const,
+  branchStock: (businessId: string, branchId: string) => [...businessKeys.stock(businessId), 'branch', branchId] as const,
+  stockBalance: (businessId: string, branchId: string, variantId: string) => [...businessKeys.branchStock(businessId, branchId), variantId] as const,
+  stockLedger: (businessId: string, branchId: string, filters: LedgerFilters) => [...businessKeys.branchStock(businessId, branchId), 'ledger', filters] as const,
+  variantAvailability: (businessId: string, variantId: string) => [...businessKeys.stock(businessId), 'availability', variantId] as const,
+  adjustmentList: (businessId: string, filters: AdjustmentFilters) => [...businessKeys.stock(businessId), 'adjustments', filters] as const,
+  transfers: (businessId: string) => [...businessKeys.detail(businessId), 'transfers'] as const,
+  transferList: (businessId: string, filters: TransferFilters) => [...businessKeys.transfers(businessId), 'list', filters] as const,
+  transfer: (businessId: string, transferId: string) => [...businessKeys.transfers(businessId), transferId] as const,
+  suppliers: (businessId: string) => [...businessKeys.detail(businessId), 'suppliers'] as const,
+  supplierList: (businessId: string) => [...businessKeys.suppliers(businessId), 'list'] as const,
+  supplier: (businessId: string, supplierId: string) => [...businessKeys.suppliers(businessId), supplierId] as const,
+  purchaseOrders: (businessId: string) => [...businessKeys.detail(businessId), 'purchase-orders'] as const,
+  purchaseOrderList: (businessId: string, filters: PurchaseOrderFilters) => [...businessKeys.purchaseOrders(businessId), 'list', filters] as const,
+  purchaseOrder: (businessId: string, orderId: string) => [...businessKeys.purchaseOrders(businessId), orderId] as const,
+  goodsReceipts: (businessId: string) => [...businessKeys.detail(businessId), 'goods-receipts'] as const,
+  goodsReceiptList: (businessId: string, filters: GoodsReceiptFilters) => [...businessKeys.goodsReceipts(businessId), 'list', filters] as const,
+  goodsReceipt: (businessId: string, receiptId: string) => [...businessKeys.goodsReceipts(businessId), receiptId] as const,
 };

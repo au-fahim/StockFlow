@@ -1,9 +1,9 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import * as memberApi from '@/api/member.api';
 import { usePortalBusiness } from '@/components/portal/PortalAccess';
-import { notify } from '@/libs/notify';
+import { usePortalMutation } from '@/hook/portal-mutation.hook';
 import { businessKeys } from '@/libs/query-keys';
 import type { AssignmentDatesInput, BranchSuspensionInput, TeamAccountInput } from '@/schemas/member.schema';
 import type { BusinessMember, MemberFilters } from '@/types/member.type';
@@ -38,19 +38,8 @@ export function useBranchTeam(branchId: string) {
   return useQuery({ queryKey: businessKeys.branchTeam(id, branchId), queryFn: () => memberApi.getBranchTeam(id, branchId) });
 }
 
-const useTeamMutation = <Variables,>(
-  mutationFn: (businessId: string, variables: Variables) => Promise<unknown>,
-  success: (variables: Variables) => string,
-) => {
-  const { id } = usePortalBusiness();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (variables: Variables) => mutationFn(id, variables),
-    onSuccess: (_result, variables) => notify.success(success(variables)),
-    // Also after a refusal: somebody else may have changed the same person in the meantime.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: businessKeys.members(id) }),
-  });
-};
+const useTeamMutation = <Variables,>(mutationFn: (businessId: string, variables: Variables) => Promise<unknown>, success: (variables: Variables) => string) =>
+  usePortalMutation(mutationFn, success, (businessId) => [businessKeys.members(businessId)]);
 
 export const useCreateMember = () =>
   useTeamMutation(

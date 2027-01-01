@@ -4,6 +4,7 @@ import { revalidateLogic } from '@tanstack/react-form';
 import { useAppForm } from '@/hook/form.hook';
 import { useCreateMember } from '@/hook/member.hook';
 import { teamAccountSchema, type TeamAccountInput } from '@/schemas/member.schema';
+import { resetAfterSave } from '@/utils/reset-form';
 
 const roles = [{ value: 'STAFF', label: 'Staff' }, { value: 'MANAGER', label: 'Manager' }];
 const defaultValues: TeamAccountInput = { email: '', password: '', role: 'STAFF' };
@@ -14,7 +15,7 @@ export default function TeamAccountForm() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: teamAccountSchema },
-    onSubmit: ({ value, formApi }) => create.mutate(value, { onSuccess: () => formApi.reset() }),
+    onSubmit: ({ value, formApi }) => create.mutate(value, { onSuccess: () => resetAfterSave(formApi, value) }),
   });
 
   return (

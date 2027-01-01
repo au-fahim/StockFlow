@@ -11,8 +11,9 @@ import { storefrontSettingsSchema, type StorefrontSettingsValues } from '@/schem
 import type { Business } from '@/types/business.type';
 import type { BusinessMember } from '@/types/member.type';
 import type { HomeSectionName } from '@/types/storefront.type';
+import { resetAfterSave } from '@/utils/reset-form';
 import BannerList from './BannerList';
-import ImageField from './ImageField';
+import ImageField from '../ImageField';
 import ManagerAccess from './ManagerAccess';
 import ProductGroupField from './ProductGroupField';
 
@@ -41,7 +42,7 @@ const useStorefrontForm = (saved: StorefrontSettingsValues, onSubmit: (values: S
     defaultValues: saved,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: storefrontSettingsSchema },
-    onSubmit: ({ value, formApi }) => onSubmit(value, () => formApi.reset(value)),
+    onSubmit: ({ value, formApi }) => onSubmit(value, () => resetAfterSave(formApi, value, value)),
     onSubmitInvalid: ({ value }) => {
       const first = storefrontSettingsSchema.safeParse(value).error?.issues[0]?.path[0];
       if (first !== undefined) onProblem(tabOf[first] ?? 'identity');

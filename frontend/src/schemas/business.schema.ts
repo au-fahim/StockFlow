@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requiredText, text } from './shared';
+import { isWebAddress, requiredText, text } from './shared';
 
 const MAX_RETURN_DAYS = 365;
 export const MAX_BANNERS = 8;
@@ -15,9 +15,8 @@ export const businessSettingsSchema = z.object({
     .transform(Number),
 });
 
-const webAddress = z.url({ protocol: /^https?$/ });
 /** Uploaded images have a full address; the demo images are files of the website itself. */
-export const isImageAddress = (value: string) => webAddress.safeParse(value).success || /^\/(?!\/)[\w./-]{1,499}$/.test(value);
+export const isImageAddress = (value: string) => isWebAddress(value) || /^\/(?!\/)[\w./-]{1,499}$/.test(value);
 
 const IMAGE_RULE = 'Enter an address that starts with http://, https:// or /.';
 const optionalImage = z.string().trim().refine((value) => !value || isImageAddress(value), IMAGE_RULE).transform((value) => value || null);

@@ -6,6 +6,7 @@ import { useSaveBusinessSettings } from '@/hook/business.hook';
 import { useAppForm } from '@/hook/form.hook';
 import { businessSettingsSchema, type BusinessSettingsValues } from '@/schemas/business.schema';
 import type { Business } from '@/types/business.type';
+import { resetAfterSave } from '@/utils/reset-form';
 
 const DEFAULT_RETURN_DAYS = 30;
 
@@ -21,7 +22,7 @@ export default function BusinessSettingsForm({ business }: { business: Business 
     defaultValues: valuesOf(business),
     validationLogic: revalidateLogic(),
     validators: { onDynamic: businessSettingsSchema },
-    onSubmit: ({ value, formApi }) => save.mutate(businessSettingsSchema.parse(value), { onSuccess: (saved) => formApi.reset(valuesOf(saved)) }),
+    onSubmit: ({ value, formApi }) => save.mutate(businessSettingsSchema.parse(value), { onSuccess: (saved) => resetAfterSave(formApi, value, valuesOf(saved)) }),
   });
 
   return (

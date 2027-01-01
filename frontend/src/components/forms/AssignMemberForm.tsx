@@ -6,6 +6,7 @@ import { useAppForm } from '@/hook/form.hook';
 import { useAssignMember } from '@/hook/member.hook';
 import { assignMemberSchema } from '@/schemas/member.schema';
 import type { BusinessMember } from '@/types/member.type';
+import { resetAfterSave } from '@/utils/reset-form';
 
 interface AssignMemberFormProps {
   branchId: string;
@@ -19,7 +20,7 @@ export default function AssignMemberForm({ branchId, members }: AssignMemberForm
     defaultValues: { memberId: '' },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: assignMemberSchema },
-    onSubmit: ({ value, formApi }) => assign.mutate(value.memberId, { onSuccess: () => formApi.reset() }),
+    onSubmit: ({ value, formApi }) => assign.mutate(value.memberId, { onSuccess: () => resetAfterSave(formApi, value) }),
   });
   const chosen = useSelector(form.store, (state) => state.values.memberId);
 
