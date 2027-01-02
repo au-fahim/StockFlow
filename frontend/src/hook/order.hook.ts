@@ -1,21 +1,32 @@
 'use client';
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import * as orderApi from '@/api/order.api';
+import { ApiError } from '@/libs/api';
 import { ORDER_EVENTS, onLive } from '@/libs/live';
 import { notify } from '@/libs/notify';
 import { orderKeys, returnKeys } from '@/libs/query-keys';
 
-const myOrdersQuery = queryOptions({ queryKey: orderKeys.mine(), queryFn: orderApi.getMyOrders, staleTime: 0 });
+const PAGE_SIZE = 10;
 
-export function useMyOrders() {
-  return useQuery(myOrdersQuery);
+export function useMyOrders(page: number) {
+  const paging = { page, limit: PAGE_SIZE };
+  return useQuery({ queryKey: orderKeys.list(paging), queryFn: () => orderApi.getMyOrders(paging), placeholderData: keepPreviousData, staleTime: 0 });
 }
 
-/** One of the customer's latest orders, or null when it is not among them. */
+const notFound = (error: unknown) => error instanceof ApiError && (error.status === 404 || error.status === 400);
+
+/** An order of the customer, or null when the address names none of theirs. */
 export function useMyOrder(orderId: string) {
-  return useQuery({ ...myOrdersQuery, select: (orders) => orders.find((order) => order.id === orderId) ?? null });
+  return useQuery({
+    queryKey: orderKeys.detail(orderId),
+    queryFn: () => orderApi.getMyOrder(orderId).catch((error: unknown) => {
+      if (notFound(error)) return null;
+      throw error;
+    }),
+    staleTime: 0,
+  });
 }
 
 export function useOrderPayments(orderId: string) {
@@ -41,12 +52,10 @@ export function useCancelOrder() {
   });
 }
 
-/** Looks for an order number among the customer's latest orders. */
+/** Looks for an order number among the customer's own orders. */
 export function useFindOrder() {
-  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (orderNumber: string) =>
-      (await queryClient.fetchQuery(myOrdersQuery)).find((order) => order.orderNumber.toUpperCase() === orderNumber) ?? null,
+    mutationFn: async (orderNumber: string) => (await orderApi.getMyOrders({ page: 1, limit: 1, orderNumber })).data[0] ?? null,
     meta: { handles401: true },
   });
 }

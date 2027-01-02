@@ -3,7 +3,8 @@ import { Prisma, type MembershipRole } from '../../../generated/prisma/client.js
 import type { IAuthUser } from '../../middlewares/auth';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
-import type { TAuditLogQuery, TInventoryReportQuery, TReportQuery } from './operations.validation';
+import { pageMeta, pageOf } from '../../utils/paging';
+import type { TAuditLogQuery, TInventoryReportQuery, TProductsReportQuery, TReportQuery } from './operations.validation';
 
 type Scope = { businessId: string; role: MembershipRole; branchIds: string[] | null };
 const notFound = (message: string) => new AppError(httpStatus.NOT_FOUND, message);
@@ -145,14 +146,11 @@ const paymentsReport = async (auth: IAuthUser, businessId: string, query: TRepor
   return { from: dates.gte.toISOString(), toExclusive: dates.lt.toISOString(), items: groups.map((item) => ({ method: item.method, status: item.status, count: item._count.id, amount: money(item._sum.amount) })) };
 };
 
-const productsReport = async (auth: IAuthUser, businessId: string, query: TReportQuery) => {
+const productsReport = async (auth: IAuthUser, businessId: string, query: TProductsReportQuery) => {
   const scope = await resolveScope(auth, businessId, query.branchId);
   const dates = range(query);
-  const branchClause = scope.branchIds === null ? Prisma.empty : Prisma.sql`AND o.branch_id IN (${Prisma.join(scope.branchIds.map((id) => Prisma.sql`${id}::uuid`))})`;
-  const grouped = await prisma.$queryRaw<Array<{ productId: string; name: string; sku: string; categoryId: string; categoryName: string; unitsSold: bigint; revenue: Prisma.Decimal }>>(Prisma.sql`
-    SELECT p.id AS "productId", p.name, p.sku, c.id AS "categoryId", c.name AS "categoryName",
-           SUM(oi.quantity)::bigint AS "unitsSold",
-           SUM(oi.unit_price * oi.quantity - oi.discount) AS revenue
+  const paging = pageOf(query);
+  const sales = Prisma.sql`
       FROM order_items oi
       JOIN product_variants v ON v.id = oi.variant_id
       JOIN products p ON p.id = v.product_id
@@ -162,13 +160,19 @@ const productsReport = async (auth: IAuthUser, businessId: string, query: TRepor
        AND o.order_status = 'COMPLETED'
        AND o.placed_at >= ${dates.gte}
        AND o.placed_at < ${dates.lt}
-       ${branchClause}
+       ${scope.branchIds === null ? Prisma.empty : Prisma.sql`AND o.branch_id = ANY(${scope.branchIds}::uuid[])`}`;
+  const [count] = await prisma.$queryRaw<[{ total: bigint }]>(Prisma.sql`SELECT COUNT(DISTINCT p.id)::bigint AS total ${sales}`);
+  const grouped = await prisma.$queryRaw<Array<{ productId: string; name: string; sku: string; categoryId: string; categoryName: string; unitsSold: bigint; revenue: Prisma.Decimal }>>(Prisma.sql`
+    SELECT p.id AS "productId", p.name, p.sku, c.id AS "categoryId", c.name AS "categoryName",
+           SUM(oi.quantity)::bigint AS "unitsSold",
+           SUM(oi.unit_price * oi.quantity - oi.discount) AS revenue
+      ${sales}
      GROUP BY p.id, p.name, p.sku, c.id, c.name
-     ORDER BY "unitsSold" DESC, revenue DESC
-     LIMIT 100
+     ORDER BY "unitsSold" DESC, revenue DESC, p.id
+     LIMIT ${paging.take} OFFSET ${paging.skip}
   `);
   const items = grouped.map((item) => ({ id: item.productId, name: item.name, sku: item.sku, category: { id: item.categoryId, name: item.categoryName }, unitsSold: Number(item.unitsSold), revenue: item.revenue.toFixed(2) }));
-  return { from: dates.gte.toISOString(), toExclusive: dates.lt.toISOString(), items };
+  return { report: { from: dates.gte.toISOString(), toExclusive: dates.lt.toISOString(), items }, meta: pageMeta(query, Number(count.total)) };
 };
 
 const listAuditLogs = async (auth: IAuthUser, businessId: string, query: TAuditLogQuery) => {

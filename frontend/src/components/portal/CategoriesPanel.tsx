@@ -4,11 +4,15 @@ import { useState } from 'react';
 import { Tag } from 'lucide-react';
 import CategoryForm from '@/components/forms/CategoryForm';
 import EditCategoryForm from '@/components/forms/EditCategoryForm';
-import { Modal } from '@/components/portal/ui';
+import { Modal, Pager } from '@/components/portal/ui';
 import ErrorState from '@/components/shared/ErrorState';
 import { Empty, Loading } from '@/components/ui/States';
 import { useBusinessCategories, useToggleCategory } from '@/hook/category.hook';
+import { usePaging } from '@/hook/paging.hook';
 import type { Category } from '@/types/product.type';
+import { pageOf } from '@/utils/pages';
+
+const PAGE_SIZE = 20;
 
 const panel = 'rounded-2xl border bg-card shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)]';
 const action = 'rounded-lg border px-3 py-2 text-xs font-semibold text-[var(--portal-ink)] disabled:opacity-50';
@@ -18,6 +22,8 @@ export default function CategoriesPanel() {
   const categories = useBusinessCategories();
   const toggle = useToggleCategory();
   const [editing, setEditing] = useState<Category | null>(null);
+  const { page, goTo } = usePaging();
+  const shown = categories.data && pageOf(categories.data, page, PAGE_SIZE);
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -28,10 +34,10 @@ export default function CategoriesPanel() {
         </div>
         {categories.isPending && <Loading label="Loading categories…" />}
         {!categories.data && categories.error && <ErrorState error={categories.error} onRetry={() => void categories.refetch()} className="p-5 text-[var(--portal-danger)]" />}
-        {categories.data?.length === 0 && <Empty>No categories yet. Create the first one to start adding products.</Empty>}
-        {categories.data && categories.data.length > 0 && (
+        {shown?.data.length === 0 && <Empty>No categories yet. Create the first one to start adding products.</Empty>}
+        {shown && shown.data.length > 0 && (
           <ul className="divide-y">
-            {categories.data.map((category) => {
+            {shown.data.map((category) => {
               const saving = toggle.isPending && toggle.variables.id === category.id;
               return (
                 <li key={category.id} className="flex items-center justify-between gap-3 px-5 py-4">
@@ -51,6 +57,7 @@ export default function CategoriesPanel() {
             })}
           </ul>
         )}
+        <Pager meta={shown?.meta ?? null} onPage={goTo} />
       </section>
 
       <section className={`h-fit p-5 ${panel}`} aria-labelledby="category-form-title">

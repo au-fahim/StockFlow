@@ -19,6 +19,7 @@ export const onboardingSchema = z.object({
 }).strict().refine((value) => Boolean(value.text || value.imageUrl), 'Provide product text or an image URL');
 
 export const draftIdSchema = z.uuid();
+export const draftStatusSchema = z.enum(['DRAFT', 'IN_REVIEW', 'APPROVED', 'REJECTED']).optional();
 export const updateDraftSchema = z.object({
   title: z.string().trim().min(1).max(160).optional(),
   description: z.string().trim().max(10000).nullable().optional(),

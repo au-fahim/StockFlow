@@ -2,6 +2,12 @@ import type { Attributes } from './product.type';
 
 export type DraftStatus = 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED';
 
+export interface DraftFilters {
+  page: number;
+  limit: number;
+  status?: DraftStatus;
+}
+
 export interface ProductDraft {
   id: string;
   jobId: string;

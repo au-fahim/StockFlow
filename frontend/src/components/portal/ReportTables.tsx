@@ -16,6 +16,7 @@ export function SalesTable({ filters }: ReportProps) {
     <DataTable
       {...tableState(report)}
       columns={['Branch', 'Source', 'Orders', 'Gross sales']}
+      pageSize={20}
       empty="No completed sales in this period."
       rows={(report.data?.byBranchAndSource ?? []).map(({ branch, source, orders, grossSales }) => ({
         key: `${branch?.id} ${source}`,
@@ -71,14 +72,19 @@ export function PaymentsTable({ filters }: ReportProps) {
 }
 
 export function ProductsTable({ filters }: ReportProps) {
-  const report = useProductsReport(filters);
+  const paging = usePaging(JSON.stringify(filters));
+  const report = useProductsReport(filters, paging.page);
+  useExistingPage(report, paging);
   return (
-    <DataTable
-      {...tableState(report)}
-      columns={['Product', 'SKU', 'Category', 'Units sold', 'Revenue']}
-      empty="No completed product sales in this period."
-      rows={(report.data?.items ?? []).map(({ id, name, sku, category, unitsSold, revenue }) => ({ key: id, cells: [name, sku, category.name, unitsSold, revenue] }))}
-    />
+    <>
+      <DataTable
+        {...tableState(report)}
+        columns={['Product', 'SKU', 'Category', 'Units sold', 'Revenue']}
+        empty="No completed product sales in this period."
+        rows={(report.data?.data.items ?? []).map(({ id, name, sku, category, unitsSold, revenue }) => ({ key: id, cells: [name, sku, category.name, unitsSold, revenue] }))}
+      />
+      <Pager meta={report.data?.meta ?? null} onPage={paging.goTo} />
+    </>
   );
 }
 

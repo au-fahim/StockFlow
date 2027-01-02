@@ -4,13 +4,14 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { ShoppingBag, User, Menu, X, ChevronDown, LogOut } from 'lucide-react';
+import { ShoppingBag, User, ChevronDown } from 'lucide-react';
 import { m, AnimatePresence, useAnimationControls } from 'framer-motion';
 import { useCart } from '@/providers/CartContext';
 import CartSidebar from '@/components/cart/CartSidebar';
+import MobileMenu from '@/components/layout/MobileMenu';
 import SearchForm from '@/components/layout/SearchForm';
 import ErrorState from '@/components/shared/ErrorState';
-import { mainNav } from '@/libs/site';
+import { isCurrentPage, mainNav } from '@/libs/site';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
 import { useCategories, useRetryShop } from '@/hook/storefront.hook';
 import { loginPath } from '@/libs/nextPath';
@@ -25,7 +26,6 @@ const iconButton =
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
   const categories = useCategories();
   const retry = useRetryShop();
@@ -48,7 +48,7 @@ export default function Navbar() {
     }
   }, [cartCount, badgeControls]);
 
-  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+  const isActive = (href: string) => isCurrentPage(pathname, href);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 8);
@@ -57,20 +57,17 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close menus after navigating (state adjusted during render, not in an effect).
+  // Close the menu after navigating (state adjusted during render, not in an effect).
   const [lastPathname, setLastPathname] = useState(pathname);
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
-    setIsMobileMenuOpen(false);
     setIsShopMenuOpen(false);
   }
 
   const logIn = (event: React.MouseEvent) => {
     event.preventDefault();
-    setIsMobileMenuOpen(false);
     router.push(loginPath());
   };
-  const logOut = () => logout.mutate(undefined, { onSettled: () => setIsMobileMenuOpen(false) });
 
   const linkClass = (href: string) =>
     `relative py-2 text-[15px] transition-colors hover:text-ink ${
@@ -218,7 +215,7 @@ export default function Navbar() {
                 <Link href="/dashboard/user" className={`${iconButton} hidden! sm:inline-flex!`} aria-label="My account" title="My account">
                   <User size={21} strokeWidth={1.6} />
                 </Link>
-                {isTeam && <button type="button" disabled={logout.isPending} onClick={logOut} className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-well disabled:opacity-50 sm:inline-flex">Log out</button>}
+                {isTeam && <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()} className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-well disabled:opacity-50 sm:inline-flex">Log out</button>}
               </>
             ) : status !== 'loading' && (
               <Link href="/login" onClick={logIn} className="mr-1 hidden h-10 items-center whitespace-nowrap rounded-full bg-ink px-5 text-[15px] font-medium text-surface transition-opacity hover:opacity-90 sm:inline-flex">Log in</Link>
@@ -227,64 +224,9 @@ export default function Navbar() {
               <ShoppingBag size={21} strokeWidth={1.6} />
               {cartBadge}
             </button>
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen((o) => !o)}
-              className={`${iconButton} lg:hidden!`}
-              aria-expanded={isMobileMenuOpen}
-              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-            >
-              {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
+            <MobileMenu className={`${iconButton} lg:hidden!`} />
           </div>
         </div>
-
-        <AnimatePresence>
-          {isMobileMenuOpen && (
-            <m.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:hidden bg-surface border-t border-line overflow-hidden"
-            >
-              <nav className="flex max-h-[calc(100dvh-72px)] flex-col gap-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6" aria-label="Mobile">
-                <SearchForm className="mb-3" onSearch={() => setIsMobileMenuOpen(false)} />
-                {mainNav.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`py-3 text-lg font-display ${isActive(item.href) ? 'text-ink' : 'text-ink/70'}`}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-                <p className="eyebrow mt-4 mb-2">Categories</p>
-                <div className="flex flex-wrap gap-2">
-                  {categories.data?.map((c) => (
-                    <Link
-                      key={c.slug}
-                      href={`/shop?category=${c.slug}`}
-                      className="px-4 py-2 rounded-full bg-well text-sm hover:bg-ink hover:text-surface transition-colors"
-                    >
-                      {c.name}
-                    </Link>
-                  ))}
-                </div>
-                {categoriesProblem}
-                <div className="mt-5 flex items-center justify-between border-t border-line pt-3">
-                  {signedIn ? (
-                    <div className="flex flex-wrap items-center gap-x-6">
-                      <Link href="/dashboard/user" className="flex min-h-11 items-center gap-2 text-sm"><User size={18} /> My account</Link>
-                      {isTeam && <button type="button" disabled={logout.isPending} onClick={logOut} className="flex min-h-11 items-center gap-2 text-sm disabled:opacity-50"><LogOut size={18} /> Log out</button>}
-                    </div>
-                  ) : <Link href="/login" onClick={logIn} className="btn btn-primary">Log in</Link>}
-                  <ThemeToggle className="text-ink" />
-                </div>
-              </nav>
-            </m.div>
-          )}
-        </AnimatePresence>
       </header>
       <CartSidebar />
     </>

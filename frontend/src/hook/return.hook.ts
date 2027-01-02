@@ -1,12 +1,15 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as returnApi from '@/api/return.api';
 import { notify } from '@/libs/notify';
 import { orderKeys, returnKeys } from '@/libs/query-keys';
 
-export function useMyReturns() {
-  return useQuery({ queryKey: returnKeys.mine(), queryFn: returnApi.getMyReturns, staleTime: 0 });
+const PAGE_SIZE = 5;
+
+export function useMyReturns(page: number) {
+  const paging = { page, limit: PAGE_SIZE };
+  return useQuery({ queryKey: returnKeys.mine(paging), queryFn: () => returnApi.getMyReturns(paging), placeholderData: keepPreviousData, staleTime: 0 });
 }
 
 export function useRequestReturn() {

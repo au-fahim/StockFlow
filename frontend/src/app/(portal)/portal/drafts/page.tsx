@@ -4,19 +4,21 @@ import Link from 'next/link';
 import { useState } from 'react';
 import GenerateDraftForm from '@/components/forms/GenerateDraftForm';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { Badge, Card, DataTable, dateTime, PageHeader, tableState } from '@/components/portal/ui';
+import { Badge, Card, DataTable, dateTime, PageHeader, Pager, tableState } from '@/components/portal/ui';
 import { useBusinessCategories } from '@/hook/category.hook';
 import { useDrafts } from '@/hook/draft.hook';
+import { useExistingPage, usePaging } from '@/hook/paging.hook';
 import type { DraftStatus, ProductDraft } from '@/types/draft.type';
 
 export default function DraftsPage() {
   const { me, membership } = usePortalAccess();
-  const drafts = useDrafts();
   const categories = useBusinessCategories({ activeOnly: true });
   const [status, setStatus] = useState<DraftStatus | ''>('');
+  const paging = usePaging(status);
+  const drafts = useDrafts({ page: paging.page, status: status || undefined });
+  useExistingPage(drafts, paging);
 
   const names = new Map(categories.data?.map(({ id, name }) => [id, name]));
-  const visible = (drafts.data ?? []).filter((draft) => !status || draft.status === status);
   // Only Admins can open a draft made by someone else.
   const canOpen = (draft: ProductDraft) => membership?.role === 'ADMIN' || draft.requestedByUserId === me?.userId;
 
@@ -26,7 +28,7 @@ export default function DraftsPage() {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card
           title="Drafts"
-          description="Latest 100"
+          description="Newest first"
           className="h-fit"
           actions={
             <select aria-label="Filter by status" value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="rounded-lg border bg-card px-2.5 py-2 text-xs">
@@ -38,7 +40,7 @@ export default function DraftsPage() {
             {...tableState(drafts)}
             columns={['Product', 'Suggested category', 'Created', 'Status']}
             empty={status ? 'No drafts with this status.' : 'No drafts yet. Create one with the form on this page.'}
-            rows={visible.map((draft) => ({
+            rows={(drafts.data?.data ?? []).map((draft) => ({
               key: draft.id,
               cells: [
                 canOpen(draft) ? <Link key="title" href={`/portal/drafts/${draft.id}`} className="font-semibold text-[var(--portal-ink)] hover:underline">{draft.title}</Link> : draft.title,
@@ -48,6 +50,7 @@ export default function DraftsPage() {
               ],
             }))}
           />
+          <Pager meta={drafts.data?.meta ?? null} onPage={paging.goTo} />
         </Card>
         <Card title="Create a draft" className="h-fit">
           <GenerateDraftForm categories={categories.data ?? []} canUpload={membership?.role === 'ADMIN' || membership?.role === 'MANAGER'} />

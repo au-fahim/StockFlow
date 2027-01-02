@@ -15,6 +15,11 @@ export interface ReportFilters extends ReportPeriod {
   branchId?: string;
 }
 
+export interface ProductsReportFilters extends ReportFilters {
+  page: number;
+  limit: number;
+}
+
 export interface InventoryReportFilters {
   page: number;
   limit: number;

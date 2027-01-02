@@ -1,7 +1,9 @@
-import { api } from '@/libs/api';
+import { api, apiPage, type Paging } from '@/libs/api';
 import type { AppNotification } from '@/types/notification.type';
+import { toQuery } from '@/utils/query';
 
-export const getNotifications = (page: number) => api<AppNotification[]>(`/notifications?page=${page}`);
+/** Newest first. */
+export const getNotifications = (paging: Paging) => apiPage<AppNotification[]>(`/notifications?${toQuery(paging)}`);
 
 export const getUnreadCount = () => api<{ count: number }>('/notifications/unread-count');
 

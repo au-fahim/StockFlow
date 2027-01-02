@@ -29,6 +29,7 @@ function Assignments({ assignments }: { assignments: ReturnType<typeof useMember
         {...tableState(assignments)}
         columns={['Branch', 'From', 'Until', 'Status', 'Actions']}
         empty="No branch assignments yet."
+        pageSize={10}
         rows={(assignments.data ?? []).map((item) => ({
           key: item.id,
           cells: [
@@ -69,6 +70,7 @@ function Suspensions({ member, suspensions }: { member: BusinessMember; suspensi
         {...tableState(suspensions)}
         columns={['Scope', 'Reason', 'Started', 'Ends', 'Status', 'Actions']}
         empty="This member has never been suspended."
+        pageSize={10}
         rows={(suspensions.data ?? []).map((item) => {
           const current = isCurrentSuspension(item);
           return {

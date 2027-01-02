@@ -1,11 +1,12 @@
-import { api } from '@/libs/api';
+import { api, apiPage } from '@/libs/api';
 import type { ApproveDraftInput, DraftContentInput, GenerateDraftInput } from '@/schemas/draft.schema';
-import type { DraftJob, ProductDraft } from '@/types/draft.type';
+import type { DraftFilters, DraftJob, ProductDraft } from '@/types/draft.type';
+import { toQuery } from '@/utils/query';
 
 const one = (draftId: string) => `/product-drafts/${draftId}`;
 
-/** The newest 100 drafts the person may see. */
-export const getDrafts = () => api<ProductDraft[]>('/product-drafts');
+/** The drafts the person may see, newest first. */
+export const getDrafts = (filters: DraftFilters) => apiPage<ProductDraft[]>(`/product-drafts?${toQuery(filters)}`);
 
 export const getDraft = (draftId: string) => api<ProductDraft>(one(draftId));
 

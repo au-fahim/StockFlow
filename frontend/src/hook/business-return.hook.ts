@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import * as returnApi from '@/api/return.api';
 import { usePortalBusiness } from '@/components/portal/PortalAccess';
 import { stockKeys } from '@/hook/inventory.hook';
@@ -8,13 +8,15 @@ import { usePortalMutation } from '@/hook/portal-mutation.hook';
 import { businessKeys } from '@/libs/query-keys';
 import type { InspectedItem } from '@/schemas/return.schema';
 
-/** The returns of the open business. The server sends those of every business the person works for. */
-export function useBusinessReturns() {
+const PAGE_SIZE = 20;
+
+export function useBusinessReturns(page: number) {
   const { id } = usePortalBusiness();
+  const paging = { page, limit: PAGE_SIZE };
   return useQuery({
-    queryKey: businessKeys.returns(id),
-    queryFn: returnApi.getReturns,
-    select: (requests) => requests.filter(({ businessId }) => businessId === id),
+    queryKey: businessKeys.returnList(id, paging),
+    queryFn: () => returnApi.getReturns(id, paging),
+    placeholderData: keepPreviousData,
     staleTime: 0,
   });
 }

@@ -1,9 +1,12 @@
-import { api } from '@/libs/api';
+import { api, apiPage, type Paging } from '@/libs/api';
 import type { CustomerOrder } from '@/types/order.type';
 import type { OrderPayments } from '@/types/payment.type';
+import { toQuery } from '@/utils/query';
 
-/** The latest 50. The server has no address for older orders, or for a single one. */
-export const getMyOrders = () => api<CustomerOrder[]>('/me/orders');
+/** Newest first. An order number gives that order only. */
+export const getMyOrders = (filters: Paging & { orderNumber?: string }) => apiPage<CustomerOrder[]>(`/me/orders?${toQuery(filters)}`);
+
+export const getMyOrder = (orderId: string) => api<CustomerOrder>(`/me/orders/${orderId}`);
 
 export const cancelOrder = (orderId: string) => api(`/me/orders/${orderId}/cancel`, 'POST');
 

@@ -8,7 +8,9 @@ import { ArrowLeft, X } from 'lucide-react';
 import ErrorState from '@/components/shared/ErrorState';
 import { fieldLook } from '@/components/shared/field-look';
 import { Empty, Loading } from '@/components/ui/States';
+import { usePaging } from '@/hook/paging.hook';
 import { errorMessage, type PageMeta } from '@/libs/api';
+import { pageOf } from '@/utils/pages';
 
 export const inputClass = fieldLook.panel.input;
 export const actionClass = 'inline-flex items-center gap-1 rounded-lg border bg-card px-2.5 py-2 text-xs font-semibold text-[var(--portal-ink)] hover:bg-[var(--portal-green-soft)] disabled:opacity-50';
@@ -98,26 +100,33 @@ interface DataTableProps {
   /** Shown in place of the rows. */
   error?: unknown;
   onRetry?: () => void;
+  /** Shows that many rows at a time, for a list that is loaded as a whole. */
+  pageSize?: number;
 }
 
-export function DataTable({ columns, rows, empty, loading, error, onRetry }: DataTableProps) {
+export function DataTable({ columns, rows, empty, loading, error, onRetry, pageSize }: DataTableProps) {
+  const { page, goTo } = usePaging();
+  const shown = pageSize ? pageOf(rows, page, pageSize) : { data: rows, meta: null };
   if (loading) return <Loading />;
   if (error && onRetry) return <ErrorState error={error} onRetry={onRetry} className="p-5 text-red-700" />;
   if (error) return <p role="alert" className="p-5 text-sm text-red-700">{typeof error === 'string' ? error : errorMessage(error)}</p>;
   if (!rows.length) return <Empty>{empty}</Empty>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[680px] text-left text-sm">
-        <thead className="bg-[var(--portal-canvas)] text-xs uppercase tracking-wide text-[var(--portal-muted)]">
-          <tr>{columns.map((column) => <th key={column} className="px-5 py-3 font-semibold">{column}</th>)}</tr>
-        </thead>
-        <tbody className="divide-y">
-          {rows.map((row) => (
-            <tr key={row.key}>{row.cells.map((cell, index) => <td key={columns[index]} data-label={columns[index]} className="px-5 py-3.5 align-top">{cell}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[680px] text-left text-sm">
+          <thead className="bg-[var(--portal-canvas)] text-xs uppercase tracking-wide text-[var(--portal-muted)]">
+            <tr>{columns.map((column) => <th key={column} className="px-5 py-3 font-semibold">{column}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y">
+            {shown.data.map((row) => (
+              <tr key={row.key}>{row.cells.map((cell, index) => <td key={columns[index]} data-label={columns[index]} className="px-5 py-3.5 align-top">{cell}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pager meta={shown.meta} onPage={goTo} />
+    </>
   );
 }
 

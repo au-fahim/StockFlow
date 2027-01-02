@@ -1,1020 +1,608 @@
-# StockFlow — API Documentation & REST API Contract
+# StockFlow API documentation
 
-**Project:** StockFlow — AI-Assisted Omnichannel Commerce Management Platform  
-**Project Code:** KZ7.0-03 | **Team:** TechSquad  
-**Architecture baseline:** System Architecture v2.1  
-**Document version:** 1.1 | **Status:** Proposed implementation contract  
-**Base path:** `/api/v1` | **Style:** REST/JSON over HTTPS  
-**Backend:** Express.js + TypeScript | **Database:** PostgreSQL + Prisma
-
----
-
-## 1. Purpose and contract status
-
-This document translates the approved System Architecture v2.1 into an endpoint-level REST API plan. The architecture's Section 10.2 provides recommended endpoint groups, not a complete field-level contract. This document expands those groups to cover the workflows and entities explicitly required by the architecture, including Admin governance, branch assignment history, stock receiving, transfer discrepancies, payment events, refunds, customer addresses, audit, notifications, and AI workflows.
-
-The team must review provider-specific payment fields, exact enum values, tax/fee rules, and any optional MVP endpoints before implementation. If an endpoint is deferred, record that decision in the project issue/decision log. Do not silently omit an endpoint needed by an accepted workflow.
-
-### 1.1 Scope
-
-Authentication; business/membership governance; branches and assignments; catalog and offers; AI product onboarding; inventory and adjustments; stock transfers; barcode POS; storefront/cart/wishlist; checkout/orders; payments; delivery/pickup; suppliers/purchase orders/goods receiving; customer profiles/returns/refunds; reports/audit; notifications; AI customer support; operational health.
-
-### 1.2 Out of current MVP scope
-
-Platform Super Admin, multiple gateways, live GPS/courier integrations, advanced accounting, loyalty, supplier portal, automated forecasting, vector database/RAG, and multi-warehouse routing are deferred unless separately approved.
+**Project:** StockFlow, AI-assisted omnichannel commerce management platform (KZ7.0-03)
+**Team:** TechSquad
+**Document version:** 2.0, 2 January 2027. Describes the API as it is built.
+**Base path:** `/api/v1`
+**Related:** [system-architecture.md](system-architecture.md), [api-coverage.md](api-coverage.md), and the Postman collection in [`postman/`](../postman/)
 
 ---
 
-## 2. API conventions
+## 1. Basics
 
-### 2.1 Base URL and content types
+### 1.1 Addresses
 
-All routes are relative to `/api/v1`. Use `application/json` for JSON requests and `multipart/form-data` for validated file uploads.
+The browser calls the website's own address, and the website forwards `/api/v1/*` to the backend. Cookies therefore stay on one domain. Tools such as Postman can call the backend directly.
 
-### 2.2 Authentication
+Endpoints marked **B** start with `/businesses/:businessId`. For example, `GET /branches` under **B** is `GET /api/v1/businesses/:businessId/branches`.
 
-Use secure access/refresh session handling with JWT/session tokens in `HttpOnly`, `Secure`, appropriately configured `SameSite` cookies. Do not expose tokens to browser JavaScript or store them in local storage. Apply CSRF/origin protection to cookie-authenticated state-changing requests as required by the deployment.
+### 1.2 Signing in
 
-### 2.3 Business and branch context
+`POST /auth/login` sets two `HttpOnly` cookies with `SameSite=Lax`. They are also `Secure` in production.
 
-- Resolve business context from the authenticated membership/session and validate any requested business identifier against it.
-- A branch must belong to the active business.
-- Admins have business-wide scope, subject to permissions.
-- Managers and Staff require an active assignment to the requested branch.
-- Customers can access only their own profile, cart, wishlist, and orders.
-- Public storefront routes resolve business context from `businessSlug`.
-- Never trust a client-supplied `businessId`, `branchId`, role, price, stock quantity, or payment status as proof of authority.
+| Cookie | Lasts | Use |
+| --- | --- | --- |
+| `accessToken` | 15 minutes | Sent with every request |
+| `refreshToken` | 7 days from sign-in | `POST /auth/refresh` uses it to set a new pair |
 
-### 2.4 Roles
+Requests that change data must send JSON. If the request has an `Origin` header, it must match the website address. Otherwise the API answers `415` or `403`.
 
-| Role | Scope |
+### 1.3 Roles
+
+| Role | Where they can work |
 | --- | --- |
-| Admin | Business-wide administrative and operational access; all active Admins have equal authority. May manage other Admin memberships, but cannot modify their own Admin membership/role through membership-management operations. |
-| Manager | Assigned branches; permitted Staff-level operations. |
-| Staff | Assigned branches; delegated operational tasks. |
-| Customer | Public storefront and own customer records. |
+| Admin | Every branch of the business. All Admins are equal |
+| Manager | Branches with an active assignment. Can also approve there |
+| Staff | Branches with an active assignment |
+| Customer | The shop, and their own account and orders |
 
-A business may have multiple active Admin memberships. There is no Admin hierarchy. Every business must retain at least one active Admin.
+The backend checks the session, the business membership, the role and the branch on every protected request. It never trusts a role, price, stock number or payment status sent by the browser.
 
-### 2.5 Success response
+In the tables below, **Member** means an Admin, or a Manager or Staff member who is limited to their assigned branches. **Approver** means an Admin, or a Manager assigned to that branch.
 
-```json
-{
-  "success": true,
-  "message": "Request completed",
-  "data": {},
-  "meta": {}
-}
-```
-
-For paginated lists, `meta` should contain `page`, `limit`, `total`, and `totalPages`.
-
-### 2.6 Error response
+### 1.4 Answers
 
 ```json
-{
-  "success": false,
-  "message": "Validation failed",
-  "code": "VALIDATION_ERROR",
-  "errors": [{ "field": "quantity", "message": "Must be greater than zero" }]
-}
+{ "success": true, "message": "Orders retrieved successfully", "data": [], "meta": { "page": 1, "limit": 20, "dataCount": 42, "totalPages": 3 } }
 ```
 
-| HTTP | Code               | Meaning                                          |
-| ---: | ------------------ | ------------------------------------------------ |
-|  400 | `BAD_REQUEST`      | Malformed request/parameter                      |
-|  401 | `UNAUTHENTICATED`  | Missing or invalid session                       |
-|  403 | `FORBIDDEN`        | Authenticated but not permitted                  |
-|  404 | `NOT_FOUND`        | Not found in caller's accessible scope           |
-|  409 | `CONFLICT`         | Duplicate, stale state, or conflicting operation |
-|  422 | `VALIDATION_ERROR` | Invalid input/business data                      |
-|  429 | `RATE_LIMITED`     | Rate limit exceeded                              |
-|  500 | `INTERNAL_ERROR`   | Unexpected server error                          |
-|  502 | `PROVIDER_ERROR`   | External provider failure                        |
+`meta` is present only for lists with pages.
 
-### 2.7 Pagination and idempotency
+```json
+{ "success": false, "errorName": "ValidationError", "message": "items.0.quantity: Too small: expected number to be >=1" }
+```
 
-Collection routes should support validated pagination (`page`, `limit`), sorting (`sortBy`, `sortOrder`) and applicable filters (`status`, `branchId`, `from`, `to`, `search`, `source`). Enforce a maximum page size and allowlist sort fields.
+In development the error also contains `stack`.
 
-Use an `Idempotency-Key` header for checkout, POS order creation, payment intent creation, payment webhook processing, and retryable stock dispatch/receipt operations. Use database transactions and conditional state transitions for stock, payment, transfer, and order operations. Return `409` for stale or already-completed transitions.
+| Status | Meaning |
+| ---: | --- |
+| 400 | The input is not valid, or a business rule refuses it |
+| 401 | Not signed in, or the session has ended |
+| 403 | Signed in, but not allowed |
+| 404 | Not found, or outside what the caller may see |
+| 409 | The record already changed, already exists or cannot move to that state |
+| 413, 415 | The request is too large, or is not JSON |
+| 429 | Too many requests |
+| 500 | Unexpected error |
+| 502, 503 | An outside service failed, is not set up, or the database is busy |
+
+Unknown addresses under `/api/v1` answer `401` to visitors who are not signed in.
+
+### 1.5 Lists with pages
+
+Send `page` (from 1) and `limit` (1 to 100).
+
+| List | Default `limit` |
+| --- | ---: |
+| Customer orders (`/me/orders`) | 50 |
+| Returns, refunds, product drafts, products report | 100 |
+| Inventory report, audit log | 25 |
+| Every other list with pages | 20 |
+
+Branches, members, assignments, categories, delivery policies, addresses, saved cards and sign-in sessions return everything in one answer.
+
+### 1.6 Repeated requests
+
+- `POST /checkout` needs an `Idempotency-Key` header of 8 to 200 characters.
+- `POST /pos/orders` needs the same value as `idempotencyKey` in its body.
+
+Sending the same key again returns the first order. Use a new key for a new order.
 
 ---
 
-## 3. Complete endpoint inventory
+## 2. Endpoints
 
-The following is the planned endpoint inventory for the architecture's functional scope. All routes are under `/api/v1`. The access column is a high-level role/scope summary; every route must also validate business ownership, resource scope, and state transitions.
-
-### 3.1 Authentication and sessions
-
-| Method | Endpoint                    | Access          | Purpose                                         |
-| ------ | --------------------------- | --------------- | ----------------------------------------------- |
-| POST   | `/auth/register`            | Public          | Register user; cannot self-assign business role |
-| POST   | `/auth/login`               | Public          | Authenticate and establish session              |
-| GET    | `/auth/providers`           | Public          | Which extra sign-in options are set up          |
-| GET    | `/auth/google`              | Public          | Start Google sign-in, customers only            |
-| GET    | `/auth/google/callback`     | Google          | Finish Google sign-in and open the shop         |
-| POST   | `/auth/logout`              | Authenticated   | Revoke current session                          |
-| POST   | `/auth/refresh`             | Refresh session | Rotate/refresh credentials                      |
-| GET    | `/auth/me`                  | Authenticated   | Current user and memberships                    |
-| POST   | `/auth/forgot-password`     | Public          | Request password reset                          |
-| POST   | `/auth/reset-password`      | Reset token     | Set new password                                |
-| POST   | `/auth/change-password`     | Authenticated   | Change own password                             |
-| GET    | `/auth/sessions`            | Authenticated   | List own sessions, if supported                 |
-| DELETE | `/auth/sessions/:sessionId` | Session owner   | Revoke own session                              |
-
-### 3.2 Business and Admin governance
+### 2.1 Accounts and sessions
 
 | Method | Endpoint | Access | Purpose |
 | --- | --- | --- | --- |
-| GET | `/business` | Business member | Get active workspace |
-| PATCH | `/business` | Admin | Update permitted settings |
-| GET | `/business/members` | Admin | List memberships |
-| POST | `/business/admins` | Admin | Create another Admin membership |
-| GET | `/business/admins/:memberId` | Admin | Get Admin membership |
-| PATCH | `/business/admins/:memberId` | Admin; target must not be caller | Update permitted fields of another Admin membership |
-| POST | `/business/admins/:memberId/suspend` | Admin; target must not be caller | Suspend another Admin |
-| POST | `/business/admins/:memberId/reactivate` | Admin | Reactivate an eligible Admin |
-| POST | `/business/admins/:memberId/deactivate` | Admin; target must not be caller | Deactivate another Admin |
-| DELETE | `/business/admins/:memberId` | Admin; target must not be caller | Remove/soft-remove another eligible Admin |
+| POST | `/auth/register` | Public | Start a customer account and email a code |
+| POST | `/auth/register/verify` | Public | Check the code, create the account and sign in |
+| POST | `/auth/register/resend` | Public | Send a new code |
+| POST | `/auth/login` | Public | Sign in |
+| GET | `/auth/providers` | Public | Extra sign-in options that are set up |
+| GET | `/auth/google` | Public | Start Google sign-in, for customers only |
+| GET | `/auth/google/callback` | Google | Finish Google sign-in and open the shop |
+| POST | `/auth/refresh` | Refresh cookie | Renew the cookies |
+| POST | `/auth/logout` | Public | End this session and clear the cookies |
+| GET | `/auth/me` | Signed in | The user and their memberships |
+| GET | `/auth/socket-token` | Signed in | A 60-second token for live updates |
+| POST | `/auth/forgot-password` | Public | Email a reset code. The answer never shows whether the account exists |
+| POST | `/auth/reset-password` | Public | Set a new password with the code |
+| POST | `/auth/change-password` | Signed in | Change the password and sign out other devices |
+| GET | `/auth/sessions` | Signed in | Own signed-in devices |
+| DELETE | `/auth/sessions/:sessionId` | Signed in | Sign one device out |
 
-**Governance rules:** All active Admins have equal authority. Any active Admin may create and manage another Admin membership. The backend must compare the authenticated actor membership with the target membership and reject self-suspension, self-deactivation, self-removal, or self-role/membership changes through these endpoints. Ordinary self-service profile, password, and security updates remain available through their dedicated endpoints. An Admin action must never leave a business with zero active Admins. Enforce this last-active-Admin invariant inside a transaction using concurrency-safe locking or an equivalent mechanism; do not rely on an unlocked count-then-update sequence. Validate that actor and target belong to the same business, validate allowed state transitions, and audit every membership change. There are no Admin handover endpoints or handover lifecycle states.
+Codes have six digits and work for five minutes and five attempts.
 
-### 3.3 Branches, assignments, and suspensions
+### 2.2 Business, Admins and members (B)
 
-| Method | Endpoint                                | Access                                                        | Purpose                         |
-| ------ | --------------------------------------- | ------------------------------------------------------------- | ------------------------------- |
-| GET    | `/branches`                             | Business member                                               | List branches visible to caller |
-| POST   | `/branches`                             | Admin                                           | Create branch                   |
-| GET    | `/branches/:branchId`                   | Authorized business member                                    | Get branch                      |
-| PATCH  | `/branches/:branchId`                   | Admin                                           | Update branch                   |
-| POST   | `/branches/:branchId/deactivate`        | Admin                                           | Deactivate branch               |
-| POST   | `/branches/:branchId/reactivate`        | Admin                                           | Reactivate branch               |
-| GET    | `/branches/:branchId/assignments`       | Admin; permitted assigned Manager               | List assignments                |
-| POST   | `/branches/:branchId/assignments`       | Admin                                           | Assign Manager/Staff            |
-| GET    | `/branch-assignments/:assignmentId`     | Authorized business member                                    | Get assignment                  |
-| PATCH  | `/branch-assignments/:assignmentId`     | Admin                                           | Update assignment dates/status  |
-| POST   | `/branch-assignments/:assignmentId/end` | Admin                                           | End assignment; retain history  |
-| GET    | `/members/:memberId/assignments`        | Admin; member may view own                      | List member assignments         |
-| POST   | `/members/:memberId/suspend`            | Admin; assigned Manager for eligible Staff only | Suspend membership/access       |
-| POST   | `/members/:memberId/reactivate`         | Authority matching suspension scope                           | Reactivate eligible membership  |
-| GET    | `/members/:memberId/suspensions`        | Admin; scoped Manager where allowed             | Suspension history              |
-
-**Assignment rules:** many-to-many; one Manager/Staff may have multiple branches and one branch may have multiple Managers/Staff. Branches may have zero Managers/Staff. Admins do not need assignments. Manager/Staff need active assignments. Prevent duplicate active `(businessMemberId, branchId)` assignments. Membership and branch must belong to the same business. Preserve effective dates and historical records. A Manager may temporarily suspend Staff only within an actively assigned branch, with mandatory reason and expiry. Expiry must not reactivate a separately deactivated membership.
-
-### 3.4 Catalog, variants, images, branch listings, and offers
-
-| Method | Endpoint                                      | Access                                                           | Purpose                                      |
-| ------ | --------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------- |
-| GET    | `/categories`                                 | Business member                                                  | List categories                              |
-| POST   | `/categories`                                 | Admin                                              | Create category                              |
-| GET    | `/categories/:categoryId`                     | Business member                                                  | Get category                                 |
-| PATCH  | `/categories/:categoryId`                     | Admin                                              | Update category                              |
-| DELETE | `/categories/:categoryId`                     | Admin                                              | Archive when safe                            |
-| GET    | `/products`                                   | Business member                                                  | List master products                         |
-| POST   | `/products`                                   | Admin                                              | Create master product                        |
-| GET    | `/products/:productId`                        | Business member                                                  | Get product                                  |
-| PATCH  | `/products/:productId`                        | Admin                                              | Update master product                        |
-| DELETE | `/products/:productId`                        | Admin                                              | Archive product                              |
-| GET    | `/products/:productId/variants`               | Business member                                                  | List variants                                |
-| POST   | `/products/:productId/variants`               | Admin                                              | Create variant                               |
-| GET    | `/products/:productId/variants/:variantId`    | Business member                                                  | Get variant                                  |
-| PATCH  | `/products/:productId/variants/:variantId`    | Admin                                              | Update variant                               |
-| DELETE | `/products/:productId/variants/:variantId`    | Admin                                              | Archive variant                              |
-| POST   | `/products/:productId/images`                 | Admin                                              | Add image                                    |
-| PATCH  | `/products/:productId/images/:imageId`        | Admin                                              | Update image metadata/order                  |
-| DELETE | `/products/:productId/images/:imageId`        | Admin                                              | Remove image reference                       |
-| GET    | `/branches/:branchId/products`                | Authorized branch member                                         | List branch assortment                       |
-| GET    | `/branches/:branchId/products/:productId`     | Authorized branch member                                         | Get branch product                           |
-| PATCH  | `/branches/:branchId/products/:productId`     | Admin/assigned Manager                             | Update availability/permitted price override |
-| GET    | `/offers`                                     | Business member                                                  | List offers in scope                         |
-| POST   | `/offers`                                     | Admin; assigned Manager for permitted branch offer | Create offer                                 |
-| GET    | `/offers/:offerId`                            | Business member                                                  | Get offer                                    |
-| PATCH  | `/offers/:offerId`                            | Offer authority                                                  | Update offer                                 |
-| POST   | `/offers/:offerId/activate`                   | Offer authority                                                  | Activate eligible offer                      |
-| POST   | `/offers/:offerId/deactivate`                 | Offer authority                                                  | Deactivate offer                             |
-| POST   | `/catalog-change-requests`                    | Assigned Manager                                                 | Request master catalog change                |
-| GET    | `/catalog-change-requests`                    | Admin; requester may view own                      | List requests                                |
-| GET    | `/catalog-change-requests/:requestId`         | Authorized business member                                       | Get request                                  |
-| POST   | `/catalog-change-requests/:requestId/approve` | Admin                                              | Approve request                              |
-| POST   | `/catalog-change-requests/:requestId/reject`  | Admin                                              | Reject with reason                           |
-
-SKU, barcode, and product slug are unique within a business. Master identity, categories, variants, and core descriptions are controlled by Admin. Managers may manage permitted branch assortment and request master-data changes. Server calculates price and discounts. Archive historical products rather than breaking order references.
-
-### 3.5 AI product onboarding and drafts
-
-| Method | Endpoint                                     | Access                             | Purpose                            |
-| ------ | -------------------------------------------- | ---------------------------------- | ---------------------------------- |
-| POST   | `/ai/product-onboarding`                     | Authorized business member         | Generate product suggestions/draft |
-| GET    | `/ai/product-onboarding/:jobId`              | Requester/authorized Admin         | Get job result/status              |
-| GET    | `/product-drafts`                            | Admin/Manager; other members see own | List drafts                     |
-| GET    | `/product-drafts/:draftId`                   | Draft owner/Admin                  | Get draft                          |
-| PATCH  | `/product-drafts/:draftId`                   | Draft owner/Admin                  | Edit draft                         |
-| POST   | `/product-drafts/:draftId/submit-for-review` | Draft owner                        | Submit for review                  |
-| POST   | `/product-drafts/:draftId/approve`           | Admin                              | Approve and create/publish product |
-| POST   | `/product-drafts/:draftId/reject`            | Admin                              | Reject with reason                 |
-
-Onboarding accepts bounded `text`, optional public HTTPS `imageUrl`, optional business `categoryId`, and brand/model hints. It does not upload image files. AI output is validated with Zod and saved as a draft; unknown product specifications remain unknown/null. Approval requires an Admin to provide the final SKU and one or more priced variants. Provider keys stay server-side. Product jobs and drafts are scoped to the configured single business; members may only access their own drafts, while Admins can review business drafts.
-
-### 3.6 Inventory and adjustments
-
-| Method | Endpoint                                        | Access                                         | Purpose                   |
-| ------ | ----------------------------------------------- | ---------------------------------------------- | ------------------------- |
-| GET    | `/branches/:branchId/inventory`                 | Authorized branch member                       | List branch inventory     |
-| GET    | `/branches/:branchId/inventory/:variantId`      | Authorized branch member                       | Get variant balance       |
-| GET    | `/branches/:branchId/inventory-ledger`          | Authorized branch member with permission       | List ledger entries       |
-| GET    | `/inventory/variants/:variantId/availability`   | Business member; public summary via storefront | Availability summary      |
-| POST   | `/stock-adjustment-requests`                    | Authorized Manager/Staff/Admin   | Submit adjustment request |
-| GET    | `/stock-adjustment-requests`                    | Authorized scope                               | List requests             |
-| GET    | `/stock-adjustment-requests/:requestId`         | Authorized scope                               | Get request               |
-| POST   | `/stock-adjustment-requests/:requestId/approve` | Authorized approver                            | Approve adjustment        |
-| POST   | `/stock-adjustment-requests/:requestId/reject`  | Authorized approver                            | Reject with reason        |
-
-`quantityAvailable = quantityOnHand - quantityReserved - quantityDamaged`. No negative available stock. Every stock change updates balance and appends a ledger entry in the same database transaction. Ledger is append-only. Do not provide an unrestricted direct quantity-setting endpoint. Redis is not authoritative for inventory.
-
-### 3.7 Inter-branch stock transfers
-
-| Method | Endpoint                                          | Access                                                     | Purpose                  |
-| ------ | ------------------------------------------------- | ---------------------------------------------------------- | ------------------------ |
-| POST   | `/stock-transfers`                                | Authorized business member                                 | Create transfer request  |
-| GET    | `/stock-transfers`                                | Authorized business/branch member                          | List permitted transfers |
-| GET    | `/stock-transfers/:transferId`                    | Authorized source/destination member                       | Get transfer and events  |
-| POST   | `/stock-transfers/:transferId/approve`            | Source Manager assigned to branch/Admin      | Approve                  |
-| POST   | `/stock-transfers/:transferId/reject`             | Same approver scope                                        | Reject with reason       |
-| POST   | `/stock-transfers/:transferId/cancel`             | Authorized requester/Admin while cancellable | Cancel                   |
-| POST   | `/stock-transfers/:transferId/dispatch`           | Authorized source Manager/Staff/Admin        | Dispatch quantity        |
-| POST   | `/stock-transfers/:transferId/receive`            | Authorized destination Manager/Staff/Admin   | Record actual receipt    |
-| POST   | `/stock-transfers/:transferId/report-discrepancy` | Authorized destination member                              | Report shortage/damage   |
-
-Lifecycle: `REQUESTED → APPROVED → DISPATCHED → RECEIVED`. Alternatives: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANCY`. Source/destination must be different branches in the same business. Approval is by an authorized source-branch Manager, Admin, or Admin. Dispatch deducts source stock; destination stock increases only by accepted actual quantity. Keep event history. Atomic transitions prevent two Managers approving/rejecting the same request.
-
-### 3.8 Mobile barcode POS
-
-| Method | Endpoint                                   | Access                                     | Purpose                                      |
-| ------ | ------------------------------------------ | ------------------------------------------ | -------------------------------------------- |
-| GET    | `/branches/:branchId/pos/products`         | Admin/assigned Manager/Staff | Search POS products                          |
-| GET    | `/branches/:branchId/pos/barcode/:barcode` | Same                                       | Resolve barcode                              |
-| POST   | `/branches/:branchId/pos/cart-validation`  | Same                                       | Validate draft cart                          |
-| POST   | `/pos/orders`                              | Admin/assigned Manager/Staff | Create POS sale through shared Order Service; optional `customerName` and `customerPhone` |
-| GET    | `/pos/orders/:orderId/receipt`             | Authorized order scope                     | Receipt data                                 |
-| GET    | `/branches/:branchId/pos/summary`          | Authorized branch reporting scope          | POS summary                                  |
-
-POS orders use source `POS`, require branch and employee actor, and use shared Order Service. Server validates branch, variant, price, discount, and stock. Order/payment/stock/ledger updates must be transactionally consistent. Use idempotency. Camera scanning is client-side; barcode resolution is server-side. Manual search fallback is required.
-
-### 3.9 Storefront, cart, and wishlist
-
-| Method | Endpoint                                                    | Access   | Purpose                    |
-| ------ | ----------------------------------------------------------- | -------- | -------------------------- |
-| GET    | `/storefront/:businessSlug`                                 | Public   | Store information/settings |
-| GET    | `/storefront/:businessSlug/products`                        | Public   | Browse products. Filters: `search`, `categoryId`, `categorySlug`, `branchId`, `minPrice`, `maxPrice`, `inStock`; `sort`: `name`, `name-desc`, `newest`, `price`, `price-desc` |
-| GET    | `/storefront/:businessSlug/categories`                      | Public   | Browse categories          |
-| GET    | `/storefront/:businessSlug/branches`                        | Public   | Public branches            |
-| POST   | `/storefront/:businessSlug/pickup-branches`                 | Public   | Branches that have every item in the bag |
-| GET    | `/storefront/:businessSlug/branches/:branchId/availability` | Public   | Public branch availability |
-| GET    | `/storefront/:businessSlug/products/:slug`                  | Public   | Product details, with price and stock per branch in `branches` |
-| GET    | `/storefront/:businessSlug/products/:slug/reviews`          | Public   | Product reviews and average rating |
-| GET    | `/me/reviews/:productId`                                    | Customer | Own review, and whether the customer may write one |
-| PUT    | `/me/reviews/:productId`                                    | Customer | Write or replace own review; needs a completed order of the product |
-| DELETE | `/me/reviews/:productId`                                    | Customer | Delete own review |
-| GET    | `/cart`                                                     | Customer | Own active cart            |
-| POST   | `/cart/items`                                               | Customer | Add cart item              |
-| PATCH  | `/cart/items/:itemId`                                       | Customer | Change quantity            |
-| DELETE | `/cart/items/:itemId`                                       | Customer | Remove item                |
-| DELETE | `/cart`                                                     | Customer | Clear cart                 |
-| GET    | `/wishlist`                                                 | Customer | Own wishlist               |
-| POST   | `/wishlist/items`                                           | Customer | Add wishlist item          |
-| DELETE | `/wishlist/items/:itemId`                                   | Customer | Remove wishlist item       |
-
-Delivery policies match an exact city, region, or postal code, or an `ALL` fallback. Branch matches take precedence over business-wide matches; within a scope, postal code takes precedence over city, region, then `ALL`. For overlapping schedules of the same area, the latest-starting active policy wins, allowing a temporary zero-fee promotion to override the normal fee. Policies with the same scope, area, and start time cannot overlap. Admins can manage business-wide and branch policies. Assigned Managers can manage branch policies only for branches they manage.
+`/business/:businessId` works as a second name for `/businesses/:businessId` in this section.
 
 | Method | Endpoint | Access | Purpose |
-| ------ | -------- | ------ | ------- |
-| GET | `/businesses/:businessId/delivery-policies` | Admin | List business and branch policies |
-| POST | `/businesses/:businessId/delivery-policies` | Admin | Create business-wide or branch policy |
-| PATCH | `/businesses/:businessId/delivery-policies/:policyId` | Admin | Update a policy |
-| DELETE | `/businesses/:businessId/delivery-policies/:policyId` | Admin | Deactivate a policy |
-| GET | `/businesses/:businessId/branches/:branchId/delivery-policies` | Admin/assigned Manager | List branch policies |
-| POST | `/businesses/:businessId/branches/:branchId/delivery-policies` | Admin/assigned Manager | Create branch policy |
-| PATCH | `/businesses/:businessId/branches/:branchId/delivery-policies/:policyId` | Admin/assigned Manager | Update branch policy |
-| DELETE | `/businesses/:businessId/branches/:branchId/delivery-policies/:policyId` | Admin/assigned Manager | Deactivate branch policy |
+| --- | --- | --- | --- |
+| GET | `/` | Member | The business and its settings |
+| PATCH | `/` | Admin | Change name or settings. `settings` is replaced as a whole |
+| GET | `/members` | Admin | All memberships |
+| POST | `/members` | Admin | Create a Manager or Staff account |
+| POST | `/admins` | Admin | Make an existing account an Admin, by email |
+| GET | `/admins/:memberId` | Admin | One Admin |
+| PATCH | `/admins/:memberId` | Another Admin | Change the membership |
+| POST | `/admins/:memberId/suspend`, `/reactivate`, `/deactivate` | Another Admin | Change access |
+| DELETE | `/admins/:memberId` | Another Admin | Remove the membership and keep its history |
+| PUT | `/storefront-branding` | Admin, or a Manager with storefront access | Store name, logo, icon, banners and home page groups |
+| POST | `/cloudinary/upload-signature` | Admin, or a Manager with storefront access | Permission for one picture upload |
 
-Guests may browse; MVP checkout requires sign-in. Each customer has one cart and one wishlist per business. Cart changes do not reserve stock; availability and prices are read from current branch inventory. Checkout recalculates prices and availability, then creates an active stock reservation with no time-based expiry. Cancellation, rejection, or delivery failure releases it; order completion consumes it. Customers can access only their own cart/wishlist. Unpublished, inactive, or branch-disabled products cannot be ordered.
+An Admin cannot suspend, deactivate, remove or change their own Admin membership here. A business always keeps at least one active Admin, even when two requests arrive at the same time. The business itself is created on the first server start, so there is no endpoint for it.
 
-`/checkout/quote` and `/checkout` accept optional `items: [{ variantId, quantity }]` together with `branchId`. The order then uses those items and leaves the saved cart alone. Without `items`, the saved cart is used.
+### 2.3 Branches, assignments and suspensions (B)
 
-Socket.IO sends `order.updated` `{ orderId, status }` to the customer when their order or its payment changes.
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/branches` | Member | Branches the caller can see |
+| POST | `/branches` | Admin | Create a branch |
+| GET | `/branches/:branchId` | Member | One branch |
+| PATCH | `/branches/:branchId` | Admin | Change a branch |
+| POST | `/branches/:branchId/deactivate`, `/reactivate` | Admin | Close or open a branch |
+| GET | `/branches/:branchId/assignments` | Approver | People assigned to the branch |
+| POST | `/branches/:branchId/assignments` | Admin | Assign a Manager or Staff member |
+| GET | `/branch-assignments/:assignmentId` | Admin, the member, or an assigned Manager | One assignment |
+| PATCH | `/branch-assignments/:assignmentId` | Admin | Change dates or status |
+| POST | `/branch-assignments/:assignmentId/end` | Admin | End it and keep the history |
+| GET | `/members/:memberId/assignments` | Admin, or the member | A member's assignments |
+| POST | `/members/:memberId/suspend` | Admin, or an assigned Manager for Staff | Suspend access |
+| POST | `/members/:memberId/reactivate` | Admin, or the Manager for their branch | Give access back |
+| GET | `/members/:memberId/suspensions` | Admin, the member, or an assigned Manager | Suspension history |
 
-### 3.10 Checkout and unified orders
+One person can work at several branches, and a branch can have several Managers and Staff, or none. A Manager can suspend Staff only at their own branch, with a reason and an end date. Business-wide suspensions have no end date and need an Admin to lift them.
 
-| Method | Endpoint                                   | Access                                              | Purpose                                |
-| ------ | ------------------------------------------ | --------------------------------------------------- | -------------------------------------- |
-| POST   | `/checkout/quote`                          | Customer                                            | Validate cart/calculate quote          |
-| POST   | `/checkout`                                | Customer                                            | Create order and active stock reservation |
-| POST   | `/orders`                                  | Internal domain workflow; not a bypass route        | Create through validated Order Service |
-| GET    | `/orders`                                  | Admin; scoped Manager/Staff           | List permitted orders                  |
-| GET    | `/orders/:orderId`                         | Authorized business/branch member                   | Get order                              |
-| GET    | `/me/orders`                               | Customer                                            | Own order list                         |
-| GET    | `/me/orders/:orderId`                      | Owning Customer                                     | Own order detail                       |
-| POST   | `/orders/:orderId/confirm`                 | Authorized fulfillment branch user                  | Confirm order                          |
-| POST   | `/orders/:orderId/reject`                  | Authorized fulfillment branch user                  | Reject; reason required                |
-| POST   | `/orders/:orderId/cancel`                  | Customer within policy or authorized employee/Admin | Cancel permitted order                 |
-| PATCH  | `/orders/:orderId/status`                  | Authorized fulfillment branch user                  | Valid status transition                |
-| GET    | `/orders/:orderId/status-history`          | Owning Customer/authorized business scope           | Status history                         |
-| POST   | `/orders/:orderId/verify-pickup`           | Authorized fulfillment branch user                  | Verify code and complete pickup        |
-| POST   | `/orders/:orderId/mark-delivered`          | Authorized fulfillment branch user                  | Record delivery completion             |
-| POST   | `/orders/:orderId/record-delivery-failure` | Authorized fulfillment branch user                  | Record failure/reason                  |
-| GET    | `/orders/:orderId/fulfillment`             | Owning Customer/authorized business member          | Fulfillment details                    |
-| PATCH  | `/orders/:orderId/fulfillment`             | Authorized branch user                              | Update permitted fulfillment details   |
-| POST   | `/orders/:orderId/pickup-code/resend`      | Owning Customer/authorized branch user              | Resend code under rate limit           |
+### 2.4 Categories and products
 
-Each MVP order has one fulfillment branch. Storefront and POS use the same Order Service. Store item/price/variant snapshots. Order and payment statuses are separate. Reject/cancel releases reservation. Paid rejected/cancelled orders enter refund processing. Completed orders are immutable except linked returns/refunds. Pickup requires a selected branch and secure expiring code/OTP. MVP delivery tracking is status-based, not GPS.
+Categories are under **B**. Products use `/products/:businessId`.
 
-### 3.11 Payments and refunds
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/businesses/:businessId/categories[/:categoryId]` | Member | List categories, or read one |
+| POST | `/businesses/:businessId/categories` | Admin | Create a category |
+| PATCH | `/businesses/:businessId/categories/:categoryId` | Admin | Change a category |
+| DELETE | `/businesses/:businessId/categories/:categoryId` | Admin | Delete a category that has no products or subcategories |
+| GET | `/categories[/:categoryId]` | Public | Active categories of the shop |
+| GET | `/products/:businessId` | Member | List products. Filters: `search`, `categoryId`, `status` |
+| POST | `/products/:businessId` | Admin | Create a product with its variants |
+| GET | `/products/:businessId/:productId` | Member | One product with variants and pictures |
+| PATCH | `/products/:businessId/:productId` | Admin | Change a product |
+| DELETE | `/products/:businessId/:productId` | Admin | Archive a product |
+| GET | `/products/:businessId/:productId/branches` | Admin | Where the product is sold |
+| PUT | `/products/:businessId/:productId/branches/:branchId/availability` | Admin | Sell or stop selling at a branch |
+| GET | `/products/:businessId/:productId/variants[/:variantId]` | Member | List variants, or read one |
+| POST | `/products/:businessId/:productId/variants` | Admin | Add a variant |
+| PATCH, DELETE | `/products/:businessId/:productId/variants/:variantId` | Admin | Change or archive a variant |
+| POST | `/products/:businessId/:productId/images` | Admin | Add a picture address |
+| PATCH, DELETE | `/products/:businessId/:productId/images/:imageId` | Admin | Change or remove a picture |
 
-| Method | Endpoint                              | Access                                     | Purpose                       |
-| ------ | ------------------------------------- | ------------------------------------------ | ----------------------------- |
-| GET    | `/payments/providers`                 | Public                                     | Online providers that are set up |
-| POST   | `/me/orders/:orderId/pay`             | Owning Customer                            | Start or retry an online payment; returns the gateway page |
-| POST   | `/me/orders/:orderId/payment-check`   | Owning Customer                            | Ask the gateway for the result |
-| GET    | `/me/cards`                           | Customer                                   | Cards saved at Stripe         |
-| DELETE | `/me/cards/:cardId`                   | Customer                                   | Remove a saved card           |
-| GET    | `/payments/:paymentId`                | Owning Customer/authorized business member | Payment detail/status         |
-| GET    | `/orders/:orderId/payments`           | Owning Customer/authorized business member | Order payments                |
-| POST   | `/payments/stripe/webhook`            | Stripe only; signature verified            | Process Stripe event          |
-| POST   | `/payments/sslcommerz/ipn`            | SSLCOMMERZ; result looked up at SSLCOMMERZ | Process SSLCOMMERZ message    |
-| POST   | `/payments/sslcommerz/return`         | Customer's browser, sent by SSLCOMMERZ     | Show the order after payment  |
-| POST   | `/payments/:paymentId/record-cash`    | Authorized POS/branch user                 | Record cash collection        |
-| POST   | `/payments/:paymentId/verify-offline` | Authorized business/branch user            | Verify offline payment        |
-| POST   | `/payments/:paymentId/reconcile`      | Admin                        | Reconcile payment             |
-| POST   | `/refunds`                            | Authorized Admin workflow    | Create refund request         |
-| GET    | `/refunds`                            | Authorized business member                 | List refunds                  |
-| GET    | `/refunds/:refundId`                  | Authorized business member                 | Refund detail                 |
-| POST   | `/refunds/:refundId/approve`          | Admin/explicitly authorized Admin  | Approve refund                |
-| POST   | `/refunds/:refundId/reject`           | Admin/explicitly authorized Admin  | Reject with reason            |
-| POST   | `/refunds/:refundId/process`          | Authorized payment service/Admin workflow  | Submit/record approved refund |
-| POST   | `/refunds/:refundId/resolve`          | Admin                              | Record whether an unanswered SSLCOMMERZ refund was sent (`sent`: true or false) |
+SKU, barcode and product address are unique within the business.
 
-Gateway payment success/failure is authoritative only after verified server-side callback/webhook. No user can manually mark gateway payment successful. Verify provider signature, store provider event ID, process idempotently, reject invalid transitions, and never trust frontend redirect alone. Do not store card number/CVV. Offline collection must be authorized and audited. Derive order-level payment status from payment transactions. Refunds must be tied to valid payments and audited.
+### 2.5 AI product drafts
 
-### 3.12 Suppliers, purchase orders, and goods receiving
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/ai/product-onboarding` | Member | Create a draft from text or a picture address |
+| GET | `/ai/product-onboarding/:jobId` | Requester, Admin | The job and its result |
+| GET | `/product-drafts` | Admin and Manager see all, Staff see their own | List drafts. Filter: `status` |
+| GET | `/product-drafts/:draftId` | Owner, Admin | One draft |
+| PATCH | `/product-drafts/:draftId` | Owner, Admin | Edit a draft or rejected draft |
+| POST | `/product-drafts/:draftId/submit-for-review` | Owner, Admin | Send it to an Admin |
+| POST | `/product-drafts/:draftId/approve` | Admin | Create the product |
+| POST | `/product-drafts/:draftId/reject` | Admin | Send it back |
 
-| Method | Endpoint                                        | Access                                                             | Purpose                            |
-| ------ | ----------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------- |
-| GET    | `/suppliers`                                    | Admin                                                | List suppliers                     |
-| POST   | `/suppliers`                                    | Admin                                                | Create supplier                    |
-| GET    | `/suppliers/:supplierId`                        | Admin                                                | Get supplier                       |
-| PATCH  | `/suppliers/:supplierId`                        | Admin                                                | Update supplier                    |
-| POST   | `/suppliers/:supplierId/deactivate`             | Admin                                                | Deactivate supplier                |
-| GET    | `/purchase-orders`                              | Admin; assigned receiving users may view relevant PO | List POs                           |
-| POST   | `/purchase-orders`                              | Admin                                                | Create PO                          |
-| GET    | `/purchase-orders/:purchaseOrderId`             | Authorized procurement/receiving scope                             | Get PO                             |
-| PATCH  | `/purchase-orders/:purchaseOrderId`             | Admin while editable                                 | Update draft PO                    |
-| POST   | `/purchase-orders/:purchaseOrderId/approve`     | Admin                                                | Approve PO                         |
-| POST   | `/purchase-orders/:purchaseOrderId/cancel`      | Admin                                                | Cancel eligible PO                 |
-| POST   | `/goods-receipts`                               | Authorized destination branch Manager/Staff/Admin    | Create receipt against approved PO |
-| GET    | `/goods-receipts`                               | Authorized business/branch scope                                   | List receipts                      |
-| GET    | `/goods-receipts/:receiptId`                    | Authorized business/branch scope                                   | Get receipt                        |
-| POST   | `/goods-receipts/:receiptId/submit`             | Receiving user                                                     | Submit actual quantities           |
-| POST   | `/goods-receipts/:receiptId/approve`            | Authorized reviewer                                                | Accept quantities and post stock   |
-| POST   | `/goods-receipts/:receiptId/report-discrepancy` | Receiving user/reviewer                                            | Record discrepancy                 |
+AI output is checked and saved only as a draft. Unknown details stay empty. The Admin adds the SKU and prices. Without an AI provider, the first endpoint answers `503`.
 
-Only Admin create and authorize POs in MVP. Managers/Staff record physical quantities against approved documents. Stock increases only for accepted quantities through ledger entries. No direct stock-in endpoint may bypass receiving.
+### 2.6 Inventory (B)
 
-### 3.13 Customer profile, addresses, returns
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/branches/:branchId/inventory` | Member | Stock at a branch. Filters: `search`, `lowStockOnly` |
+| GET | `/branches/:branchId/inventory/:variantId` | Member | Stock of one variant |
+| GET | `/branches/:branchId/inventory-ledger` | Member | Every stock movement |
+| GET | `/inventory/variants/:variantId/availability` | Member | One variant across branches |
+| POST | `/stock-adjustment-requests` | Member | Ask for a correction, with a reason |
+| GET | `/stock-adjustment-requests[/:requestId]` | Member | List requests, or read one |
+| POST | `/stock-adjustment-requests/:requestId/approve`, `/reject` | Approver | Decide |
 
-| Method | Endpoint                               | Access                                            | Purpose                           |
-| ------ | -------------------------------------- | ------------------------------------------------- | --------------------------------- |
-| GET    | `/me/profile`                          | Customer                                          | Own profile                       |
-| PATCH  | `/me/profile`                          | Customer                                          | Update own profile                |
-| GET    | `/me/addresses`                        | Customer                                          | Own addresses                     |
-| POST   | `/me/addresses`                        | Customer                                          | Create address                    |
-| GET    | `/me/addresses/:addressId`             | Owner                                             | Get address                       |
-| PATCH  | `/me/addresses/:addressId`             | Owner                                             | Update address                    |
-| DELETE | `/me/addresses/:addressId`             | Owner                                             | Delete/archive address            |
-| POST   | `/me/addresses/:addressId/set-default` | Owner                                             | Set default address               |
-| POST   | `/returns`                             | Customer, own eligible order                      | Submit return/exchange request    |
-| GET    | `/returns`                             | Customer own records/business users in scope      | List requests; `?mine=true` returns only the caller's own |
-| GET    | `/returns/:returnId`                   | Customer owner/authorized business user           | Get request                       |
-| POST   | `/returns/:returnId/inspect`           | Authorized branch Staff/Manager                   | Inspect returned item             |
-| POST   | `/returns/:returnId/approve`           | Authorized Manager/Admin per policy | Approve                           |
-| POST   | `/returns/:returnId/reject`            | Authorized reviewer                               | Reject with reason                |
-| POST   | `/returns/:returnId/complete`          | Authorized business user                          | Complete accepted return/exchange |
+Available stock is the stock on hand minus reserved and damaged stock. It can never go below zero. Every change also writes a ledger entry, which cannot be edited.
 
-Return eligibility follows business policy. Do not restock before inspection. Inspection determines sellable/damaged treatment. Refund approval is Admin or explicitly authorized Admin for MVP. Preserve original order/payment/ledger records.
+### 2.7 Stock transfers (B)
 
-### 3.14 Reports and audit
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/stock-transfers` | Member | Ask another branch for stock |
+| GET | `/stock-transfers[/:transferId]` | Member of either branch | List transfers, or read one with its history |
+| POST | `/stock-transfers/:transferId/approve`, `/reject` | Approver of the source branch | Decide |
+| POST | `/stock-transfers/:transferId/cancel` | Requester, Admin | Cancel before dispatch |
+| POST | `/stock-transfers/:transferId/dispatch` | Member of the source branch | Send stock |
+| POST | `/stock-transfers/:transferId/receive` | Member of the destination branch | Record what arrived |
+| POST | `/stock-transfers/:transferId/report-discrepancy` | Member of the destination branch | Report a difference |
 
-These endpoints are mounted under `/api/v1/businesses/:businessId`. Date filters use inclusive UTC calendar dates; when omitted, reports cover the last 30 UTC calendar days. Admins can query business-wide data or filter one branch. Managers are limited to active assigned branches. Inventory is paginated and supports `lowStockOnly=true`; audit logs are paginated and can be filtered by date, branch, action, entity type, and actor.
+`REQUESTED → APPROVED → DISPATCHED → RECEIVED`, with `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED` and `DISCREPANCY` as other results. Dispatching lowers the source stock. Receiving raises the destination stock by the accepted quantity.
 
-| Method | Endpoint                    | Access                                                     | Purpose             |
-| ------ | --------------------------- | ---------------------------------------------------------- | ------------------- |
-| GET    | `/reports/business-summary` | Admin                                        | Business KPIs       |
-| GET    | `/reports/branch-summary`   | Admin; assigned Manager                      | Branch KPIs         |
-| GET    | `/reports/sales`            | Admin; assigned Manager                      | Sales report        |
-| GET    | `/reports/inventory`        | Admin; assigned Manager                      | Inventory report    |
-| GET    | `/reports/orders`           | Admin; assigned Manager                      | Order report        |
-| GET    | `/reports/payments`         | Admin; authorized branch scope               | Payment summary     |
-| GET    | `/reports/products`         | Admin; assigned Manager                      | Product performance |
-| GET    | `/audit-logs`               | Admin; Manager for permitted branch activity | Search audit logs   |
-| GET    | `/audit-logs/:auditLogId`   | Authorized audit scope                                     | Get audit record    |
+### 2.8 Point of sale (B)
 
-Admin reporting is business-wide. Manager reporting is limited to assigned branches. Staff gets only explicitly permitted summaries. Audit records are append-only. Validate date/filter parameters and enforce scope.
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/branches/:branchId/pos/products` | Member | Search products with price and stock |
+| GET | `/branches/:branchId/pos/barcode/:barcode` | Member | Find a product by barcode |
+| POST | `/branches/:branchId/pos/cart-validation` | Member | Check prices and stock |
+| POST | `/pos/orders` | Member | Complete a cash sale |
+| GET | `/pos/orders/:orderId/receipt` | Member | Receipt for a sale or a completed order |
+| GET | `/branches/:branchId/pos/summary` | Member | Sales of one day |
 
-### 3.15 Notifications
+The sale, payment, stock change and ledger entry are saved together.
 
-| Method | Endpoint                              | Access             | Purpose                                         |
-| ------ | ------------------------------------- | ------------------ | ----------------------------------------------- |
-| GET    | `/notifications`                      | Authenticated user | Own notifications                               |
-| GET    | `/notifications/unread-count`         | Authenticated user | Unread count                                    |
-| PATCH  | `/notifications/:notificationId/read` | Notification owner | Mark one read                                   |
-| POST   | `/notifications/read-all`             | Authenticated user | Mark all own notifications read                 |
-| DELETE | `/notifications/:notificationId`      | Notification owner | Dismiss/delete own notification where supported |
+### 2.9 Shop, reviews, cart and wishlist
 
-### 3.16 AI customer support
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/storefront` | Public | The shop's details, branding and branches |
+| GET | `/storefront/:businessSlug` | Public | The same for a named business |
+| GET | `/storefront/:businessSlug/categories` | Public | Categories |
+| GET | `/storefront/:businessSlug/branches` | Public | Branches |
+| GET | `/storefront/:businessSlug/branches/:branchId/availability` | Public | Stock at a branch |
+| POST | `/storefront/:businessSlug/pickup-branches` | Public | Branches that have every item in the bag |
+| GET | `/storefront/:businessSlug/products` | Public | Products. Filters: `search`, `categoryId`, `categorySlug`, `branchId`, `minPrice`, `maxPrice`, `inStock`. `sort`: `name`, `name-desc`, `newest`, `price`, `price-desc` |
+| GET | `/storefront/:businessSlug/products/:slug` | Public | One product, with price and stock per branch |
+| GET | `/storefront/:businessSlug/products/:slug/reviews` | Public | Reviews and average rating |
+| GET, PUT, DELETE | `/me/reviews/:productId` | Customer | Read, write or delete own review. Writing needs a completed order of the product |
+| GET, DELETE | `/cart` | Customer | Read or empty the saved cart |
+| POST | `/cart/items` | Customer | Add an item |
+| PATCH, DELETE | `/cart/items/:itemId` | Customer | Change or remove an item |
+| GET | `/wishlist` | Customer | Own wishlist |
+| POST | `/wishlist/items` | Customer | Save a product |
+| DELETE | `/wishlist/items/:itemId` | Customer | Remove a product |
 
-| Method | Endpoint                                     | Access                                                           | Purpose                    |
-| ------ | -------------------------------------------- | ---------------------------------------------------------------- | -------------------------- |
-| POST   | `/ai/customer-assistant`                     | Public for catalog/policy; authenticated for own order questions | Submit assistant message   |
-| GET    | `/ai/conversations`                          | Authenticated customer                                           | List own conversations     |
-| GET    | `/ai/conversations/:conversationId`          | Conversation owner                                               | Get conversation           |
-| POST   | `/ai/conversations/:conversationId/messages` | Conversation owner                                               | Continue conversation      |
-| DELETE | `/ai/conversations/:conversationId`          | Conversation owner; retention policy applies                     | Close/archive conversation |
+Only published products that are sold at an open branch appear. The website keeps the bag in the browser and sends its items at checkout. A cart never holds stock.
 
-Use authoritative product/availability/offer/policy data. Verify customer identity and order ownership before order retrieval. AI cannot modify orders, payments, stock, or policies. Apply rate limits and avoid unnecessary personal data.
+### 2.10 Delivery fees (B)
 
-### 3.17 Health and operational routes
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET, POST | `/delivery-policies` | Admin | List or create fees for the business or a branch |
+| PATCH, DELETE | `/delivery-policies/:policyId` | Admin | Change or deactivate a fee |
+| GET, POST | `/branches/:branchId/delivery-policies` | Approver | The same for one branch |
+| PATCH, DELETE | `/branches/:branchId/delivery-policies/:policyId` | Approver | Change or deactivate a branch fee |
 
-| Method | Endpoint   | Access                  | Purpose              |
-| ------ | ---------- | ----------------------- | -------------------- |
-| GET    | `/health`  | Public/infrastructure   | Liveness             |
-| GET    | `/ready`   | Internal/infrastructure | Dependency readiness |
-| GET    | `/version` | Public/internal         | Build/API version    |
+A fee applies to a postal code, a city, a region or everywhere. A branch fee wins over a business fee. Within each, the most exact area wins. If two fees for the same area overlap, the one that starts later wins, which allows a short free-delivery offer. If no fee matches, delivery is not available for that address.
 
-Do not expose credentials, environment variables, connection strings, or detailed dependency errors.
+### 2.11 Checkout and customer orders
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/checkout/quote` | Customer | Prices, delivery fee, branch and total |
+| POST | `/checkout` | Customer | Place the order and reserve the stock |
+| GET | `/me/orders` | Customer | Own orders. Filter: `orderNumber` |
+| GET | `/me/orders/:orderId` | Customer | One own order |
+| POST | `/me/orders/:orderId/cancel` | Customer | Cancel before the branch confirms |
+
+- **Pickup:** the customer chooses the branch.
+- **Delivery:** the backend chooses a branch that has everything. If several do, it takes the one with the lowest total.
+- One branch handles the whole order. If no branch has everything, the order is refused.
+- With `items`, those items are ordered and the saved cart stays as it is. Without `items`, the saved cart is ordered.
+
+### 2.12 Order handling (B)
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/orders` | Member | Online and POS orders. Filters: `status`, `source`, `branchId` |
+| GET | `/orders/:orderId` | Member | One order with items, payments and history |
+| POST | `/orders/:orderId/confirm` | Member | Accept the order |
+| POST | `/orders/:orderId/reject` | Member | Refuse it. Needs `reason` |
+| POST | `/orders/:orderId/cancel` | Member | Cancel it. Needs `reason` |
+| PATCH | `/orders/:orderId/status` | Member | Move it to the next status |
+
+### 2.13 Payments and refunds
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/payments/providers` | Public | Online payment services that are set up |
+| POST | `/me/orders/:orderId/pay` | Customer | Start or retry an online payment. Body: `provider` |
+| POST | `/me/orders/:orderId/payment-check` | Customer | Ask the service for the result |
+| GET | `/me/cards` | Customer | Cards saved at Stripe |
+| DELETE | `/me/cards/:cardId` | Customer | Remove a saved card |
+| POST | `/payments/stripe/webhook` | Stripe | Payment result. The signature is checked |
+| POST | `/payments/sslcommerz/ipn` | SSLCOMMERZ | Payment result. It is looked up at SSLCOMMERZ |
+| POST | `/payments/sslcommerz/return` | Browser, from SSLCOMMERZ | Return to the order page |
+| GET | `/payments/:paymentId` | Customer, Member | One payment |
+| GET | `/orders/:orderId/payments` | Customer, Member | Payments of an order |
+| POST | `/payments/:paymentId/record-cash` | Member | Cash was collected |
+| POST | `/payments/:paymentId/verify-offline` | Member | Cash on delivery or pay at pickup was received |
+| POST | `/payments/:paymentId/reconcile` | Admin | Settle a pending cash payment. Body: `status`, `reason` |
+| POST | `/refunds` | Admin | Ask for a refund. Body: `paymentId`, `amount`, `reason` |
+| GET | `/refunds[/:refundId]` | Admin | List refunds, or read one. Filter: `businessId` |
+| POST | `/refunds/:refundId/approve`, `/reject` | Admin | Decide |
+| POST | `/refunds/:refundId/process` | Admin | Send the money back, or record a cash refund |
+| POST | `/refunds/:refundId/resolve` | Admin | Settle an SSLCOMMERZ refund that got no answer. Body: `sent` |
+
+An online payment counts only after the backend has checked it with the payment service. Nobody can mark one as paid by hand. Card numbers never reach StockFlow.
+
+### 2.14 Suppliers, purchase orders and goods receipts (B)
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET, POST | `/suppliers` | Admin | List or create suppliers |
+| GET, PATCH | `/suppliers/:supplierId` | Admin | Read or change a supplier |
+| POST | `/suppliers/:supplierId/deactivate` | Admin | Stop using a supplier |
+| GET | `/purchase-orders[/:purchaseOrderId]` | Member | List purchase orders, or read one |
+| POST | `/purchase-orders` | Admin | Create a draft |
+| PATCH | `/purchase-orders/:purchaseOrderId` | Admin | Change a draft |
+| POST | `/purchase-orders/:purchaseOrderId/approve`, `/cancel` | Admin | Approve or cancel |
+| GET | `/goods-receipts[/:receiptId]` | Member | List receipts, or read one |
+| POST | `/goods-receipts` | Member | Start a receipt for an approved order |
+| POST | `/goods-receipts/:receiptId/submit` | Member | Record what arrived |
+| POST | `/goods-receipts/:receiptId/report-discrepancy` | Member | Report a difference |
+| POST | `/goods-receipts/:receiptId/approve` | Approver | Accept it and add the stock |
+
+### 2.15 Customer account and returns
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET, PATCH | `/me/profile` | Customer | Own profile |
+| GET, POST | `/me/addresses` | Customer | Own addresses |
+| GET, PATCH, DELETE | `/me/addresses/:addressId` | Customer | One address |
+| POST | `/me/addresses/:addressId/set-default` | Customer | Use it first at checkout |
+| POST | `/returns` | Customer | Ask to return items of a completed order |
+| GET | `/returns` | Customer, Member | Returns. Filters: `mine=true`, `businessId` |
+| GET | `/returns/:returnId` | Customer, Member | One return |
+| POST | `/returns/:returnId/inspect` | Member | Record whether each item is sellable or damaged |
+| POST | `/returns/:returnId/approve` | Approver | Put the stock back and open a refund |
+| POST | `/returns/:returnId/reject` | Approver | Refuse it, with a note |
+| POST | `/returns/:returnId/complete` | Approver | Close an approved return |
+
+The return window is 30 days unless an Admin sets another number in the business settings.
+
+### 2.16 Reports and audit log (B)
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/reports/business-summary` | Admin | Main numbers of the business |
+| GET | `/reports/branch-summary` | Admin, Manager | Main numbers per branch |
+| GET | `/reports/sales`, `/orders`, `/payments` | Admin, Manager | Totals for a period |
+| GET | `/reports/products` | Admin, Manager | Best-selling products, from completed orders |
+| GET | `/reports/inventory` | Admin, Manager | Stock. Filter: `lowStockOnly` |
+| GET | `/audit-logs` | Admin, Manager | Who did what. Filters: `from`, `to`, `branchId`, `action`, `entityType`, `actorUserId` |
+| GET | `/audit-logs/:auditLogId` | Admin, Manager | One entry |
+
+`from` and `to` are UTC dates and include both days. Without them, reports cover the last 30 days. Managers see only their assigned branches.
+
+### 2.17 Notifications
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | `/notifications` | Signed in | Own notifications, newest first |
+| GET | `/notifications/unread-count` | Signed in | Number of unread ones |
+| PATCH | `/notifications/:notificationId/read` | Signed in | Mark one as read |
+| POST | `/notifications/read-all` | Signed in | Mark all as read |
+| DELETE | `/notifications/:notificationId` | Signed in | Delete one |
+
+### 2.18 Shopping assistant
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/ai/customer-assistant` | Public | Ask a question. Order questions need a signed-in customer |
+| GET | `/ai/conversations[/:conversationId]` | Signed in | Own chats, or one chat |
+| POST | `/ai/conversations/:conversationId/messages` | Signed in | Continue a chat |
+| DELETE | `/ai/conversations/:conversationId` | Signed in | Close a chat |
+
+The assistant reads products, store policy and the customer's own orders. It cannot change anything.
+
+### 2.19 Health
+
+These have no `/api/v1` in front: `GET /` and `GET /health` show that the server runs, and `GET /ready` also checks the database.
 
 ---
 
-## 4. Request and response examples
+## 3. Examples
 
-Examples are illustrative. Final required fields must align with the approved ERD and Zod schemas.
+Money and stock are always calculated by the backend, so requests contain no prices or totals for orders.
 
-### 4.1 Create branch
-
-`POST /api/v1/branches`
+**Create a branch:** `POST /api/v1/businesses/:businessId/branches`
 
 ```json
-{
-  "name": "Downtown Branch",
-  "code": "DWT-001",
-  "phone": "+8801XXXXXXXXX",
-  "address": {
-    "line1": "Example Road",
-    "city": "Dhaka",
-    "country": "Bangladesh"
-  }
-}
+{ "name": "Banani", "code": "BAN", "phone": "+8801XXXXXXXXX", "address": "Road 11, Banani, Dhaka" }
 ```
 
-### 4.2 Assign a member to a branch
-
-`POST /api/v1/branches/:branchId/assignments`
+**Assign a member:** `POST /api/v1/businesses/:businessId/branches/:branchId/assignments`
 
 ```json
-{
-  "businessMemberId": "member_uuid",
-  "activeFrom": "2026-12-21T00:00:00.000Z"
-}
+{ "businessMemberId": "member_uuid", "activeFrom": "2027-01-02T00:00:00.000Z" }
 ```
 
-The server derives the role from the target membership. Do not accept a client role override.
-
-### 4.3 Create product with variant
-
-`POST /api/v1/products`
+**Create a product:** `POST /api/v1/products/:businessId`
 
 ```json
 {
   "categoryId": "category_uuid",
-  "name": "Example Product",
+  "name": "Example Headphones",
   "sku": "EXAMPLE-001",
   "description": "Product description",
-  "variants": [
-    {
-      "variantName": "Standard",
-      "barcode": "8900000000012",
-      "attributes": { "color": "Black" }
-    }
-  ],
-  "images": [
-    {
-      "url": "https://media.example.com/product-image.webp",
-      "sortOrder": 0
-    }
-  ]
+  "status": "PUBLISHED",
+  "variants": [{ "variantName": "Black", "barcode": "8900000000012", "basePrice": 4200, "attributes": { "Colour": "Black" } }],
+  "images": [{ "url": "https://media.example.com/headphones.webp", "sortOrder": 0 }]
 }
 ```
 
-Image references must come from an approved media upload flow or validated provider reference.
-
-### 4.4 Stock transfer request
-
-`POST /api/v1/stock-transfers`
+**Ask for a stock transfer:** `POST /api/v1/businesses/:businessId/stock-transfers`
 
 ```json
 {
   "sourceBranchId": "source_branch_uuid",
   "destinationBranchId": "destination_branch_uuid",
-  "reason": "Replenishment",
+  "reason": "Low stock",
   "items": [{ "variantId": "variant_uuid", "requestedQty": 10 }]
 }
 ```
 
-### 4.5 POS sale
-
-`POST /api/v1/pos/orders`
+**Complete a POS sale:** `POST /api/v1/businesses/:businessId/pos/orders`
 
 ```json
 {
   "branchId": "branch_uuid",
+  "idempotencyKey": "b1f6c6de-6c1c-4f5e-9d55-1f2f0c7c9a10",
+  "customerName": "Example Customer",
+  "customerPhone": "01712345678",
   "items": [{ "variantId": "variant_uuid", "quantity": 2 }],
-  "discount": { "type": "FIXED", "value": 50 },
-  "payment": { "method": "CASH", "amount": 1950 }
+  "paymentMethod": "CASH"
 }
 ```
 
-The server recalculates prices and discounts. `amount` is a collection amount to validate, not the authority for order total. Actor identity comes from the authenticated session.
+`customerName` and `customerPhone` are optional in the API. The POS screen asks for both.
 
-### 4.6 Checkout
-
-`POST /api/v1/checkout`
-
-Pickup:
+**Check out for pickup:** `POST /api/v1/checkout` with an `Idempotency-Key` header
 
 ```json
 {
   "fulfillmentType": "PICKUP",
   "branchId": "branch_uuid",
-  "paymentMethod": "PAY_AT_PICKUP"
+  "paymentMethod": "PAY_AT_PICKUP",
+  "items": [{ "variantId": "variant_uuid", "quantity": 1 }]
 }
 ```
 
-Delivery:
+**Check out for delivery:** the same address and header
 
 ```json
 {
   "fulfillmentType": "DELIVERY",
-  "addressId": "customer_address_uuid",
-  "paymentMethod": "COD"
+  "addressId": "address_uuid",
+  "paymentMethod": "COD",
+  "items": [{ "variantId": "variant_uuid", "quantity": 1 }]
 }
 ```
 
-The server reads the authenticated customer's cart, recalculates price/discount/fees, validates stock, selects or validates the fulfillment branch, resolves delivery fees against active delivery policies, snapshots delivery address details, and creates the order and non-expiring stock reservation transactionally. The reservation is released on cancellation, rejection, or delivery failure and consumed when the order completes.
+`paymentMethod` can also be `ONLINE` for both. The website then calls `POST /me/orders/:orderId/pay` with `{ "provider": "stripe" }` or `{ "provider": "sslcommerz" }`, and opens the returned page.
 
-### 4.7 Reject order
-
-`POST /api/v1/orders/:orderId/reject`
+**Reject an order:** `POST /api/v1/businesses/:businessId/orders/:orderId/reject`
 
 ```json
-{ "reason": "One requested item is unavailable" }
+{ "reason": "One item is damaged" }
 ```
 
-Reason is mandatory. Release reservation; if payment was captured, start refund processing.
-
-### 4.8 Pickup verification
-
-`POST /api/v1/orders/:orderId/verify-pickup`
+**Ask for an AI draft:** `POST /api/v1/ai/product-onboarding`
 
 ```json
-{ "code": "482913" }
+{ "text": "Black wireless headphones with charging case", "categoryId": "category_uuid", "brandHint": "Example brand" }
 ```
 
-Do not return the stored code in ordinary order responses. Hash it at rest, expire it, and rate-limit attempts.
+`text` or `imageUrl` is required. `imageUrl` must be a public `https` address.
 
-### 4.9 Offline payment verification
-
-`POST /api/v1/payments/:paymentId/verify-offline`
+**Ask the assistant:** `POST /api/v1/ai/customer-assistant`
 
 ```json
-{
-  "method": "BANK_TRANSFER",
-  "reference": "TRANSFER-REFERENCE",
-  "amount": 1950,
-  "note": "Transfer evidence checked"
-}
+{ "message": "Do you have wireless headphones?" }
 ```
-
-Only supported methods and authorized roles may use this endpoint. Record actor and safe evidence metadata.
-
-### 4.10 Payment webhook
-
-`POST /api/v1/payments/stripe/webhook` and `POST /api/v1/payments/sslcommerz/ipn`
-
-Provider-specific payload. The handler must verify signature (using raw body if required), validate merchant/transaction references, persist a unique provider event ID, process idempotently, validate state transition, update payment and derived order payment status transactionally, then acknowledge according to provider rules. A frontend redirect is not proof of payment.
-
-### 4.11 AI product onboarding
-
-`POST /api/v1/ai/product-onboarding`
-
-```json
-{
-  "text": "Black wireless headphones with charging case",
-  "categoryId": "category_uuid",
-  "brandHint": "Example brand",
-  "modelHint": "Model hint",
-  "imageUrl": "https://images.example.com/headphones.jpg"
-}
-```
-
-`text` or `imageUrl` is required. The image URL must use HTTPS and cannot target local/private IP literals. Return a job/draft reference and suggestions; do not publish automatically. The Admin approval request supplies `sku`, `variants` (`variantName`, `basePrice`, optional attributes/barcode/costPrice), and optional review note.
-
-### 4.12 AI customer assistant
-
-`POST /api/v1/ai/customer-assistant`
-
-```json
-{
-  "businessSlug": "example-store",
-  "conversationId": null,
-  "message": "Do you have this product available for pickup?"
-}
-```
-
-Order-specific questions require authentication and server-side order ownership verification.
 
 ---
 
-## 5. Authorization matrix
-
-| Capability | Admin | Manager | Staff | Customer |
-| --- | ---: | ---: | ---: | ---: |
-| Business settings | ✓ | — | — | — |
-| Create/manage branches | ✓ | — | — | — |
-| Manage another Admin membership | ✓ | — | — | — |
-| Manage own Admin membership/role through Admin management | — | — | — | — |
-| Manage Manager/Staff memberships | ✓ | Limited Staff suspension | — | — |
-| Branch assignment management | ✓ | — | — | — |
-| Master catalog/category/variant | ✓ | Request only | — | — |
-| Branch assortment/availability | ✓ | Assigned branch | View | Public availability |
-| Global offers | ✓ | — | — | View active |
-| Permitted branch offers | ✓ | Assigned branch | — | View active |
-| Business-wide inventory | ✓ | — | — | — |
-| Assigned branch inventory | ✓ | ✓ | ✓ | Availability only |
-| Purchase orders | ✓ | — | — | — |
-| Goods receiving | ✓ | Assigned branch | Assigned branch | — |
-| Stock transfer request | ✓ | Assigned branch | Assigned branch | — |
-| Transfer approval | ✓ | Assigned source branch | — | — |
-| Transfer dispatch/receive | ✓ | Assigned branch | Assigned branch | — |
-| POS/barcode | ✓ | Assigned branch | Assigned branch | — |
-| Business-wide orders | ✓ | — | — | Own only |
-| Branch order processing | ✓ | Assigned branch | Assigned branch | — |
-| Offline payment collection/verification | ✓ | Assigned branch | Permitted workflow | — |
-| Manually mark gateway payment paid | — | — | — | — |
-| Refund approval | Explicitly authorized | — | — | — |
-| Business analytics/audit | ✓ | — | — | — |
-| Branch analytics | ✓ | Assigned branch | Limited | — |
-| Own profile/cart/wishlist | Self-service | Self-service | Self-service | ✓ |
-
-All `Limited` permissions are workflow-specific, not general access. Admin self-service profile/password/security operations are distinct from Admin membership-management operations.
-
----
-
-## 6. Domain enums and lifecycle contracts
-
-Final enum definitions must be shared between Prisma, backend Zod schemas, and frontend types.
+## 4. Statuses
 
 ```text
-BusinessRole: ADMIN | MANAGER | STAFF
+MembershipRole: ADMIN | MANAGER | STAFF
 MembershipStatus: ACTIVE | SUSPENDED | DEACTIVATED | REMOVED
-AssignmentStatus: ACTIVE | ENDED
+BranchStatus: ACTIVE | INACTIVE
+BranchAssignmentStatus: ACTIVE | ENDED
 
-ProductStatus: DRAFT | ACTIVE | INACTIVE | ARCHIVED
-OfferStatus: DRAFT | SCHEDULED | ACTIVE | EXPIRED | INACTIVE
-CatalogChangeRequestStatus: PENDING | APPROVED | REJECTED | CANCELLED
+ProductStatus: DRAFT | PUBLISHED | ARCHIVED
+ProductVariantStatus, CategoryStatus, SupplierStatus: ACTIVE | INACTIVE
+ProductDraftStatus: DRAFT | IN_REVIEW | APPROVED | REJECTED
 
-InventoryMovementType:
-  PURCHASE_RECEIPT | POS_SALE | ORDER_RESERVATION | RESERVATION_RELEASE
+InventoryMovementType: PURCHASE_RECEIPT | POS_SALE | ORDER_RESERVATION | RESERVATION_RELEASE
   | TRANSFER_DISPATCH | TRANSFER_RECEIPT | RETURN_RESTOCK | STOCK_ADJUSTMENT
+StockReservationStatus: ACTIVE | RELEASED | CONSUMED | EXPIRED
 StockAdjustmentStatus: PENDING | APPROVED | REJECTED | CANCELLED
-StockTransferStatus:
-  REQUESTED | APPROVED | REJECTED | DISPATCHED | PARTIALLY_RECEIVED
+StockTransferStatus: REQUESTED | APPROVED | REJECTED | DISPATCHED | PARTIALLY_RECEIVED
   | RECEIVED | DISCREPANCY | CANCELLED
+PurchaseOrderStatus: DRAFT | APPROVED | PARTIALLY_RECEIVED | RECEIVED | CANCELLED
+GoodsReceiptStatus: DRAFT | SUBMITTED | APPROVED | DISCREPANCY
 
 OrderSource: ONLINE | POS
-FulfillmentType: DELIVERY | PICKUP
-OrderStatus:
-  PENDING_BRANCH_CONFIRMATION | CONFIRMED | PROCESSING | READY_FOR_PICKUP
+FulfillmentType: DELIVERY | PICKUP | IN_STORE
+OrderStatus: PENDING_BRANCH_CONFIRMATION | CONFIRMED | PROCESSING | READY_FOR_PICKUP
   | OUT_FOR_DELIVERY | COMPLETED | REJECTED | CANCELLED | EXPIRED | DELIVERY_FAILED
-
 PaymentMethod: CASH | COD | PAY_AT_PICKUP | ONLINE
 PaymentStatus: PENDING | PAID | FAILED | REFUND_PENDING | REFUNDED
-ReturnStatus: REQUESTED | APPROVED | REJECTED | INSPECTED | COMPLETED | CANCELLED
+ReturnStatus: REQUESTED | INSPECTED | APPROVED | REJECTED | COMPLETED | CANCELLED
 RefundStatus: PENDING | APPROVED | REJECTED | PROCESSING | COMPLETED | FAILED
 ```
 
----
+### 4.1 Order status
 
-## 7. Cross-cutting validation and business rules
+| From | To |
+| --- | --- |
+| `PENDING_BRANCH_CONFIRMATION` | `CONFIRMED`, `REJECTED`, `CANCELLED`, or `EXPIRED` when an online payment does not arrive |
+| `CONFIRMED` | `PROCESSING`, `CANCELLED` |
+| `PROCESSING` | `READY_FOR_PICKUP` (pickup), `OUT_FOR_DELIVERY` (delivery), `COMPLETED` |
+| `READY_FOR_PICKUP` | `COMPLETED` |
+| `OUT_FOR_DELIVERY` | `COMPLETED`, `DELIVERY_FAILED` |
 
-### 7.1 Business and membership
-
-- Membership references a valid user/business.
-- Current model allows one business membership/role per user per business.
-- Any active Admin may manage another Admin membership, subject to self-protection and last-active-Admin safeguards.
-- At least one active Admin must remain in every business; multiple active Admins are allowed.
-- Admin membership changes are atomic, audited, and protected by the last-active-Admin invariant.
-- Suspended/deactivated memberships cannot use protected REST or Socket.IO resources.
-
-### 7.2 Branch assignments
-
-- Assignment membership and branch belong to same business.
-- Prevent duplicate active assignment for the same member/branch.
-- Admins need no branch assignment.
-- Manager/Staff require active assignment.
-- Reassignment must not rewrite historical transaction ownership or branch.
-
-### 7.3 Catalog and pricing
-
-- SKU/barcode/product slug unique within business.
-- Variant belongs to product/business.
-- Branch product belongs to same business as branch/product.
-- Server owns price/discount calculation.
-- Validate offer dates and discount limits.
-- Archive records referenced by historical orders.
-
-### 7.4 Inventory
-
-- Balance update and ledger insert occur in one transaction.
-- Use row locks or atomic conditional updates for concurrent operations.
-- Available stock cannot be negative.
-- Checkout is idempotent. Stock reservations do not expire by time; order transitions release or consume them.
-- Returned stock is not sellable before inspection.
-- Ledger entries are append-only.
-
-### 7.5 Orders
-
-- MVP checkout requires authenticated customer.
-- Recalculate price, discount, delivery fee, and total server-side.
-- Validate stock and create reservation/order transactionally.
-- One fulfillment branch per MVP order.
-- Rejection/cancellation releases reservation.
-- Paid rejected/cancelled order enters refund workflow.
-- Completed order is immutable; use return/refund workflow.
-- Validate every state transition and record status history.
-- Rejection requires reason; pickup requires valid OTP/code.
-
-### 7.6 Payments
-
-- Verify provider webhook signature and unique event ID.
-- Process events idempotently.
-- Frontend redirect is not payment proof.
-- Offline collection requires authorized actor and audit.
-- Derive order payment status from payment transactions.
-- Refund must reference eligible captured payment and be audited.
-
-### 7.7 AI
-
-- Validate file type/size, request length, and provider output.
-- AI product draft requires human review and Admin approval.
-- AI assistant cannot mutate order/payment/inventory.
-- Verify customer and order ownership before order-specific context.
-- Do not send secrets or unnecessary personal data to providers.
+- An online order can be confirmed only after it is paid.
+- Rejecting, cancelling and a failed delivery need a reason. They release the stock, and open a refund if money was received.
+- Completing an order takes the reserved stock out of the branch.
+- Each attempt to pay online holds the stock for 35 minutes. New attempts are possible for 60 minutes after ordering. After that, an unpaid order becomes `EXPIRED`.
 
 ---
 
-## 8. Socket.IO event contract
+## 5. Live updates
 
-Socket.IO complements REST; PostgreSQL remains the source of truth. Emit only after transaction commit.
+The backend runs Socket.IO. A client connects with a token from `GET /auth/socket-token` and joins only the room of its own user.
 
-### 8.1 Rooms
+| Event | Who receives it | Content |
+| --- | --- | --- |
+| `notification.created` | The user who is notified | The notification |
+| `order.updated` | The customer who owns the order | `{ "orderId", "status" }` |
 
-| Room                    | Authorized members                                            |
-| ----------------------- | ------------------------------------------------------------- |
-| `business:{businessId}` | Active Admin                                    |
-| `branch:{branchId}`     | Active assigned Managers/Staff and authorized business admins |
-| `user:{userId}`         | That authenticated user                                       |
+Events are sent after the change is saved. They only tell the page to load again, so a missed event loses nothing.
 
-Server authenticates sockets and authorizes room joins. A client cannot join by merely submitting a branch/business ID.
+Notifications are created when:
 
-### 8.2 Events
-
-| Event                           | Recipient                           | Trigger                  |
-| ------------------------------- | ----------------------------------- | ------------------------ |
-| `inventory.updated`             | Authorized branch/business rooms    | Committed stock movement |
-| `order.created`                 | Fulfillment branch                  | New online/POS order     |
-| `order.status_updated`          | Customer and fulfillment branch     | Valid order transition   |
-| `stock_transfer.requested`      | Source branch approvers             | Transfer request         |
-| `stock_transfer.updated`        | Source/destination authorized rooms | Transfer change          |
-| `notification.created`          | Target user                         | Notification created     |
-| `staff.status_changed`          | Authorized admins/assigned Manager  | Staff status change      |
-| `membership.assignment_changed` | Affected user/authorized admins     | Assignment change        |
-
-Suggested event envelope:
-
-```json
-{
-  "eventId": "event_uuid",
-  "type": "order.status_updated",
-  "businessId": "business_uuid",
-  "branchId": "branch_uuid",
-  "resourceId": "order_uuid",
-  "occurredAt": "2026-12-20T12:00:00.000Z",
-  "data": { "orderStatus": "CONFIRMED" }
-}
-```
-
-Do not broadcast secrets, payment credentials, pickup codes, or unnecessary personal information. After an event, clients refetch authoritative details through REST.
+- a customer cancels an order, or asks for a return
+- a return is approved or rejected
+- an online payment arrives, or an unpaid order expires
 
 ---
 
-## 9. Audit requirements
+## 6. Rate limits
 
-Record at minimum: business settings; branch changes; Admin membership changes; Manager/Staff changes and suspensions; assignment changes; catalog/offer changes; catalog request decisions; stock adjustment/receiving/transfer events; POS sales and order transitions; offline payment collection/verification/reconciliation; refund decisions and processing.
+Limits are counted per internet address unless the table says otherwise.
 
-Recommended fields:
-
-```text
-id, businessId, branchId(nullable), actorUserId,
-actorBusinessMemberId(nullable), action, entityType, entityId,
-reason(nullable), metadataSafe(JSON), createdAt
-```
-
-Audit is append-only. Never log passwords, tokens, card data, CVV, payment secrets, or pickup OTP values. IP/user-agent capture is optional and should be privacy-reviewed.
-
----
-
-## 10. Suggested Express module structure
-
-```text
-apps/api/src/
-├── modules/
-│   ├── auth/
-│   ├── business/
-│   ├── branches/
-│   ├── memberships/
-│   ├── catalog/
-│   ├── ai-product-onboarding/
-│   ├── inventory/
-│   ├── transfers/
-│   ├── pos/
-│   ├── storefront/
-│   ├── cart/
-│   ├── checkout/
-│   ├── orders/
-│   ├── payments/
-│   ├── fulfillment/
-│   ├── suppliers/
-│   ├── purchase-orders/
-│   ├── goods-receipts/
-│   ├── customers/
-│   ├── returns/
-│   ├── refunds/
-│   ├── reports/
-│   ├── audit/
-│   ├── notifications/
-│   └── ai-assistant/
-├── middleware/
-│   ├── authenticate.ts
-│   ├── validate.ts
-│   ├── authorize-business.ts
-│   ├── authorize-branch.ts
-│   ├── rate-limit.ts
-│   └── error-handler.ts
-├── shared/
-│   ├── permissions/
-│   ├── errors/
-│   ├── schemas/
-│   ├── pagination/
-│   └── utils/
-└── server.ts
-```
-
-Each module should separate routes, controller, service, validation schema, and repository where useful. Business rules belong in services, not directly in route handlers.
+| Requests | Limit |
+| --- | --- |
+| Sign in, change password | 30 in 15 minutes |
+| Register, ask for a password reset | 5 in 15 minutes each |
+| Check a registration code, set a new password | 10 in 5 minutes each |
+| Send a registration code again | 3 in 15 minutes |
+| Google sign-in | 40 in 15 minutes |
+| Read the shop, read reviews | 120 per minute each |
+| Write a review | 30 in 10 minutes, per user |
+| Shopping assistant | 15 per minute |
+| AI product draft | 5 per minute, counted together with assistant messages |
+| Start a payment | 20 in 10 minutes, per user |
+| Check a payment | 60 in 10 minutes, per user |
+| Messages from payment services | 300 per minute |
 
 ---
 
-## 11. Required integration/security tests
+## 7. Planned but not built
 
-### Authentication and governance
+The first version of this document planned these endpoints. They do not exist in the backend.
 
-1. Unauthenticated caller cannot access protected endpoints.
-2. An Admin can create and manage another Admin membership.
-3. An Admin cannot suspend, deactivate, remove, or change their own Admin membership/role through membership-management endpoints.
-4. A business cannot be left with zero active Admins, including under concurrent membership-management requests.
-5. Cross-business Admin membership management is rejected.
-6. All Admin membership changes are audited.
-7. Suspended/deactivated member cannot use protected APIs or restricted Socket.IO rooms.
+| Planned | Used instead |
+| --- | --- |
+| Branch product list with its own prices (`/branches/:branchId/products`) | `/products/:businessId/:productId/branches` switches selling on or off |
+| Offers (`/offers`) | Not available |
+| Catalog change requests (`/catalog-change-requests`) | AI product drafts, or asking an Admin |
+| `POST /orders` | `/checkout` and `/pos/orders` create orders |
+| `/orders/:orderId/status-history` | The history is part of the order |
+| Pickup codes (`/verify-pickup`, `/pickup-code/resend`) | A branch member marks the order as completed |
+| `/mark-delivered`, `/record-delivery-failure` | `PATCH /orders/:orderId/status` |
+| `/orders/:orderId/fulfillment` | Delivery details are part of the order and cannot be changed |
+| `/version` | Not available |
 
-### Branch authorization
-
-7. Manager cannot read/write unassigned branch.
-8. Staff cannot read/write unassigned branch.
-9. Multi-branch Manager can operate within each active assignment.
-10. Multiple Managers can be assigned to one branch.
-11. Ending assignment blocks future access but preserves history.
-12. Admin can operate any business branch without dummy assignment.
-
-### Catalog and inventory
-
-13. Duplicate SKU/barcode in business is rejected.
-14. Cross-business branch/product references are rejected.
-15. Client price/discount cannot override server calculation.
-16. Concurrent sale/reservation cannot make available stock negative.
-17. Balance and ledger update commit/rollback together.
-18. Ledger cannot be edited/deleted through normal APIs.
-
-### Transfers and receiving
-
-19. Cross-business transfer is rejected.
-20. Unauthorized destination user cannot approve source transfer.
-21. Only source-branch authorized Manager/Admin can approve.
-22. Retries do not duplicate approval, dispatch, receipt, or stock movement.
-23. Destination stock increases only by accepted received quantity.
-24. Discrepancy is retained for review.
-
-### POS, orders, and payments
-
-25. POS sale uses shared Order Service and deducts correct branch stock.
-26. Idempotency prevents duplicate POS sale/checkout.
-27. Customer cannot read another customer's order.
-28. Branch user cannot process another branch's order.
-29. Invalid order transition is rejected.
-30. Rejection requires reason and releases reservation.
-31. Pickup cannot complete with invalid/expired/over-attempted code.
-32. Gateway payment cannot be marked paid by frontend or employee endpoint.
-33. Invalid webhook signature is rejected.
-34. Duplicate provider event is processed only once.
-35. Refund cannot exceed eligible captured amount or bypass approval.
-
-### AI, reports, and notifications
-
-36. AI product output remains draft until Admin approval.
-37. AI assistant cannot access another customer's order.
-38. AI assistant cannot mutate order/payment/inventory.
-39. Manager reports contain only assigned branch data.
-40. Unauthorized Socket.IO room join is rejected.
-41. Secrets and pickup codes are absent from API responses, logs, and events.
-
----
-
-## 12. MVP implementation priority
-
-### Phase 1 — Foundation
-
-Auth/session; business/membership; Admin governance; branches/assignments; authorization middleware; audit foundation.
-
-### Phase 2 — Catalog and inventory
-
-Categories/products/variants; branch product config; inventory balances/ledger; adjustments; barcode lookup; basic stock transfers.
-
-### Phase 3 — POS and commerce
-
-POS order; storefront; cart/wishlist; checkout/reservations; unified order lifecycle; pickup/delivery status.
-
-### Phase 4 — Payments and procurement
-
-Sandbox gateway/webhook; offline collection; suppliers/POs; goods receipt; returns/refunds.
-
-### Phase 5 — Operations and AI
-
-Reports/audit search; notifications/Socket.IO; AI product onboarding; AI customer assistant.
-
-Do not implement a route before its data model, permission rule, and acceptance criteria are agreed.
-
----
-
-## 13. Decisions to confirm before implementation
-
-The architecture does not specify every provider/field-level detail. Confirm:
-
-1. Payment gateway and signature/webhook protocol.
-2. Currency, tax, delivery-fee, and discount calculation rules.
-3. Product/variant attribute schema and image upload lifecycle.
-4. Password reset/email verification provider.
-5. One cart per customer/business; cart is reused after successful checkout.
-6. Checkout stock reservations have no time-based expiry; order transitions release or consume them.
-7. Return eligibility windows and approval authority by return type.
-8. Offline bank-transfer evidence upload and dual approval requirements.
-9. Business settings and branch service-area representation.
-10. Whether session listing/revocation and health/version endpoints are MVP requirements.
-
-These open decisions do not permit omission of workflows already established in System Architecture v2.0.
-
----
-
-## 14. Final API design principles
-
-1. One REST API, one modular monolith, and one shared domain/service layer.
-2. Enforce business and branch scope on the backend for every protected route.
-3. Admin governance permits multiple equal-authority Admins and always preserves at least one active Admin.
-4. Managers/Staff operate only in actively assigned branches.
-5. Admins perform permitted operations business-wide.
-6. Online and POS orders share order and inventory services.
-7. Inventory is transactional and ledger-backed.
-8. Gateway payment status comes only from verified provider events.
-9. Order status and payment status remain separate.
-10. AI assists but does not make authoritative business changes.
-11. Socket.IO events follow committed database changes and never replace REST reads.
-12. Historical orders, payments, inventory ledger, transfers, and audit records are preserved.
-13. Every endpoint has validation, authorization, business-rule checks, and tests.
-14. No route may bypass an approved workflow for frontend convenience.
-
-**Success criterion:** a customer can place an order, the correct branch can process it, inventory remains accurate, payments are verified safely, and authorized business members can control operations without crossing business or branch boundaries.
+Discounts at the point of sale, live events for branches, and events for stock changes were also planned and are not built.

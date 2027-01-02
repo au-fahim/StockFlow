@@ -49,6 +49,7 @@ export default function AdminsPage() {
           {...tableState(admins)}
           columns={['Admin', 'Status', 'Joined', 'Actions']}
           empty="No Admin accounts found."
+          pageSize={20}
           rows={(admins.data ?? []).map((member) => ({
             key: member.id,
             cells: [

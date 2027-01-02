@@ -4,11 +4,16 @@ import { useState } from 'react';
 import { MapPin } from 'lucide-react';
 import AddressForm from '@/components/forms/AddressForm';
 import ErrorState from '@/components/shared/ErrorState';
+import PageButtons from '@/components/shared/PageButtons';
 import { Empty, Loading } from '@/components/ui/States';
 import { useAddresses, useRemoveAddress, useSetDefaultAddress } from '@/hook/customer.hook';
+import { usePaging } from '@/hook/paging.hook';
 import { confirmAction } from '@/libs/confirm';
 import type { CustomerAddress } from '@/types/customer.type';
+import { pageOf } from '@/utils/pages';
 import { panel, small } from './ui';
+
+const PAGE_SIZE = 5;
 
 const fullAddress = (address: CustomerAddress) =>
   [address.recipientName, address.phone, address.line1, address.line2, address.city, address.region, address.postalCode].filter(Boolean).join(', ');
@@ -18,6 +23,8 @@ export default function AddressBook() {
   const setDefault = useSetDefaultAddress();
   const remove = useRemoveAddress();
   const [editing, setEditing] = useState<CustomerAddress | null>(null);
+  const { page, goTo } = usePaging();
+  const shown = addresses.data && pageOf(addresses.data, page, PAGE_SIZE);
   const busy = setDefault.isPending || remove.isPending;
 
   const confirmRemove = async (address: CustomerAddress) => {
@@ -27,11 +34,11 @@ export default function AddressBook() {
 
   return (
     <div className="space-y-6">
-      <section className={panel}>
+      <section data-paged className={`scroll-mt-24 ${panel}`}>
         {addresses.isPending && <Loading label="Loading your addresses…" className="py-2" />}
         {addresses.isError && !addresses.data && <ErrorState error={addresses.error} onRetry={() => void addresses.refetch()} />}
-        {addresses.data?.length === 0 && <Empty icon={MapPin}>No address saved yet. Add one below.</Empty>}
-        {addresses.data?.map((address) => (
+        {shown?.data.length === 0 && <Empty icon={MapPin}>No address saved yet. Add one below.</Empty>}
+        {shown?.data.map((address) => (
           <div key={address.id} className="flex flex-wrap items-center gap-2 border-b border-line py-3 text-sm last:border-0">
             <p className="min-w-48 flex-1">
               <b>{address.label || address.recipientName}</b>
@@ -43,6 +50,7 @@ export default function AddressBook() {
             <button type="button" className={small} disabled={busy} onClick={() => void confirmRemove(address)}>Remove</button>
           </div>
         ))}
+        <PageButtons label="Pages of your addresses" meta={shown?.meta} onPage={goTo} />
       </section>
       <AddressForm key={editing?.id ?? 'new'} address={editing} onDone={() => setEditing(null)} />
     </div>
