@@ -1,12 +1,13 @@
 'use client';
 
+import { CreditCard, Smartphone, type LucideIcon } from 'lucide-react';
 import ErrorState from '@/components/shared/ErrorState';
 import { usePayProviders, useStartPayment } from '@/hook/payment.hook';
 import type { PayProvider } from '@/types/payment.type';
 
-export const providerInfo: Record<PayProvider, { label: string; note: string }> = {
-  stripe: { label: 'Card (Stripe)', note: 'Visa, Mastercard and other cards. You can save your card for next time.' },
-  sslcommerz: { label: 'SSLCOMMERZ', note: 'Local cards, mobile banking and internet banking.' },
+export const providerInfo: Record<PayProvider, { label: string; note: string; icon: LucideIcon }> = {
+  stripe: { label: 'Card (Stripe)', note: 'Visa, Mastercard and other cards. You can save your card for next time.', icon: CreditCard },
+  sslcommerz: { label: 'SSLCOMMERZ', note: 'Local cards, mobile banking and internet banking.', icon: Smartphone },
 };
 
 export default function PayOnline({ orderId }: { orderId: string }) {

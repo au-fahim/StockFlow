@@ -1,8 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useRef, useState } from 'react';
 import { revalidateLogic, useSelector } from '@tanstack/react-form';
+import { Banknote, ChevronRight, CircleAlert, CircleCheck, Lock, Store, Truck } from 'lucide-react';
+import { FaCcMastercard, FaCcStripe, FaCcVisa } from 'react-icons/fa6';
 import { providerInfo } from '@/components/account/PayOnline';
+import AddressDialog from '@/components/checkout/AddressDialog';
+import ChoiceCard from '@/components/checkout/ChoiceCard';
+import DeliveryAddress from '@/components/checkout/DeliveryAddress';
 import type { PlacedSummary } from '@/components/checkout/OrderPlaced';
 import OrderSummary from '@/components/checkout/OrderSummary';
 import ErrorState from '@/components/shared/ErrorState';
@@ -11,26 +17,14 @@ import { OUT_OF_STOCK, useCheckoutQuote, useCheckoutSignIn, usePickupBranches, u
 import { useAppForm } from '@/hook/form.hook';
 import { usePayProviders, useStartPayment } from '@/hook/payment.hook';
 import { errorMessage } from '@/libs/api';
-import { useFieldContext } from '@/libs/form-context';
 import { useCart } from '@/providers/CartContext';
 import { checkoutSchema, type CheckoutValues } from '@/schemas/checkout.schema';
 import type { CustomerAddress } from '@/types/customer.type';
 import type { StoreBranch } from '@/types/storefront.type';
 
-const box = 'rounded-2xl border border-line bg-card p-5';
-const alertBox = 'mt-5 rounded-xl border border-red-200 bg-card p-4 text-sm text-red-700';
-const select = 'mt-2 w-full rounded-xl border border-line bg-card p-3';
-
-function Choice({ value, children }: { value: string; children: React.ReactNode }) {
-  const field = useFieldContext<string>();
-  const chosen = useSelector(field.store, (state) => state.value);
-  return (
-    <label className="flex gap-3 py-2 text-sm">
-      <input type="radio" name={field.name} checked={chosen === value} onChange={() => field.handleChange(value)} />
-      <span>{children}</span>
-    </label>
-  );
-}
+const legend = 'text-xl font-semibold';
+const alertBox = 'rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700';
+const logos = { stripe: <><FaCcVisa /><FaCcMastercard /><FaCcStripe /></>, sslcommerz: null };
 
 interface CheckoutFormProps {
   branches: StoreBranch[];
@@ -43,6 +37,8 @@ export default function CheckoutForm({ branches, addresses, onPlaced }: Checkout
   const providers = usePayProviders();
   const place = usePlaceOrder();
   const pay = useStartPayment();
+  const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
 
   const defaultValues: CheckoutValues = {
     fulfillment: 'PICKUP',
@@ -84,68 +80,101 @@ export default function CheckoutForm({ branches, addresses, onPlaced }: Checkout
     }
   };
 
-  const online = providers.data ?? [];
+  const checking = request !== null && check.isPending;
+  const note = checking
+    ? 'Checking prices and stock…'
+    : quote?.valid
+      ? values.payWith === 'CASH' ? 'Nothing to pay now.' : 'Next, you go to the payment page.'
+      : choice.success ? '' : pickup ? 'Choose a branch to see your total.' : `${addresses.length ? 'Choose' : 'Add'} an address to see your total.`;
   return (
     <>
-      <p className="mt-3 text-sm text-muted">{pickup ? 'Choose your branch, and we check its prices and stock.' : 'Choose your address. We send your order from a branch that has everything in stock.'}</p>
-      {brokenCart && <p role="alert" className={alertBox}>Your bag contains an item that is no longer available. Remove it and add it again from the shop.</p>}
-      {check.isError && !outOfStock && !signedOut && <ErrorState error={check.error} onRetry={() => void check.refetch()} className={alertBox} />}
       <form.AppForm>
-        <form.Form>
-          <fieldset disabled={busy} className={`mt-8 ${box}`}>
-            <legend className="px-1 font-semibold">How would you like to get it?</legend>
-            <form.AppField name="fulfillment">
-              {() => (
-                <>
-                  <Choice value="PICKUP">Pick up from a branch{!online.length && ' (pay at pickup)'}</Choice>
-                  <Choice value="DELIVERY">Delivery{!online.length && ' (cash on delivery)'}</Choice>
-                </>
-              )}
-            </form.AppField>
-            {!pickup && !addresses.length && <p className="mt-3 text-sm text-muted">Add an address in <Link className="underline" href="/dashboard/user/addresses">your account</Link> before choosing delivery.</p>}
-            {!pickup && addresses.length > 0 && (
-              <form.AppField name="addressId">
-                {(field) => (
-                  <label className="mt-3 block text-sm font-medium">Delivery address
-                    <SearchSelect value={field.state.value} onChange={field.handleChange} placeholder="Choose an address" className={select} options={addresses.map((address) => ({ value: address.id, label: `${address.label || address.recipientName} — ${address.line1}, ${address.city}` }))} />
-                  </label>
-                )}
-              </form.AppField>
-            )}
-            {pickup && (
-              <div className="mt-3 text-sm">
-                <form.AppField name="branchId">
-                  {(field) => (
-                    <label className="block font-medium">Pickup branch
-                      <SearchSelect required value={field.state.value} onChange={field.handleChange} placeholder="Choose a branch" className={`${select} font-normal`} options={branches.map((branch) => ({ value: branch.id, label: branch.address ? `${branch.name} — ${branch.address}` : branch.name }))} />
-                      {!field.state.value && <span className="mt-2 block font-normal text-muted">Choose a branch to continue.</span>}
-                    </label>
+        <form.Form className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8">
+          <div className="min-w-0 rounded-2xl border border-line bg-card p-4 sm:p-7">
+            <nav aria-label="Breadcrumb">
+              <ol className="flex items-center gap-2 text-sm text-muted">
+                <li><Link href="/cart" className="text-accent underline-offset-4 hover:underline">Bag</Link></li>
+                <li aria-hidden="true"><ChevronRight size={14} /></li>
+                <li aria-current="page" className="font-semibold text-ink">Checkout</li>
+              </ol>
+            </nav>
+            {brokenCart && <p role="alert" className={`mt-5 ${alertBox}`}>Your bag contains an item that is no longer available. Remove it and add it again from the shop.</p>}
+            <div className="mt-7">
+              <fieldset disabled={busy} className="min-w-0">
+                <legend className={legend}>How would you like to get it?</legend>
+                <form.AppField name="fulfillment">
+                  {() => (
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <ChoiceCard value="PICKUP" icon={Store} title="Pickup" note="Collect it from a branch." />
+                      <ChoiceCard value="DELIVERY" icon={Truck} title="Delivery" note="Sent to your address." />
+                    </div>
                   )}
                 </form.AppField>
-                {outOfStock && <p role="alert" className="mt-3 text-red-700">{OUT_OF_STOCK}.{unavailable.length > 0 && <span className="block">{unavailable.map((item) => `${item.productName}: ${item.quantityAvailable} left`).join(', ')}</span>}</p>}
-                {outOfStock && stocked && <p className="mt-2 text-muted">{stocked.length ? `Everything in your bag is available at: ${stocked.map((branch) => branch.name).join(', ')}.` : 'No single branch has everything in your bag. Remove a product and order it separately.'}</p>}
-              </div>
-            )}
-          </fieldset>
-          {providers.isError && !providers.data && <ErrorState error={providers.error} message="The ways to pay online could not be loaded. You can still pay with cash." onRetry={() => void providers.refetch()} className={`mt-5 ${box}`} />}
-          {online.length > 0 && (
-            <fieldset disabled={busy} className={`mt-5 ${box}`}>
-              <legend className="px-1 font-semibold">How would you like to pay?</legend>
-              <form.AppField name="payWith">
-                {() => (
-                  <>
-                    <Choice value="CASH">{pickup ? 'Pay at pickup' : 'Cash on delivery'}</Choice>
-                    {online.map((provider) => <Choice key={provider} value={provider}>{providerInfo[provider].label}<span className="block text-muted">{providerInfo[provider].note}</span></Choice>)}
-                  </>
-                )}
-              </form.AppField>
-            </fieldset>
-          )}
-          <OrderSummary cartItems={cartItems} quote={quote} checking={request !== null && check.isPending} delivery={!pickup}>
-            <button type="submit" disabled={busy || !quote?.valid} className="btn btn-primary mt-5 h-12 w-full disabled:opacity-50">{busy ? 'Placing order…' : values.payWith === 'CASH' ? 'Place order' : 'Place order and pay'}</button>
+                <div className="mt-5">
+                  {pickup ? (
+                    <form.AppField name="branchId">
+                      {(field) => (
+                        <label className="block text-sm font-semibold">Pickup branch
+                          <SearchSelect required value={field.state.value} onChange={field.handleChange} placeholder="Choose a branch" className="mt-2 min-h-12 w-full rounded-xl border border-line bg-card px-4 py-3 font-normal" options={branches.map((branch) => ({ value: branch.id, label: branch.address ? `${branch.name} — ${branch.address}` : branch.name }))} />
+                        </label>
+                      )}
+                    </form.AppField>
+                  ) : (
+                    <form.AppField name="addressId">
+                      {(field) => <DeliveryAddress addresses={addresses} value={field.state.value} onChange={field.handleChange} onAdd={() => setAdding(true)} addButton={addButton} />}
+                    </form.AppField>
+                  )}
+                  {quote?.valid && (
+                    <p className="mt-3 flex items-start gap-2 text-sm text-success">
+                      <CircleCheck size={18} className="mt-px shrink-0" aria-hidden="true" />
+                      {pickup ? `Everything in your bag is in stock at ${quote.branch.name}.` : 'We deliver to this address, and everything is in stock.'}
+                    </p>
+                  )}
+                  {outOfStock && (
+                    <div className={`mt-3 flex gap-3 ${alertBox}`}>
+                      <CircleAlert size={18} className="mt-px shrink-0" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p role="alert">{OUT_OF_STOCK}.{unavailable.length > 0 && <span className="block">{unavailable.map((item) => `${item.productName}: ${item.quantityAvailable} left`).join(', ')}</span>}</p>
+                        {stocked && <p className="mt-2 text-ink">{stocked.length ? `Everything in your bag is available at: ${stocked.map((branch) => branch.name).join(', ')}.` : 'No single branch has everything in your bag. Remove a product and order it separately.'}</p>}
+                      </div>
+                    </div>
+                  )}
+                  {check.isError && !outOfStock && !signedOut && <ErrorState error={check.error} onRetry={() => void check.refetch()} className={`mt-3 ${alertBox}`} />}
+                </div>
+              </fieldset>
+            </div>
+            <div className="mt-10">
+              <fieldset disabled={busy} className="min-w-0">
+                <legend className={legend}>How would you like to pay?</legend>
+                <form.AppField name="payWith">
+                  {() => (
+                    <div className="mt-4 grid gap-3">
+                      <ChoiceCard value="CASH" icon={Banknote} title={pickup ? 'Pay at pickup' : 'Cash on delivery'} note={pickup ? 'Pay when you collect your order.' : 'Pay when your order arrives.'} />
+                      {providers.data?.map((provider) => {
+                        const { label, note: about, icon } = providerInfo[provider];
+                        return <ChoiceCard key={provider} value={provider} icon={icon} title={label} note={about} logos={logos[provider]} />;
+                      })}
+                    </div>
+                  )}
+                </form.AppField>
+              </fieldset>
+              {providers.isError && !providers.data && <ErrorState error={providers.error} message="The ways to pay online could not be loaded. You can still pay with cash." onRetry={() => void providers.refetch()} className="mt-4" />}
+            </div>
+          </div>
+          <OrderSummary cartItems={cartItems} quote={quote} checking={checking} delivery={!pickup} note={note}>
+            <button type="submit" disabled={busy || !quote?.valid} className="btn btn-primary mt-6 w-full"><Lock size={16} aria-hidden="true" />{busy ? 'Placing order…' : values.payWith === 'CASH' ? 'Place order' : 'Place order and pay'}</button>
           </OrderSummary>
         </form.Form>
       </form.AppForm>
+      <AddressDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        onSaved={(address) => {
+          form.setFieldValue('addressId', address.id);
+          setAdding(false);
+        }}
+        opener={addButton}
+      />
     </>
   );
 }

@@ -52,7 +52,10 @@ export default function AddressBook() {
         ))}
         <PageButtons label="Pages of your addresses" meta={shown?.meta} onPage={goTo} />
       </section>
-      <AddressForm key={editing?.id ?? 'new'} address={editing} onDone={() => setEditing(null)} />
+      <section className={panel}>
+        <h2 className="mb-3 text-xl font-bold">{editing ? 'Edit address' : 'Add an address'}</h2>
+        <AddressForm key={editing?.id ?? 'new'} address={editing} onDone={() => setEditing(null)} onCancel={editing ? () => setEditing(null) : undefined} />
+      </section>
     </div>
   );
 }

@@ -30,14 +30,13 @@ export default function CheckoutPage() {
   const problem = !signedOut && ((!store.data && store.error) || (!addresses.data && addresses.error));
   const retry = () => [store, addresses].forEach((query) => { if (query.isError) void query.refetch(); });
   return (
-    <main className="container mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <p className="eyebrow">Checkout</p>
-      <h1 className="mt-2 font-display text-4xl">Place your order</h1>
+    <main className="container mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
+      <h1 className="sr-only">Checkout</h1>
       {store.data && addresses.data
         ? <CheckoutForm branches={store.data.branches} addresses={addresses.data} onPlaced={setPlaced} />
         : problem
-          ? <ErrorState error={problem} onRetry={retry} className="mt-5 rounded-xl border border-red-200 bg-card p-4 text-red-700" />
-          : <Loading label="Loading checkout…" className="mt-8 rounded-2xl border border-line bg-card p-5" />}
+          ? <ErrorState error={problem} onRetry={retry} className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700" />
+          : <Loading label="Loading checkout…" className="rounded-2xl border border-line bg-card p-5 sm:p-7" />}
     </main>
   );
 }
