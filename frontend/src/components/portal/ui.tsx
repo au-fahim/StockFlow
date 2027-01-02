@@ -3,11 +3,14 @@
 import Link from 'next/link';
 import { useRef } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { ArrowLeft, X } from 'lucide-react';
-import type { PageMeta } from '@/libs/api';
+import ErrorState from '@/components/shared/ErrorState';
+import { fieldLook } from '@/components/shared/field-look';
 import { Empty, Loading } from '@/components/ui/States';
+import { errorMessage, type PageMeta } from '@/libs/api';
 
-export const inputClass = 'mt-1.5 w-full rounded-xl border bg-card px-3 py-2.5 text-sm font-normal text-[var(--portal-text)] outline-none focus:ring-2 focus:ring-[var(--portal-green)]/30 disabled:bg-[var(--portal-canvas)]';
+export const inputClass = fieldLook.panel.input;
 export const actionClass = 'inline-flex items-center gap-1 rounded-lg border bg-card px-2.5 py-2 text-xs font-semibold text-[var(--portal-ink)] hover:bg-[var(--portal-green-soft)] disabled:opacity-50';
 export const primaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--portal-solid)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-solid-hover)] disabled:cursor-not-allowed disabled:opacity-50';
 export const secondaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl border bg-card px-4 py-2.5 text-sm font-semibold text-[var(--portal-muted)] hover:text-[var(--portal-ink)] disabled:opacity-50';
@@ -18,14 +21,11 @@ export const money = (value: string | number) => {
 };
 export const dateTime = (value: string | null | undefined) => (value ? new Date(value).toLocaleString() : '—');
 export const label = (value: string) => value.replaceAll('_', ' ').toLowerCase().replace(/^./, (first) => first.toUpperCase());
-/** datetime-local has no zone; the API needs one. */
-export const toIso = (value: FormDataEntryValue | null) => (value ? new Date(String(value)).toISOString() : null);
 export const toLocalInput = (value: string | null | undefined) => {
   if (!value) return '';
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
-export const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
 
 export function PageHeader({ eyebrow, title, description, back, children }: { eyebrow: string; title: string; description?: string; back?: { href: string; label: string }; children?: React.ReactNode }) {
   return (
@@ -45,15 +45,6 @@ export function PageHeader({ eyebrow, title, description, back, children }: { ey
         {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
       </div>
     </header>
-  );
-}
-
-export function Notice({ error, notice }: { error?: string; notice?: string }) {
-  if (!error && !notice) return null;
-  return (
-    <p role={error ? 'alert' : 'status'} className={`mb-4 rounded-xl border bg-card px-4 py-3 text-sm ${error ? 'border-red-200 text-red-700' : 'text-[var(--portal-ink)]'}`}>
-      {error || notice}
-    </p>
   );
 }
 
@@ -92,9 +83,27 @@ export function Message({ children }: { children: React.ReactNode }) {
   return <p role="status" className="p-5 text-sm text-[var(--portal-muted)]">{children}</p>;
 }
 
-export function DataTable({ columns, rows, empty, loading, error }: { columns: string[]; rows: { key: string; cells: React.ReactNode[] }[]; empty: string; loading?: boolean; error?: string }) {
+/** What a DataTable needs from a query: older rows stay on the page when loading them again fails. */
+export const tableState = ({ data, isPending, error, refetch }: Pick<UseQueryResult, 'data' | 'isPending' | 'error' | 'refetch'>) => ({
+  loading: isPending,
+  error: data === undefined ? error : undefined,
+  onRetry: () => void refetch(),
+});
+
+interface DataTableProps {
+  columns: string[];
+  rows: { key: string; cells: React.ReactNode[] }[];
+  empty: string;
+  loading?: boolean;
+  /** Shown in place of the rows. */
+  error?: unknown;
+  onRetry?: () => void;
+}
+
+export function DataTable({ columns, rows, empty, loading, error, onRetry }: DataTableProps) {
   if (loading) return <Loading />;
-  if (error) return <p role="alert" className="p-5 text-sm text-red-700">{error}</p>;
+  if (error && onRetry) return <ErrorState error={error} onRetry={onRetry} className="p-5 text-red-700" />;
+  if (error) return <p role="alert" className="p-5 text-sm text-red-700">{typeof error === 'string' ? error : errorMessage(error)}</p>;
   if (!rows.length) return <Empty>{empty}</Empty>;
   return (
     <div className="overflow-x-auto">
@@ -189,20 +198,5 @@ export function Modal({ title, description, onClose, children, size = 'max-w-xl'
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
-  );
-}
-
-/** Asks for a reason, which several decisions require. */
-export function ReasonDialog({ title, description, busy, onClose, onSubmit, minLength = 1, maxLength = 1000 }: { title: string; description?: string; busy: boolean; onClose: () => void; onSubmit: (reason: string) => void; minLength?: number; maxLength?: number }) {
-  return (
-    <Modal title={title} description={description} onClose={onClose}>
-      <form onSubmit={(event) => { event.preventDefault(); onSubmit(text(new FormData(event.currentTarget), 'reason')); }}>
-        <Field label="Reason"><textarea name="reason" required minLength={minLength} maxLength={maxLength} rows={3} className={inputClass} /></Field>
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" className={secondaryClass} onClick={onClose}>Cancel</button>
-          <button type="submit" className={primaryClass} disabled={busy}>{busy ? 'Saving…' : 'Confirm'}</button>
-        </div>
-      </form>
-    </Modal>
   );
 }

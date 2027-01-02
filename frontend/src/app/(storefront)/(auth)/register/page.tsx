@@ -4,134 +4,40 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import GoogleSignIn from '@/components/account/GoogleSignIn';
-import { api } from '@/libs/api';
+import RegisterForm from '@/components/forms/RegisterForm';
+import VerifyEmailForm from '@/components/forms/VerifyEmailForm';
+import { useRegister } from '@/hook/auth.hook';
 import { nextPath } from '@/libs/nextPath';
 import { notify } from '@/libs/notify';
-import { useSession } from '@/providers/SessionProvider';
+import type { RegisterValues } from '@/schemas/auth.schema';
 
 export default function Register() {
   const router = useRouter();
+  const register = useRegister();
+  // Set once the code is sent, which opens the second step.
   const [email, setEmail] = useState('');
-  const [step, setStep] = useState<'details' | 'verify'>('details');
-  const [otp, setOtp] = useState('');
-  const [busy, setBusy] = useState(false);
-  const { refresh } = useSession();
 
-  const beginRegistration = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const body = Object.fromEntries(new FormData(form));
-    const address = String(body.email).trim().toLowerCase();
-    setBusy(true);
-    try {
-      await api('/auth/register', 'POST', body);
+  const start = (values: RegisterValues) => register.mutate(values, {
+    onSuccess: () => {
+      const address = values.email.toLowerCase();
       setEmail(address);
-      setStep('verify');
       notify.info(`Enter the six-digit code sent to ${address}.`);
-    } catch (problem) {
-      notify.error(problem instanceof Error ? problem.message : 'Could not start registration. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const verifyRegistration = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      await api('/auth/register/verify', 'POST', { email, otp });
-      await refresh();
-      notify.success('Your account is ready and you are signed in.');
-      router.replace(nextPath('/'));
-      router.refresh();
-    } catch (problem) {
-      notify.error(problem instanceof Error ? problem.message : 'Could not verify your email. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const resendCode = async () => {
-    setBusy(true);
-    try {
-      await api('/auth/register/resend', 'POST', { email });
-      notify.info('If registration is still pending, a new code has been sent.');
-    } catch (problem) {
-      notify.error(problem instanceof Error ? problem.message : 'Could not resend the code. Try again.');
-    } finally {
-      setBusy(false);
-    }
+    },
+  });
+  const finish = () => {
+    router.replace(nextPath('/'));
+    router.refresh();
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-card py-24 px-6">
       <div className="w-full max-w-md bg-card p-8 rounded-2xl border border-line">
-        <h1 className="font-display text-4xl text-center mb-8">{step === 'details' ? 'Create Account' : 'Verify your email'}</h1>
+        <h1 className="font-display text-4xl text-center mb-8">{email ? 'Verify your email' : 'Create Account'}</h1>
 
-        {step === 'details' ? <form className="space-y-6" onSubmit={(event) => void beginRegistration(event)}>
-          <div>
-            <label className="block font-medium mb-2">Full Name</label>
-            <input 
-              type="text"
-              name="name"
-              minLength={2}
-              className="w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent"
-              required
-            />
-          </div>
-          
-          <div>
-            <label className="block font-medium mb-2">Email Address</label>
-            <input 
-              type="email"
-              name="email"
-              autoComplete="email"
-              className="w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block font-medium mb-2">Phone (optional)</label>
-            <input
-              type="tel"
-              name="phone"
-              autoComplete="tel"
-              className="w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent"
-            />
-          </div>
-          
-          <div>
-            <label className="block font-medium mb-2">Password</label>
-            <input 
-              type="password"
-              name="password"
-              minLength={8}
-              maxLength={72}
-              autoComplete="new-password"
-              className="w-full px-4 py-3 bg-card border border-line rounded focus:outline-none focus:border-accent"
-              required
-            />
-          </div>
-
-          <button type="submit" className="btn btn-primary w-full" disabled={busy}>
-            {busy ? 'Sending code…' : 'Continue'}
-          </button>
-        </form> : <form className="space-y-5" onSubmit={(event) => void verifyRegistration(event)}>
-          <p className="text-sm text-center text-muted">We sent a six-digit code to <strong>{email}</strong>.</p>
-          <label className="block font-medium">
-            Verification code
-            <input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} className="mt-2 w-full px-4 py-3 text-center tracking-[0.4em] bg-card border border-line rounded focus:outline-none focus:border-accent" required />
-          </label>
-          <button type="submit" className="btn btn-primary w-full" disabled={busy || otp.length !== 6}>
-            {busy ? 'Verifying…' : 'Verify and create account'}
-          </button>
-          <button type="button" className="w-full text-sm font-medium text-accent hover:underline disabled:opacity-50" onClick={() => void resendCode()} disabled={busy}>
-            Resend verification code
-          </button>
-        </form>}
-        {step === 'details' && <GoogleSignIn />}
-
+        {email
+          ? <VerifyEmailForm email={email} onVerified={finish} />
+          : <RegisterForm pending={register.isPending} onSubmit={start} />}
+        {!email && <GoogleSignIn />}
 
         <p className="mt-8 text-center text-muted">
           Already have an account? <Link href="/login" onClick={(event) => { event.preventDefault(); router.push(`/login${window.location.search}`); }} className="text-accent font-medium hover:underline">Sign In</Link>

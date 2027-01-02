@@ -34,7 +34,7 @@ Restart the frontend after changing the environment file. At the repository root
 3. Register, verify the email code, or sign in at `/login` to access customer account pages such as profile, addresses, orders, and wishlist.
 4. Use the account and help pages to explore order and return information.
 
-The storefront includes demo content. Checkout submission, order tracking, contact, and newsletter actions are not all connected to backend services yet; check the page feedback and project demo notes before treating them as completed transactions.
+The storefront includes demo content. Checkout, order tracking, and returns use the backend. Online payment options appear at checkout only when the backend has payment keys. The contact form opens the visitor's email app, and newsletter sign-up is not available yet.
 
 ### Admin portal
 

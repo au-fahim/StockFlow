@@ -9,11 +9,12 @@ import { m, AnimatePresence, useAnimationControls } from 'framer-motion';
 import { useCart } from '@/providers/CartContext';
 import CartSidebar from '@/components/cart/CartSidebar';
 import SearchForm from '@/components/layout/SearchForm';
-import { mainNav, site } from '@/libs/site';
+import ErrorState from '@/components/shared/ErrorState';
+import { mainNav } from '@/libs/site';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
-import { api } from '@/libs/api';
+import { useCategories, useRetryShop } from '@/hook/storefront.hook';
 import { loginPath } from '@/libs/nextPath';
-import { useSession } from '@/providers/SessionProvider';
+import { useCustomerLogout, useSession } from '@/hook/auth.hook';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import ReturnWindow from '@/components/storefront/ReturnWindow';
 import StoreLogo from '@/components/ui/StoreLogo';
@@ -26,9 +27,10 @@ export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isShopMenuOpen, setIsShopMenuOpen] = useState(false);
-  const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
-  const [leaving, setLeaving] = useState(false);
-  const { status, me, signOut } = useSession();
+  const categories = useCategories();
+  const retry = useRetryShop();
+  const { status, me } = useSession();
+  const logout = useCustomerLogout();
   const signedIn = status === 'in';
   // Customers log out from their account page.
   const isTeam = Boolean(me?.memberships.length);
@@ -38,12 +40,6 @@ export default function Navbar() {
   const brand = brandOf(useStorefrontBranding());
   const badgeControls = useAnimationControls();
   const shopToggleRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    void api<{ slug: string }>('/storefront').then((store) => api<{ id: string; name: string; slug: string }[]>(`/storefront/${store.slug}/categories`)).then((rows) => { if (active) setCategories(rows); }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
 
   // Replay a small spring "bump" on the badge whenever the cart count changes.
   useEffect(() => {
@@ -74,12 +70,7 @@ export default function Navbar() {
     setIsMobileMenuOpen(false);
     router.push(loginPath());
   };
-  const logOut = async () => {
-    setLeaving(true);
-    await signOut();
-    setLeaving(false);
-    setIsMobileMenuOpen(false);
-  };
+  const logOut = () => logout.mutate(undefined, { onSettled: () => setIsMobileMenuOpen(false) });
 
   const linkClass = (href: string) =>
     `relative py-2 text-[15px] transition-colors hover:text-ink ${
@@ -87,6 +78,10 @@ export default function Navbar() {
         ? 'text-ink font-semibold after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-px after:bg-ink'
         : 'text-muted'
     }`;
+
+  const categoriesProblem = categories.isError && !categories.data && (
+    <ErrorState error={categories.error} onRetry={retry} />
+  );
 
   const cartBadge = (
     <AnimatePresence>
@@ -177,7 +172,7 @@ export default function Navbar() {
                           <div className="col-span-2">
                             <p className="eyebrow mb-3">Categories</p>
                             <div className="grid grid-cols-2 gap-x-8 gap-y-1">
-                              {categories.map((c) => (
+                              {categories.data?.map((c) => (
                                 <Link
                                   key={c.slug}
                                   href={`/shop?category=${c.slug}`}
@@ -187,6 +182,7 @@ export default function Navbar() {
                                 </Link>
                               ))}
                             </div>
+                            {categoriesProblem}
                           </div>
                           <div className="border-l border-line pl-8">
                             <p className="eyebrow mb-3">Browse</p>
@@ -222,7 +218,7 @@ export default function Navbar() {
                 <Link href="/dashboard/user" className={`${iconButton} hidden! sm:inline-flex!`} aria-label="My account" title="My account">
                   <User size={21} strokeWidth={1.6} />
                 </Link>
-                {isTeam && <button type="button" disabled={leaving} onClick={() => void logOut()} className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-well disabled:opacity-50 sm:inline-flex">Log out</button>}
+                {isTeam && <button type="button" disabled={logout.isPending} onClick={logOut} className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] text-ink transition-colors hover:bg-well disabled:opacity-50 sm:inline-flex">Log out</button>}
               </>
             ) : status !== 'loading' && (
               <Link href="/login" onClick={logIn} className="mr-1 hidden h-10 items-center whitespace-nowrap rounded-full bg-ink px-5 text-[15px] font-medium text-surface transition-opacity hover:opacity-90 sm:inline-flex">Log in</Link>
@@ -265,7 +261,7 @@ export default function Navbar() {
                 ))}
                 <p className="eyebrow mt-4 mb-2">Categories</p>
                 <div className="flex flex-wrap gap-2">
-                  {categories.map((c) => (
+                  {categories.data?.map((c) => (
                     <Link
                       key={c.slug}
                       href={`/shop?category=${c.slug}`}
@@ -275,11 +271,12 @@ export default function Navbar() {
                     </Link>
                   ))}
                 </div>
+                {categoriesProblem}
                 <div className="mt-5 flex items-center justify-between border-t border-line pt-3">
                   {signedIn ? (
                     <div className="flex flex-wrap items-center gap-x-6">
                       <Link href="/dashboard/user" className="flex min-h-11 items-center gap-2 text-sm"><User size={18} /> My account</Link>
-                      {isTeam && <button type="button" disabled={leaving} onClick={() => void logOut()} className="flex min-h-11 items-center gap-2 text-sm disabled:opacity-50"><LogOut size={18} /> Log out</button>}
+                      {isTeam && <button type="button" disabled={logout.isPending} onClick={logOut} className="flex min-h-11 items-center gap-2 text-sm disabled:opacity-50"><LogOut size={18} /> Log out</button>}
                     </div>
                   ) : <Link href="/login" onClick={logIn} className="btn btn-primary">Log in</Link>}
                   <ThemeToggle className="text-ink" />

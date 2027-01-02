@@ -2,23 +2,24 @@
 
 import { useParams } from 'next/navigation';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { Badge, Card, DataTable, dateTime, Details, label, Notice, PageHeader, Timeline } from '@/components/portal/ui';
-import { useRemote } from '@/hook/useRemote';
-import { useVariantNames } from '@/hook/useVariantNames';
-import type { StockTransfer } from '@/libs/api';
+import { Badge, Card, DataTable, dateTime, Details, label, PageHeader, Timeline } from '@/components/portal/ui';
+import ErrorState from '@/components/shared/ErrorState';
 import { Loading } from '@/components/ui/States';
+import { useVariantNames } from '@/hook/product.hook';
+import { useTransfer } from '@/hook/transfer.hook';
 
 export default function TransferPage() {
   const { transferId } = useParams<{ transferId: string }>();
-  const { business, branches } = usePortalAccess();
-  const variantName = useVariantNames(business?.id);
-  const { data, error, loading } = useRemote<StockTransfer>(business && `/businesses/${business.id}/stock-transfers/${transferId}`);
-  const branchName = (id: string) => branches.find((branch) => branch.id === id)?.name ?? `Branch ${id.slice(0, 8)}`;
+  const { branches } = usePortalAccess();
+  const variantName = useVariantNames();
+  const { data, isPending, error, refetch } = useTransfer(transferId);
+  const branchName = (branchId: string) => branches.find(({ id }) => id === branchId)?.name ?? `Branch ${branchId.slice(0, 8)}`;
+
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Stock transfer" title={data ? `${branchName(data.sourceBranchId)} → ${branchName(data.destinationBranchId)}` : 'Transfer'} back={{ href: '/portal/transfers', label: 'Back to transfers' }}>{data && <Badge value={data.status} />}</PageHeader>
-      <Notice error={error} />
-      {loading && <Loading label="Loading transfer…" />}
+      {isPending && <Loading label="Loading transfer…" />}
+      {!data && error && <ErrorState error={error} onRetry={() => void refetch()} className="text-[var(--portal-danger)]" />}
       {data && (
         <>
           <Card title="Request"><Details items={[['Requested', dateTime(data.createdAt)], ['Reason', data.reason], ['Decision note', data.decisionReason], ['Transfer ID', data.id]]} /></Card>

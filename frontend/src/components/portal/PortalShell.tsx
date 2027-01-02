@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardList, LayoutDashboard, LogOut, MapPin, Menu, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingCart, Sparkles, Store, Tags, Truck, UsersRound } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import ThemeToggle from '@/components/ui/ThemeToggle';
-import { useUnreadCount } from '@/hook/useNotifications';
+import { useUnreadCount } from '@/hook/notification.hook';
 import SearchSelect from '@/components/ui/SearchSelect';
 import StoreLogo from '@/components/ui/StoreLogo';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
@@ -202,7 +202,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
                 <Bell size={17} aria-hidden="true" />
                 {unread > 0 && <span className="absolute right-1 top-1 min-w-4 rounded-full bg-[var(--portal-solid-hover)] px-1 text-center text-[10px] font-bold leading-4 text-white">{unread > 99 ? '99+' : unread}</span>}
               </Link>
-              <button type="button" onClick={() => void access.signOut()} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)]" aria-label="Sign out">
+              <button type="button" disabled={access.signingOut} onClick={access.signOut} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)]" aria-label="Sign out">
                 <LogOut size={15} aria-hidden="true" />
                 <span className="hidden sm:inline">Sign out</span>
               </button>
@@ -210,7 +210,8 @@ export default function PortalShell({ children }: { children: React.ReactNode })
           </header>
 
           <main id="main" className="w-full flex-1 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
-            {pageContent}
+            {/* Another business starts with a fresh page, so nothing of the old one stays on it. */}
+            <Fragment key={access.selectedBusinessId}>{pageContent}</Fragment>
           </main>
         </div>
       </div>

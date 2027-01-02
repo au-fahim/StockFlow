@@ -1,86 +1,55 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
-import { api } from '@/libs/api';
-import { ORDER_EVENTS, onLive } from '@/libs/live';
-import { useAction, useData } from '@/hook/useApi';
-import { field, panel, small } from './ui';
+import ReturnRequestForm from '@/components/forms/ReturnRequestForm';
+import ErrorState from '@/components/shared/ErrorState';
 import { Empty, Loading } from '@/components/ui/States';
-
-interface Order {
-  id: string;
-  orderNumber: string;
-  status: string;
-  grandTotal: string;
-  placedAt: string;
-  returnStatus: string | null;
-  canPay: boolean;
-  canCancel: boolean;
-  canReturn: boolean;
-  items: { id: string; name: string; quantity: number; returnable: number }[];
-}
+import { useCancelOrder, useLiveOrders, useMyOrders } from '@/hook/order.hook';
+import { confirmAction } from '@/libs/confirm';
+import type { CustomerOrder } from '@/types/order.type';
+import { panel, small } from './ui';
 
 export default function OrderHistory() {
-  const { data, error, load } = useData<Order[]>('/me/orders');
-  const { run, busy } = useAction(load);
-  useEffect(() => onLive(ORDER_EVENTS, load), [load]);
+  const orders = useMyOrders();
+  const cancel = useCancelOrder();
   const [returning, setReturning] = useState<string | null>(null);
+  useLiveOrders();
 
-  const submitReturn = (order: Order) => (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const items = order.items
-      .map((i) => ({ orderItemId: i.id, quantity: Number(form.get(i.id) ?? 0) }))
-      .filter((i) => i.quantity > 0);
-    run(async () => {
-      if (!items.length) throw new Error('Choose at least one item');
-      await api('/returns', 'POST', { orderId: order.id, reason: form.get('reason'), items });
-      setReturning(null);
-    }, 'Return requested');
+  const confirmCancel = async (order: CustomerOrder) => {
+    if (await confirmAction(`Cancel order ${order.orderNumber}?`, 'Cancel order', true)) cancel.mutate(order.id);
   };
 
   return (
     <div className="space-y-4">
-      {error && <p role="alert" className={panel}>{error}</p>}
-      {!data && !error && <Loading label="Loading your orders…" className={panel} />}
-      {data?.length === 0 && <Empty icon={ShoppingBag} className={panel}>You have no orders yet. <Link href="/shop" className="font-medium text-ink underline">Browse the shop</Link></Empty>}
-      {data?.map((o) => (
-        <article key={o.id} className={`${panel} text-sm`}>
+      {orders.isPending && <Loading label="Loading your orders…" className={panel} />}
+      {orders.isError && !orders.data && <ErrorState error={orders.error} onRetry={() => void orders.refetch()} className={panel} />}
+      {orders.data?.length === 0 && <Empty icon={ShoppingBag} className={panel}>You have no orders yet. <Link href="/shop" className="font-medium text-ink underline">Browse the shop</Link></Empty>}
+      {orders.data?.map((order) => (
+        <article key={order.id} className={`${panel} text-sm`}>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-48">
-              <p className="font-bold"><Link href={`/dashboard/user/orders/${o.id}`} className="underline">{o.orderNumber}</Link> · ৳{o.grandTotal}</p>
-              <p>{o.items.map((i) => `${i.name} × ${i.quantity}`).join(', ')}</p>
+              <p className="font-bold"><Link href={`/dashboard/user/orders/${order.id}`} className="underline">{order.orderNumber}</Link> · ৳{order.grandTotal}</p>
+              <p>{order.items.map((item) => `${item.name} × ${item.quantity}`).join(', ')}</p>
               <p className="text-muted">
-                {new Date(o.placedAt).toLocaleDateString()} · {o.status.replaceAll('_', ' ')}
-                {o.returnStatus && ` · Return ${o.returnStatus}`}
+                {new Date(order.placedAt).toLocaleDateString()} · {order.status.replaceAll('_', ' ')}
+                {order.returnStatus && ` · Return ${order.returnStatus}`}
               </p>
             </div>
-            {o.canPay && <Link href={`/dashboard/user/orders/${o.id}`} className={small}>Pay now</Link>}
-            {o.canCancel && (
-              <button type="button" className={small} disabled={busy} onClick={() => run(() => api(`/me/orders/${o.id}/cancel`, 'POST'), 'Order cancelled')}>
-                Cancel order
+            {order.canPay && <Link href={`/dashboard/user/orders/${order.id}`} className={small}>Pay now</Link>}
+            {order.canCancel && (
+              <button type="button" className={small} disabled={cancel.isPending} onClick={() => void confirmCancel(order)}>
+                {cancel.isPending && cancel.variables === order.id ? 'Cancelling…' : 'Cancel order'}
               </button>
             )}
-            {o.canReturn && (
-              <button type="button" className={small} onClick={() => setReturning(returning === o.id ? null : o.id)}>
+            {order.canReturn && (
+              <button type="button" className={small} aria-expanded={returning === order.id} onClick={() => setReturning(returning === order.id ? null : order.id)}>
                 Request return
               </button>
             )}
           </div>
-          {returning === o.id && o.canReturn && (
-            <form onSubmit={submitReturn(o)} className="mt-4 space-y-3 border-t border-line pt-4">
-              {o.items.filter((i) => i.returnable > 0).map((i) => (
-                <label key={i.id} className="flex items-center gap-3">
-                  <span className="flex-1">{i.name}</span>
-                  <input name={i.id} type="number" min={0} max={i.returnable} defaultValue={i.returnable} className={`${field} !w-24`} />
-                </label>
-              ))}
-              <input name="reason" className={field} placeholder="Why are you returning it?" aria-label="Reason" required minLength={5} maxLength={300} />
-              <button type="submit" className="btn btn-primary" disabled={busy}>Send request</button>
-            </form>
-          )}
+          {returning === order.id && order.canReturn && <ReturnRequestForm order={order} onSent={() => setReturning(null)} />}
         </article>
       ))}
     </div>

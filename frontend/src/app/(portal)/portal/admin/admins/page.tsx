@@ -1,50 +1,41 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import AddAdminForm from '@/components/forms/AddAdminForm';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, PageHeader, primaryClass, ReasonDialog, text } from '@/components/portal/ui';
-import { useRemote, useSubmit } from '@/hook/useRemote';
-import { api, type BusinessMember } from '@/libs/api';
+import ReasonDialog from '@/components/portal/ReasonDialog';
+import { actionClass, Badge, Card, DataTable, dateTime, PageHeader, tableState } from '@/components/portal/ui';
+import { useChangeAdmin, useMembers, useSuspendAdmin } from '@/hook/member.hook';
 import { confirmAction } from '@/libs/confirm';
+import type { BusinessMember } from '@/types/member.type';
 
 export default function AdminsPage() {
-  const { business, membership } = usePortalAccess();
-  const base = business ? `/businesses/${business.id}` : null;
-  const admins = useRemote<BusinessMember[]>(base && `${base}/members?role=ADMIN`);
-  const { submit, busy } = useSubmit();
+  const { membership } = usePortalAccess();
+  const admins = useMembers({ role: 'ADMIN' });
+  const changeAdmin = useChangeAdmin();
+  const suspend = useSuspendAdmin();
   const [suspending, setSuspending] = useState<BusinessMember | null>(null);
+  const busy = changeAdmin.isPending || suspend.isPending;
 
-  const run = async (action: () => Promise<unknown>, success: string) => {
-    const done = await submit(action, success);
-    if (done) admins.reload();
-    return done;
-  };
-  const confirmed = async (question: string, action: () => Promise<unknown>, success: string, label: string) => {
-    if (await confirmAction(question, label, true)) void run(action, success);
-  };
-  const addAdmin = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const email = text(new FormData(form), 'email');
-    if ((await confirmAction(`Give ${email} full Admin access to this business?`, 'Make Admin')) && (await run(() => api(`${base}/admins`, 'POST', { email }), `${email} is now an Admin.`))) form.reset();
+  const confirmChange = async (member: BusinessMember, change: 'demote' | 'deactivate' | 'remove', question: string, action: string) => {
+    if (await confirmAction(question, action, true)) changeAdmin.mutate({ member, change });
   };
 
   const actions = (member: BusinessMember) => {
     if (member.id === membership?.id) return <span className="text-xs text-[var(--portal-muted)]">This is you</span>;
-    const path = `${base}/admins/${member.id}`;
-    const name = member.user.name;
+    const { name } = member.user;
     return (
       <div className="flex flex-wrap gap-1.5">
         {member.status === 'ACTIVE' && (
           <>
-            <button type="button" className={actionClass} disabled={busy} onClick={() => void confirmed(`Change ${name} from Admin to Manager? They will need a branch assignment.`, () => api(path, 'PATCH', { role: 'MANAGER' }), `${name} is now a Manager.`, 'Make Manager')}>Make Manager</button>
+            <button type="button" className={actionClass} disabled={busy} onClick={() => void confirmChange(member, 'demote', `Change ${name} from Admin to Manager? They will need a branch assignment.`, 'Make Manager')}>Make Manager</button>
             <button type="button" className={actionClass} disabled={busy} onClick={() => setSuspending(member)}>Suspend</button>
-            <button type="button" className={actionClass} disabled={busy} onClick={() => void confirmed(`Deactivate ${name}? They will lose Admin access.`, () => api(`${path}/deactivate`, 'POST'), `${name} was deactivated.`, 'Deactivate')}>Deactivate</button>
+            <button type="button" className={actionClass} disabled={busy} onClick={() => void confirmChange(member, 'deactivate', `Deactivate ${name}? They will lose Admin access.`, 'Deactivate')}>Deactivate</button>
           </>
         )}
-        {member.status === 'SUSPENDED' && <button type="button" className={actionClass} disabled={busy} onClick={() => void run(() => api(`${path}/reactivate`, 'POST'), `${name} was reactivated.`)}>Reactivate</button>}
-        {member.status !== 'REMOVED' && <button type="button" className={`${actionClass} text-red-700!`} disabled={busy} onClick={() => void confirmed(`Remove ${name} from this business? To give access back you must add them again.`, () => api(path, 'DELETE'), `${name} was removed.`, 'Remove')}>Remove</button>}
+        {member.status === 'SUSPENDED' && <button type="button" className={actionClass} disabled={busy} onClick={() => changeAdmin.mutate({ member, change: 'reactivate' })}>Reactivate</button>}
+        {member.status !== 'REMOVED' && <button type="button" className={`${actionClass} text-red-700!`} disabled={busy} onClick={() => void confirmChange(member, 'remove', `Remove ${name} from this business? To give access back you must add them again.`, 'Remove')}>Remove</button>}
       </div>
     );
   };
@@ -52,17 +43,11 @@ export default function AdminsPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Admin management" title="Admins" description="Admins can manage every branch. A business must always keep at least one active Admin." />
-      <Card title="Add an Admin" description="The person must already have an account.">
-        <form onSubmit={(event) => void addAdmin(event)} className="flex flex-wrap items-end gap-3 p-5">
-          <Field label="Account email" className="min-w-64 flex-1"><input name="email" type="email" required className={inputClass} /></Field>
-          <button type="submit" className={primaryClass} disabled={busy}>Add Admin</button>
-        </form>
-      </Card>
+      <Card title="Add an Admin" description="The person must already have an account."><AddAdminForm /></Card>
       <Card title="Admin accounts">
         <DataTable
+          {...tableState(admins)}
           columns={['Admin', 'Status', 'Joined', 'Actions']}
-          loading={admins.loading}
-          error={admins.error}
           empty="No Admin accounts found."
           rows={(admins.data ?? []).map((member) => ({
             key: member.id,
@@ -79,9 +64,9 @@ export default function AdminsPage() {
         <ReasonDialog
           title={`Suspend ${suspending.user.name}`}
           description="They lose access to the whole business until an Admin reactivates them."
-          busy={busy}
+          busy={suspend.isPending}
           onClose={() => setSuspending(null)}
-          onSubmit={(reason) => void run(() => api(`${base}/admins/${suspending.id}/suspend`, 'POST', { reason }), `${suspending.user.name} was suspended.`).then((done) => { if (done) setSuspending(null); })}
+          onSubmit={(reason) => suspend.mutate({ member: { id: suspending.id, name: suspending.user.name }, reason }, { onSuccess: () => setSuspending(null) })}
         />
       )}
     </div>

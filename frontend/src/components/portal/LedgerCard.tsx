@@ -1,45 +1,31 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
-import { Card, DataTable, dateTime, Field, inputClass, label, Pager, primaryClass, text, toIso } from '@/components/portal/ui';
-import { useRemote } from '@/hook/useRemote';
-import type { LedgerEntry, MovementType } from '@/libs/api';
-import SearchSelect from '@/components/ui/SearchSelect';
+import { useState } from 'react';
+import LedgerFilterForm from '@/components/forms/LedgerFilterForm';
+import { Card, DataTable, dateTime, label, Pager, tableState } from '@/components/portal/ui';
+import { useStockLedger } from '@/hook/inventory.hook';
+import { useVariantNames } from '@/hook/product.hook';
+import type { LedgerFilters } from '@/types/inventory.type';
 
-const movements: MovementType[] = ['PURCHASE_RECEIPT', 'POS_SALE', 'ORDER_RESERVATION', 'RESERVATION_RELEASE', 'TRANSFER_DISPATCH', 'TRANSFER_RECEIPT', 'RETURN_RESTOCK', 'STOCK_ADJUSTMENT'];
+/** Permanent stock history of one branch, or of one variant there. Mount with a key per branch so paging restarts. */
+export default function LedgerCard({ branchId, variantId }: { branchId: string; variantId?: string }) {
+  const [view, setView] = useState<Omit<LedgerFilters, 'limit'>>({ page: 1 });
+  const entries = useStockLedger(branchId, { ...view, variantId });
+  const variantName = useVariantNames();
 
-/** Permanent stock history of one branch. Mount with a key per branch so paging restarts. */
-export default function LedgerCard({ path, variantId, variantName }: { path: string; variantId?: string; variantName?: (id: string) => string }) {
-  const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState<Record<string, string>>({});
-  const query = new URLSearchParams({ page: String(page), limit: '25', ...filters, ...(variantId ? { variantId } : {}) });
-  const entries = useRemote<LedgerEntry[]>(`${path}?${query}`);
-  const search = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const values = { movementType: text(form, 'movementType'), from: toIso(form.get('from')) ?? '', to: toIso(form.get('to')) ?? '' };
-    setFilters(Object.fromEntries(Object.entries(values).filter(([, value]) => value)));
-    setPage(1);
-  };
   return (
     <Card title="Stock movements" description="Every change to stock, newest first. Entries cannot be edited.">
-      <form onSubmit={search} className="grid items-end gap-3 border-b p-5 sm:grid-cols-4">
-        <Field label="Movement"><SearchSelect name="movementType" className={inputClass} options={[{ value: '', label: 'All movements' }, ...movements.map((item) => ({ value: item, label: label(item) }))]} /></Field>
-        <Field label="From"><input name="from" type="datetime-local" className={inputClass} /></Field>
-        <Field label="To"><input name="to" type="datetime-local" className={inputClass} /></Field>
-        <button type="submit" className={primaryClass}>Apply</button>
-      </form>
+      <LedgerFilterForm onApply={(filters) => setView({ ...filters, page: 1 })} />
       <DataTable
-        columns={['Time', ...(variantName ? ['Product'] : []), 'Movement', 'Change', 'Reason', 'Source']}
-        loading={entries.loading}
-        error={entries.error}
+        {...tableState(entries)}
+        columns={['Time', ...(variantId ? [] : ['Product']), 'Movement', 'Change', 'Reason', 'Source']}
         empty="No stock movements match."
-        rows={(entries.data ?? []).map((entry) => ({
+        rows={(entries.data?.data ?? []).map((entry) => ({
           key: entry.id,
           cells: [
             dateTime(entry.createdAt),
-            ...(variantName ? [<Link key="variant" href={`/portal/inventory/variants/${entry.variantId}`} className="font-semibold text-[var(--portal-ink)] hover:underline">{variantName(entry.variantId)}</Link>] : []),
+            ...(variantId ? [] : [<Link key="variant" href={`/portal/inventory/variants/${entry.variantId}`} className="font-semibold text-[var(--portal-ink)] hover:underline">{variantName(entry.variantId)}</Link>]),
             label(entry.movementType),
             <span key="delta" className={`font-semibold ${entry.quantityDelta < 0 ? 'text-amber-700' : 'text-emerald-700'}`}>{entry.quantityDelta > 0 ? '+' : ''}{entry.quantityDelta}</span>,
             entry.reason ?? '—',
@@ -47,7 +33,7 @@ export default function LedgerCard({ path, variantId, variantName }: { path: str
           ],
         }))}
       />
-      <Pager meta={entries.meta} onPage={setPage} />
+      <Pager meta={entries.data?.meta ?? null} onPage={(page) => setView((current) => ({ ...current, page }))} />
     </Card>
   );
 }
