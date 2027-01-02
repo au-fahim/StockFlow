@@ -14,6 +14,7 @@ import HeroBanner from './HeroBanner';
 import StoreName from './StoreName';
 
 const FALLBACK_SIZE = 8;
+const RECENTLY_VIEWED_SIZE = 8;
 const wrapper = 'container mx-auto px-4 py-12 sm:px-6';
 const grid = 'grid grid-cols-2 gap-4 md:grid-cols-4';
 const sections: { name: HomeSectionName; title: string }[] = [
@@ -58,7 +59,7 @@ function ProductGroup({ title, products }: { title: string; products: StoreProdu
 
 function RecentlyViewed({ products }: { products: StoreProduct[] }) {
   const [ids] = useState(getLastViewed);
-  const viewed = pick(ids, products);
+  const viewed = pick(ids, products).slice(0, RECENTLY_VIEWED_SIZE);
   if (!viewed.length) return null;
   return (
     <section className={wrapper}>
