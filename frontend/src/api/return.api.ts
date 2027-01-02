@@ -1,14 +1,15 @@
-import { api } from '@/libs/api';
+import { api, apiPage, type Paging } from '@/libs/api';
 import type { ReturnRequestInput } from '@/schemas/order.schema';
 import type { InspectedItem } from '@/schemas/return.schema';
 import type { ReturnRequest } from '@/types/return.type';
+import { toQuery } from '@/utils/query';
 
-export const getMyReturns = () => api<ReturnRequest[]>('/returns?mine=true');
+export const getMyReturns = (paging: Paging) => apiPage<ReturnRequest[]>(`/returns?${toQuery({ mine: true, ...paging })}`);
 
 export const requestReturn = (request: ReturnRequestInput) => api('/returns', 'POST', request);
 
-/** The latest 100 that the person may see, of all their businesses. */
-export const getReturns = () => api<ReturnRequest[]>('/returns');
+/** The returns of a business at the branches the person may see. */
+export const getReturns = (businessId: string, paging: Paging) => apiPage<ReturnRequest[]>(`/returns?${toQuery({ businessId, ...paging })}`);
 
 export const inspectReturn = (returnId: string, items: InspectedItem[]) => api(`/returns/${returnId}/inspect`, 'POST', { items });
 

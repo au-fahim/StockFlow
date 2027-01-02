@@ -56,7 +56,9 @@ export const footerNav = {
 
 export const mainNav = [
   { label: 'Home', href: '/' },
-  { label: 'About Us', href: '/about' },
   { label: 'Shop', href: '/shop' },
+  { label: 'About Us', href: '/about' },
   { label: 'Contact Us', href: '/contact' },
 ];
+
+export const isCurrentPage = (pathname: string, href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));

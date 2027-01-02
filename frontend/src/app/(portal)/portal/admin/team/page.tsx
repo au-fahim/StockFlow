@@ -50,7 +50,7 @@ export default function TeamPage() {
         {everyone.isPending && <Loading label="Loading team members…" />}
         {everyone.isError && !everyone.data && <ErrorState error={everyone.error} onRetry={() => void everyone.refetch()} className="p-5 text-[var(--portal-danger)] sm:px-6" />}
         {visible?.length === 0 && <div className="px-6 py-12 text-center"><h3 className="font-semibold text-[var(--portal-ink)]">No matching team accounts</h3><p className="mt-1 text-sm text-[var(--portal-muted)]">Create a Manager or Staff account to get started.</p></div>}
-        {visible && visible.length > 0 && <TeamTable members={visible} />}
+        {visible && visible.length > 0 && <TeamTable members={visible} filter={`${role} ${query}`} />}
       </section>
     </div>
   );

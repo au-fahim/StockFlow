@@ -1,10 +1,11 @@
 import httpStatus from 'http-status';
 import { isIP } from 'node:net';
-import { Prisma } from '../../../generated/prisma/client.js';
+import { Prisma, type ProductDraftStatus } from '../../../generated/prisma/client.js';
 import config from '../../config';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
+import { type IPaging, pageOf } from '../../utils/paging';
 import { slugFromName } from '../../utils/slug';
 import { storeBusiness } from '../../utils/store';
 import type { IAuthUser } from '../../middlewares/auth';
@@ -96,9 +97,18 @@ export async function getJob(auth: IAuthUser, jobId: string) {
   return row;
 }
 
-export async function listDrafts(auth: IAuthUser) {
+export async function listDrafts(auth: IAuthUser, paging: IPaging, status?: ProductDraftStatus) {
   const { business, member } = await membership(auth);
-  return prisma.productDraft.findMany({ where: { businessId: business.id, ...(member.role === 'ADMIN' || member.role === 'MANAGER' ? {} : { requestedByUserId: auth.userId }) }, orderBy: { createdAt: 'desc' }, take: 100 });
+  const where: Prisma.ProductDraftWhereInput = {
+    businessId: business.id,
+    ...(member.role === 'ADMIN' || member.role === 'MANAGER' ? {} : { requestedByUserId: auth.userId }),
+    ...(status ? { status } : {}),
+  };
+  const [items, total] = await Promise.all([
+    prisma.productDraft.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...pageOf(paging) }),
+    prisma.productDraft.count({ where }),
+  ]);
+  return { items, total };
 }
 
 async function ownedDraft(auth: IAuthUser, draftId: string) {

@@ -2,6 +2,7 @@ import status from 'http-status';
 import { prisma } from '../../lib/prisma';
 import { emitToUser } from '../../lib/realtime';
 import AppError from '../../utils/appError';
+import { type IPaging, pageOf } from '../../utils/paging';
 
 export interface INewNotification {
   businessId: string;
@@ -33,13 +34,13 @@ const branchUserIds = async (businessId: string, branchId: string) => {
   return members.map((m) => m.userId);
 };
 
-const list = (userId: string, page: number) =>
-  prisma.notification.findMany({
-    where: { userId },
-    orderBy: { createdAt: 'desc' },
-    skip: (page - 1) * 20,
-    take: 20,
-  });
+const list = async (userId: string, paging: IPaging) => {
+  const [items, total] = await Promise.all([
+    prisma.notification.findMany({ where: { userId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...pageOf(paging) }),
+    prisma.notification.count({ where: { userId } }),
+  ]);
+  return { items, total };
+};
 
 const unreadCount = (userId: string) =>
   prisma.notification.count({ where: { userId, readAt: null } });

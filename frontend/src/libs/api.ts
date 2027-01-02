@@ -15,6 +15,12 @@ export interface PageMeta {
 /** True when the server no longer knows the person, even after renewing the session. */
 export const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
 
+/** Which part of a list to load. */
+export interface Paging {
+  page: number;
+  limit: number;
+}
+
 interface Envelope<T> {
   data: T;
   meta?: PageMeta;

@@ -5,6 +5,7 @@ import { cached } from '../../lib/cache';
 import { prisma } from '../../lib/prisma';
 import type { IAuthUser } from '../../middlewares/auth';
 import AppError from '../../utils/appError';
+import { type IPaging, pageOf } from '../../utils/paging';
 import { storeBusiness } from '../../utils/store';
 import { returnDays } from '../returns/return.service';
 import { z } from 'zod';
@@ -173,12 +174,14 @@ const reply = async (message: string, auth?: IAuthUser, conversationId?: string)
   return { conversationId: conversation?.id ?? null, reply: text };
 };
 
-const list = (userId: string) =>
-  prisma.aiConversation.findMany({
-    where: { userId, closedAt: null },
-    orderBy: { createdAt: 'desc' },
-    take: 20,
-  });
+const list = async (userId: string, paging: IPaging) => {
+  const where = { userId, closedAt: null };
+  const [items, total] = await Promise.all([
+    prisma.aiConversation.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...pageOf(paging) }),
+    prisma.aiConversation.count({ where }),
+  ]);
+  return { items, total };
+};
 
 const close = async (userId: string, id: string) => {
   await ownConversation(userId, id);

@@ -1,13 +1,15 @@
+import type { Paging } from '@/libs/api';
 import type { AuditFilters } from '@/types/audit.type';
 import type { BusinessOrderFilters } from '@/types/business-order.type';
 import type { BranchStatus } from '@/types/business.type';
 import type { CheckoutItem, CheckoutRequest } from '@/types/checkout.type';
 import type { AdjustmentFilters, LedgerFilters } from '@/types/inventory.type';
+import type { DraftFilters } from '@/types/draft.type';
 import type { MemberFilters } from '@/types/member.type';
 import type { GoodsReceiptFilters, PurchaseOrderFilters } from '@/types/procurement.type';
 import type { PosProductFilters } from '@/types/pos.type';
 import type { ProductListFilters } from '@/types/product.type';
-import type { InventoryReportFilters, ReportFilters } from '@/types/report.type';
+import type { InventoryReportFilters, ProductsReportFilters, ReportFilters } from '@/types/report.type';
 import type { ProductFilters } from '@/types/storefront.type';
 import type { TransferFilters } from '@/types/transfer.type';
 
@@ -49,8 +51,9 @@ export const checkoutKeys = {
 
 export const orderKeys = {
   all: ['orders'] as const,
-  mine: () => [...orderKeys.all, 'mine'] as const,
-  payments: (orderId: string) => [...orderKeys.all, orderId, 'payments'] as const,
+  list: (paging: Paging) => [...orderKeys.all, 'list', paging] as const,
+  detail: (orderId: string) => [...orderKeys.all, orderId] as const,
+  payments: (orderId: string) => [...orderKeys.detail(orderId), 'payments'] as const,
 };
 
 /** Apart from the orders, so reloading those never asks the payment provider again. */
@@ -61,19 +64,20 @@ export const paymentKeys = {
 
 export const returnKeys = {
   all: ['returns'] as const,
-  mine: () => [...returnKeys.all, 'mine'] as const,
+  mine: (paging: Paging) => [...returnKeys.all, 'mine', paging] as const,
 };
 
 export const notificationKeys = {
   all: ['notifications'] as const,
   unreadCount: () => [...notificationKeys.all, 'unread-count'] as const,
   lists: () => [...notificationKeys.all, 'list'] as const,
-  list: (page: number) => [...notificationKeys.lists(), { page }] as const,
+  list: (paging: Paging) => [...notificationKeys.lists(), paging] as const,
 };
 
 export const assistantKeys = {
   all: ['assistant'] as const,
   conversations: () => [...assistantKeys.all, 'conversations'] as const,
+  conversationList: (paging: Paging) => [...assistantKeys.conversations(), paging] as const,
 };
 
 /** Everything of one business sits below its own key, so opening another portal page checks all of it again. */
@@ -100,7 +104,7 @@ export const businessKeys = {
   categories: (businessId: string) => [...businessKeys.detail(businessId), 'categories'] as const,
   categoryList: (businessId: string, activeOnly: boolean) => [...businessKeys.categories(businessId), { activeOnly }] as const,
   drafts: (businessId: string) => [...businessKeys.detail(businessId), 'drafts'] as const,
-  draftList: (businessId: string) => [...businessKeys.drafts(businessId), 'list'] as const,
+  draftList: (businessId: string, filters: DraftFilters) => [...businessKeys.drafts(businessId), 'list', filters] as const,
   draft: (businessId: string, draftId: string) => [...businessKeys.drafts(businessId), draftId] as const,
   draftJob: (businessId: string, jobId: string | undefined) => [...businessKeys.drafts(businessId), 'job', jobId] as const,
   /** Quantities, movements and adjustment requests. */
@@ -131,9 +135,11 @@ export const businessKeys = {
   orderReceipt: (businessId: string, orderId: string) => [...businessKeys.order(businessId, orderId), 'receipt'] as const,
   posSummary: (businessId: string, branchId: string) => [...businessKeys.orders(businessId), 'pos-summary', branchId] as const,
   returns: (businessId: string) => [...businessKeys.detail(businessId), 'returns'] as const,
+  returnList: (businessId: string, paging: Paging) => [...businessKeys.returns(businessId), 'list', paging] as const,
   refunds: (businessId: string) => [...businessKeys.detail(businessId), 'refunds'] as const,
+  refundList: (businessId: string, paging: Paging) => [...businessKeys.refunds(businessId), 'list', paging] as const,
   /** The summaries on the dashboard, and the reports. */
-  report: (businessId: string, name: string, filters: ReportFilters | InventoryReportFilters) => [...businessKeys.detail(businessId), 'reports', name, filters] as const,
+  report: (businessId: string, name: string, filters: ReportFilters | InventoryReportFilters | ProductsReportFilters) => [...businessKeys.detail(businessId), 'reports', name, filters] as const,
   auditLogs: (businessId: string) => [...businessKeys.detail(businessId), 'audit-logs'] as const,
   auditLogList: (businessId: string, filters: AuditFilters) => [...businessKeys.auditLogs(businessId), 'list', filters] as const,
   auditLog: (businessId: string, auditLogId: string) => [...businessKeys.auditLogs(businessId), auditLogId] as const,

@@ -1,15 +1,19 @@
 'use client';
 
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import * as draftApi from '@/api/draft.api';
 import { usePortalBusiness } from '@/components/portal/PortalAccess';
 import { usePortalMutation } from '@/hook/portal-mutation.hook';
 import { businessKeys, storefrontKeys } from '@/libs/query-keys';
 import type { ApproveDraftInput, DraftContentInput, GenerateDraftInput } from '@/schemas/draft.schema';
+import type { DraftFilters } from '@/types/draft.type';
 
-export function useDrafts() {
+const PAGE_SIZE = 20;
+
+export function useDrafts(wanted: Omit<DraftFilters, 'limit'>) {
   const { id } = usePortalBusiness();
-  return useQuery({ queryKey: businessKeys.draftList(id), queryFn: draftApi.getDrafts });
+  const filters = { ...wanted, limit: PAGE_SIZE };
+  return useQuery({ queryKey: businessKeys.draftList(id, filters), queryFn: () => draftApi.getDrafts(filters), placeholderData: keepPreviousData });
 }
 
 export function useDraft(draftId: string) {

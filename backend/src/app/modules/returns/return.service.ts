@@ -7,6 +7,7 @@ import { Prisma } from '../../../generated/prisma/client';
 import { type IAuthUser, requireMember } from '../../middlewares/auth';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
+import { type IPaging, pageOf } from '../../utils/paging';
 import { CustomerService } from '../customers/customer.service';
 import { NotificationService } from '../notifications/notification.service';
 import { releaseReservation, restock } from './return.stock';
@@ -51,18 +52,13 @@ const audit = (
 const withinWindow = (completedAt: Date | null, days: number) =>
   !!completedAt && Date.now() - completedAt.getTime() <= days * 86_400_000;
 
-/** The customer's own orders with what they can still do with each one. */
-const myOrders = async (userId: string) => {
-  const customer = await CustomerService.ownProfile(userId);
-  const business = await prisma.business.findUniqueOrThrow({ where: { id: customer.businessId } });
-  const orders = await prisma.order.findMany({
-    where: { customerId: customer.id },
-    include: { items: true, payments: { select: { method: true, status: true } } },
-    orderBy: { placedAt: 'desc' },
-    take: 50,
-  });
+const orderParts = { items: true, payments: { select: { method: true, status: true } } } satisfies Prisma.OrderInclude;
+
+/** Orders of one customer with what they can still do with each one. */
+const describeOrders = async (businessId: string, orders: Prisma.OrderGetPayload<{ include: typeof orderParts }>[]) => {
+  const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId } });
   const requests = await prisma.returnRequest.findMany({
-    where: { customerId: customer.id },
+    where: { orderId: { in: orders.map(({ id }) => id) } },
     include: { items: true },
     orderBy: { createdAt: 'desc' },
   });
@@ -96,6 +92,27 @@ const myOrders = async (userId: string) => {
         items.some((i) => i.returnable > 0),
     };
   });
+};
+
+const myOrders = async (userId: string, paging: IPaging, orderNumber?: string) => {
+  const customer = await CustomerService.ownProfile(userId);
+  const where: Prisma.OrderWhereInput = {
+    customerId: customer.id,
+    ...(orderNumber ? { orderNumber: orderNumber.toUpperCase() } : {}),
+  };
+  const [orders, total] = await Promise.all([
+    prisma.order.findMany({ where, include: orderParts, orderBy: [{ placedAt: 'desc' }, { id: 'desc' }], ...pageOf(paging) }),
+    prisma.order.count({ where }),
+  ]);
+  return { items: await describeOrders(customer.businessId, orders), total };
+};
+
+const myOrder = async (userId: string, orderId: string) => {
+  const customer = await CustomerService.ownProfile(userId);
+  const order = await prisma.order.findFirst({ where: { id: orderId, customerId: customer.id }, include: orderParts });
+  if (!order) throw notFound('Order');
+  const [described] = await describeOrders(customer.businessId, [order]);
+  return described;
 };
 
 const cancelOrder = async (userId: string, orderId: string) => {
@@ -200,12 +217,14 @@ const create = async (userId: string, payload: z.infer<typeof createReturnSchema
   return row;
 };
 
+const memberScope = ({ businessId, role, branchIds }: IAuthUser['memberships'][number]): Prisma.ReturnRequestWhereInput => ({
+  businessId,
+  ...(role !== 'ADMIN' ? { branchId: { in: branchIds } } : {}),
+});
+
 /** Staff see authorized businesses/branches; customers see their own requests. */
 const scope = async (auth: IAuthUser, mine = false) => {
-  const scopes: Prisma.ReturnRequestWhereInput[] = (mine ? [] : auth.memberships).map((member) => ({
-    businessId: member.businessId,
-    ...(member.role !== 'ADMIN' ? { branchId: { in: member.branchIds } } : {}),
-  }));
+  const scopes = (mine ? [] : auth.memberships).map(memberScope);
   const customer = await prisma.customerProfile.findFirst({
     where: { userId: auth.userId },
     select: { id: true },
@@ -215,13 +234,12 @@ const scope = async (auth: IAuthUser, mine = false) => {
   return { OR: scopes };
 };
 
-const list = async (auth: IAuthUser, mine = false) => {
-  const rows = await prisma.returnRequest.findMany({
-    where: await scope(auth, mine),
-    include: { items: true },
-    orderBy: { createdAt: 'desc' },
-    take: 100,
-  });
+const list = async (auth: IAuthUser, paging: IPaging, { mine, businessId }: { mine: boolean; businessId?: string | undefined }) => {
+  const where = businessId && !mine ? memberScope(requireMember(auth, [...ANY_STAFF], businessId)) : await scope(auth, mine);
+  const [rows, total] = await Promise.all([
+    prisma.returnRequest.findMany({ where, include: { items: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...pageOf(paging) }),
+    prisma.returnRequest.count({ where }),
+  ]);
   const orders = await prisma.order.findMany({
     where: {
       id: { in: rows.map((r) => r.orderId) },
@@ -229,7 +247,7 @@ const list = async (auth: IAuthUser, mine = false) => {
     },
     include: { items: true },
   });
-  return rows.map((r) => {
+  const items = rows.map((r) => {
     const order = orders.find((o) => o.id === r.orderId);
     return {
       ...r,
@@ -240,6 +258,7 @@ const list = async (auth: IAuthUser, mine = false) => {
       })),
     };
   });
+  return { items, total };
 };
 
 const get = async (auth: IAuthUser, id: string) => {
@@ -402,28 +421,33 @@ const complete = async (auth: IAuthUser, id: string) => {
 };
 
 /* Refunds: business-wide, so Admins only. */
-const listRefunds = async (auth: IAuthUser) => {
+const listRefunds = async (auth: IAuthUser, paging: IPaging, businessId?: string) => {
   const businessIds = auth.memberships
-    .filter((membership) => membership.role === 'ADMIN')
+    .filter((membership) => membership.role === 'ADMIN' && (!businessId || membership.businessId === businessId))
     .map((membership) => membership.businessId);
   if (businessIds.length === 0) throw new AppError(status.FORBIDDEN, 'Not allowed');
-  const rows = await prisma.refund.findMany({
-    where: { businessId: { in: businessIds } },
-    include: { payment: { select: { id: true, method: true, status: true, provider: true } } },
-    orderBy: { createdAt: 'desc' },
-    take: 100,
-  });
+  const where = { businessId: { in: businessIds } };
+  const [rows, total] = await Promise.all([
+    prisma.refund.findMany({
+      where,
+      include: { payment: { select: { id: true, method: true, status: true, provider: true } } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      ...pageOf(paging),
+    }),
+    prisma.refund.count({ where }),
+  ]);
   const orders = await prisma.order.findMany({
     where: {
       id: { in: rows.map((row) => row.orderId) },
       businessId: { in: businessIds },
     },
   });
-  return rows.map((r) => ({
+  const items = rows.map((r) => ({
     ...r,
     amount: r.amount.toFixed(2),
     orderNumber: orders.find((o) => o.id === r.orderId)?.orderNumber,
   }));
+  return { items, total };
 };
 
 const getRefund = async (auth: IAuthUser, id: string) => {
@@ -543,6 +567,7 @@ const moveRefund = async (
 
 export const ReturnService = {
   myOrders,
+  myOrder,
   cancelOrder,
   create,
   list,

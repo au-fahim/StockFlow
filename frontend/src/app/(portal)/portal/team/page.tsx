@@ -55,6 +55,7 @@ function BranchTeam({ branch, requireEnd }: { branch: Branch; requireEnd: boolea
           {...tableState(team)}
           columns={['Member', 'Role', 'Assigned from', 'Until', 'Actions']}
           empty="Nobody is assigned to this branch."
+          pageSize={20}
           rows={(team.data ?? []).filter((item) => item.status === 'ACTIVE').map(({ id, activeFrom, activeTo, businessMember: { user, role, status, id: memberId } }) => {
             const member = { id: memberId, name: user.name };
             return {

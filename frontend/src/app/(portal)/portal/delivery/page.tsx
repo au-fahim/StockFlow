@@ -33,6 +33,7 @@ function DeliveryPolicies({ branch, branches }: { branch: Branch | null; branche
           {...tableState(policies)}
           columns={['Policy', 'Applies to', 'Area', 'Fee', 'Schedule', 'Status', 'Actions']}
           empty="No delivery policies yet."
+          pageSize={20}
           rows={(policies.data ?? []).map((item) => ({
             key: item.id,
             cells: [

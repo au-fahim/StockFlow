@@ -17,6 +17,7 @@ export default function BranchActivity({ title, summary }: { title: string; summ
         {...tableState(summary)}
         columns={['Branch', 'Orders', 'Gross sales', 'Low stock']}
         empty="No report activity is available for this period."
+        pageSize={10}
         rows={(summary.data?.items ?? []).map(({ id, name, code, orders, grossSales, lowStockVariants }) => ({
           key: id,
           cells: [
