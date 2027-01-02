@@ -64,7 +64,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
       <Link href="/dashboard/user/orders" className="inline-flex min-h-11 items-center font-medium underline">Back to my orders</Link>
       {isPending && <Loading label="Loading order…" className="py-2" />}
       {error && order === undefined && <ErrorState error={error} onRetry={() => void refetch()} className={panel} />}
-      {order === null && <p className={panel}>This order was not found among your latest orders.</p>}
+      {order === null && <p className={panel}>This order was not found in your account.</p>}
       {order && (
         <>
           <section className={panel}>

@@ -63,7 +63,7 @@ export default function BranchesPage() {
             <p className="mt-1 text-sm text-[var(--portal-muted)]">Create a branch to start setting up your locations.</p>
           </div>
         )}
-        {visible && visible.length > 0 && <BranchTable branches={visible} onEdit={({ id }) => setEditingId((open) => (open === id ? null : id))} />}
+        {visible && visible.length > 0 && <BranchTable branches={visible} filter={filter} onEdit={({ id }) => setEditingId((open) => (open === id ? null : id))} />}
       </section>
 
       {editing && (

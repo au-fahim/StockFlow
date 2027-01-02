@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import * as assistantApi from '@/api/assistant.api';
 import { notify } from '@/libs/notify';
@@ -14,8 +14,11 @@ interface Chat {
 
 const newChat: Chat = { conversationId: null, lines: [] };
 
-export function useConversations() {
-  return useQuery({ queryKey: assistantKeys.conversations(), queryFn: assistantApi.getConversations, staleTime: 0 });
+const PAGE_SIZE = 10;
+
+export function useConversations(page: number) {
+  const paging = { page, limit: PAGE_SIZE };
+  return useQuery({ queryKey: assistantKeys.conversationList(paging), queryFn: () => assistantApi.getConversations(paging), placeholderData: keepPreviousData, staleTime: 0 });
 }
 
 export function useDeleteConversation() {

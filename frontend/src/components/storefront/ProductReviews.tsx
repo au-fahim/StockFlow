@@ -5,10 +5,12 @@ import { useState } from 'react';
 import { MessageSquare, Star } from 'lucide-react';
 import ReviewForm from '@/components/forms/ReviewForm';
 import ErrorState from '@/components/shared/ErrorState';
+import PageButtons from '@/components/shared/PageButtons';
 import { Empty, Loading } from '@/components/ui/States';
 import { useSession } from '@/hook/auth.hook';
 import { useMyReview, useProductReviews, useRetryShop } from '@/hook/storefront.hook';
 import type { StoreProduct } from '@/types/storefront.type';
+import { pageMeta } from '@/utils/pages';
 
 const PAGE_SIZE = 10;
 
@@ -42,7 +44,7 @@ export default function ProductReviews({ product }: { product: Pick<StoreProduct
       <h2 id="reviews-title" className="font-display text-3xl">Reviews</h2>
       {data && data.average !== null && <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><Stars value={data.average} /><strong>{data.average.toFixed(1)}</strong><span className="text-muted">from {data.count} {data.count === 1 ? 'review' : 'reviews'}</span></p>}
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div>
+        <div data-paged className="scroll-mt-24">
           {reviews.isPending && <Loading label="Loading reviews…" className="py-2" />}
           {reviews.isError && !data && <ErrorState error={reviews.error} onRetry={retry} className="text-red-700" />}
           {data?.count === 0 && <Empty icon={MessageSquare} className="rounded-2xl bg-well">No reviews yet.</Empty>}
@@ -54,12 +56,7 @@ export default function ProductReviews({ product }: { product: Pick<StoreProduct
               </li>
             ))}
           </ul>
-          {data && data.count > PAGE_SIZE && (
-            <div className="mt-4 flex items-center gap-3 text-sm">
-              <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} className="btn btn-outline disabled:opacity-50">Newer</button>
-              <button type="button" disabled={page * PAGE_SIZE >= data.count} onClick={() => setPage(page + 1)} className="btn btn-outline disabled:opacity-50">Older</button>
-            </div>
-          )}
+          <PageButtons label="Pages of reviews" meta={data && pageMeta(page, PAGE_SIZE, data.count)} onPage={setPage} />
         </div>
         <div className="text-sm"><MyReviewPanel product={product} onChanged={() => setPage(1)} /></div>
       </div>

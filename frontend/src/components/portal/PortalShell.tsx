@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useState } from 'react';
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardList, LayoutDashboard, LogOut, MapPin, Menu, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingCart, Sparkles, Store, Tags, Truck, UsersRound } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Boxes, Building2, ClipboardList, LayoutDashboard, LogOut, MapPin, Menu, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingCart, Sparkles, Store, Tags, Truck, UsersRound } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
+import NotificationMenu from '@/components/shared/NotificationMenu';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import ThemeToggle from '@/components/ui/ThemeToggle';
-import { useUnreadCount } from '@/hook/notification.hook';
 import SearchSelect from '@/components/ui/SearchSelect';
 import StoreLogo from '@/components/ui/StoreLogo';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
@@ -101,7 +101,6 @@ export default function PortalShell({ children }: { children: React.ReactNode })
   const access = usePortalAccess();
   const { name: brandName } = usePortalBrand();
   const needsBranch = access.membership?.role !== 'ADMIN';
-  const unread = useUnreadCount(Boolean(access.me));
   const [menuOpen, setMenuOpen] = useState(false);
 
   let pageContent = children;
@@ -198,10 +197,12 @@ export default function PortalShell({ children }: { children: React.ReactNode })
               )}
               {access.membership && <span className="hidden rounded-full bg-[var(--portal-green-soft)] px-3 py-2 text-[11px] font-semibold text-[var(--portal-ink)] sm:inline">{access.membership.role}</span>}
               <ThemeToggle className="rounded-xl! text-[var(--portal-muted)]" />
-              <Link href="/portal/notifications" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} className="relative inline-flex size-11 items-center justify-center rounded-xl text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)]">
-                <Bell size={17} aria-hidden="true" />
-                {unread > 0 && <span className="absolute right-1 top-1 min-w-4 rounded-full bg-[var(--portal-solid-hover)] px-1 text-center text-[10px] font-bold leading-4 text-white">{unread > 99 ? '99+' : unread}</span>}
-              </Link>
+              <NotificationMenu
+                href="/portal/notifications"
+                enabled={Boolean(access.me)}
+                className="relative inline-flex size-11 items-center justify-center rounded-xl text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)] data-popup-open:bg-[var(--portal-canvas)]"
+                badgeClassName="absolute right-1 top-1 min-w-4 rounded-full bg-[var(--portal-solid-hover)] px-1 text-center text-[10px] font-bold leading-4 text-white"
+              />
               <button type="button" disabled={access.signingOut} onClick={access.signOut} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)] hover:text-[var(--portal-ink)]" aria-label="Sign out">
                 <LogOut size={15} aria-hidden="true" />
                 <span className="hidden sm:inline">Sign out</span>

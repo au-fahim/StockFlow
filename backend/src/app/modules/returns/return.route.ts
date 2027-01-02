@@ -4,9 +4,10 @@ import z from 'zod';
 import { currentUser, requireAuth } from '../../middlewares/auth';
 import validateRequest from '../../middlewares/validateRequest';
 import { catchAsync } from '../../utils/catchAsync';
+import { pageMeta, readPaging } from '../../utils/paging';
 import send from '../../utils/sendResponse';
 import { ReturnService } from './return.service';
-import { createReturnSchema, inspectSchema, noteSchema, refundCreateSchema, refundResolveSchema } from './return.validation';
+import { createReturnSchema, inspectSchema, myOrdersFilterSchema, noteSchema, portalFilterSchema, refundCreateSchema, refundResolveSchema } from './return.validation';
 
 const param = (req: Request, name: string) => z.uuid().parse(req.params[name]);
 
@@ -24,7 +25,10 @@ router.post(
 router.get(
   '/',
   catchAsync(async (req, res) => {
-    send(res, { message: 'Returns', data: await ReturnService.list(currentUser(req), req.query.mine === 'true') });
+    const paging = readPaging(req.query, 100);
+    const { businessId } = portalFilterSchema.parse(req.query);
+    const { items, total } = await ReturnService.list(currentUser(req), paging, { mine: req.query.mine === 'true', businessId });
+    send(res, { message: 'Returns', data: items, meta: pageMeta(paging, total) });
   }),
 );
 router.get(
@@ -80,7 +84,9 @@ RefundRoutes.post(
 RefundRoutes.get(
   '/',
   catchAsync(async (req, res) => {
-    send(res, { message: 'Refunds', data: await ReturnService.listRefunds(currentUser(req)) });
+    const paging = readPaging(req.query, 100);
+    const { items, total } = await ReturnService.listRefunds(currentUser(req), paging, portalFilterSchema.parse(req.query).businessId);
+    send(res, { message: 'Refunds', data: items, meta: pageMeta(paging, total) });
   }),
 );
 RefundRoutes.get(
@@ -118,8 +124,15 @@ MyOrderRoutes.use(requireAuth);
 MyOrderRoutes.get(
   '/',
   catchAsync(async (req, res) => {
-    const data = await ReturnService.myOrders(currentUser(req).userId);
-    send(res, { message: 'My orders', data });
+    const paging = readPaging(req.query, 50);
+    const { items, total } = await ReturnService.myOrders(currentUser(req).userId, paging, myOrdersFilterSchema.parse(req.query).orderNumber);
+    send(res, { message: 'My orders', data: items, meta: pageMeta(paging, total) });
+  }),
+);
+MyOrderRoutes.get(
+  '/:orderId',
+  catchAsync(async (req, res) => {
+    send(res, { message: 'My order', data: await ReturnService.myOrder(currentUser(req).userId, param(req, 'orderId')) });
   }),
 );
 MyOrderRoutes.post(

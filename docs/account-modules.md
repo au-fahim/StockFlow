@@ -1,27 +1,52 @@
-# Account, assistant, notification and return modules (Aflazur)
+# Account, assistant, notification and return modules
 
-Tasks: SF-101B, SF-132, SF-138, SF-109, SF-108, SF-128, SF-110/SF-152 (configuration only).
+How these backend modules work together. [api-documentation.md](api-documentation.md) lists their endpoints, and [backend/README.md](../backend/README.md) explains how to run and test them.
 
-## Run locally (Node 24)
-    docker compose up -d
-    cd backend && cp .env.example .env && npm ci && npm run db:deploy && npm run db:seed:demo && npm run dev
-    cd frontend && npm ci && npm run dev
-Live notifications and order updates need no setting: the web app forwards `/socket.io` to `API_URL`.
+| Module | Folder in `backend/src/app/modules` |
+| --- | --- |
+| Registration, sign-in and sessions | `auth` |
+| Profile and addresses | `customers` |
+| Notifications | `notifications` |
+| Customer orders, returns and refunds | `returns` |
+| Shopping assistant | `assistant` |
 
-Tests: create a `stockflow_test` database, run `db:deploy` against it, then `npm test`. **The tests empty that database.**
+## Sessions
 
-## What other owners need to do
-| Owner | Item |
-|---|---|
-| Arafat | SF-101A and SF-102 were not in the repository, so a login core and guards are included here. Compare with yours before merging. |
-| Arafat | `returns/return.stock.ts` changes stock directly, without ledger entries. Replace with the inventory service. |
-| Arafat | Review `prisma/schema/account.prisma` and its migration. |
-| Arafat | When payments exist: link `Refund.paymentId`, block refunds for unpaid orders, and open a refund when a paid order is cancelled or rejected. |
-| Order, transfer, staff owners | Call `NotificationService.notify()` after commit. |
-| Catalog, stock owners | Call `invalidateCatalog()` after changes. |
-| Checkout, storefront owners | Add `rateLimit()` to those routes. |
-| Hasib | `/api/v1/business` has no authentication: anyone can create or change a business. Add `requireAuth` and a role check. Audit log calls for returns and refunds wait for SF-104. |
+- `requireAuth` reads the access cookie, loads the user, their active memberships and branches, and refuses ended sessions.
+- A suspended or deactivated person loses access on their next request.
+- Google sign-in is for customers only. If a customer later joins the team, their Google session stops working.
 
-## Not done
-Forgot/reset password, email notifications, return images, `/version`.
-Refunds are only recorded; no money is moved.
+## Notifications
+
+Call `NotificationService.notify()` after the transaction is saved. It stores the notification and sends `notification.created` to people who are online. `NotificationService.branchUserIds()` returns the people to tell at a branch.
+
+Notifications exist for customer cancellations, returns, online payments and expired orders. New orders and stock transfers do not create one yet.
+
+## Returns and refunds
+
+1. A customer asks to return items of a completed order, within the return window. It is 30 days, or the number an Admin sets in the business settings.
+2. A branch member records each item as sellable or damaged.
+3. A Manager or Admin approves or rejects the return. Approving puts the stock back with a ledger entry and opens a refund.
+4. An Admin approves and sends the refund.
+
+- A refund can never be more than what is left of the payment.
+- Cancelling, rejecting or failing to deliver a paid order also opens a refund.
+- Online payments are refunded through Stripe or SSLCOMMERZ. Cash refunds are recorded, and the branch returns the money.
+- If SSLCOMMERZ does not answer a refund, an Admin checks its merchant panel and records the result.
+
+## Shopping assistant
+
+- It answers from the product list, the store policy and the signed-in customer's own orders.
+- It has no tools and cannot change anything. Attempts to change its rules are refused.
+- Without an AI provider, it gives simple built-in answers.
+- Chats are saved only for signed-in users.
+
+## Catalog cache
+
+The assistant keeps product answers for 30 seconds in Redis. Call `invalidateCatalog()` after a change that should show sooner. The cache is never used to check stock.
+
+## Not built
+
+- Email messages about orders and returns
+- Pictures in a return request
+- Exchanging an item. Customers return it and order again

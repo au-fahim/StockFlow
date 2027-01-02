@@ -37,6 +37,7 @@ export default function VariantStockPage() {
           {...tableState(availability)}
           columns={['Branch', 'On hand', 'Reserved', 'Damaged', 'Available']}
           empty="No active branches."
+          pageSize={20}
           rows={(availability.data?.branches ?? []).map((row) => ({ key: row.branch.id, cells: [row.branch.name, row.quantityOnHand, row.quantityReserved, row.quantityDamaged, <span key="available" className="font-semibold">{row.quantityAvailable}</span>] }))}
         />
       </Card>

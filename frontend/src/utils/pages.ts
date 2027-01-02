@@ -15,9 +15,13 @@ export async function allPages<T>(load: (paging: { page: number; limit: number }
   return [first, ...rest].flatMap(({ data }) => data);
 }
 
+export const pageMeta = (wanted: number, limit: number, dataCount: number): PageMeta => {
+  const totalPages = Math.ceil(dataCount / limit);
+  return { page: Math.max(1, Math.min(wanted, totalPages)), limit, dataCount, totalPages };
+};
+
 /** One page of a list that is already loaded, in the same form as the API sends it. */
 export const pageOf = <T>(items: T[], wanted: number, limit: number): Required<Page<T>> => {
-  const totalPages = Math.ceil(items.length / limit);
-  const page = Math.max(1, Math.min(wanted, totalPages));
-  return { data: items.slice((page - 1) * limit, page * limit), meta: { page, limit, dataCount: items.length, totalPages } };
+  const meta = pageMeta(wanted, limit, items.length);
+  return { data: items.slice((meta.page - 1) * limit, meta.page * limit), meta };
 };

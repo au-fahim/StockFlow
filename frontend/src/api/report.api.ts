@@ -1,5 +1,5 @@
-import { api } from '@/libs/api';
-import type { BranchSummary, BusinessSummary, InventoryReport, InventoryReportFilters, OrdersReport, PaymentsReport, ProductsReport, ReportFilters, SalesReport } from '@/types/report.type';
+import { api, apiPage } from '@/libs/api';
+import type { BranchSummary, BusinessSummary, InventoryReport, InventoryReportFilters, OrdersReport, PaymentsReport, ProductsReport, ProductsReportFilters, ReportFilters, SalesReport } from '@/types/report.type';
 import { toQuery } from '@/utils/query';
 
 const reports = (businessId: string) => `/businesses/${businessId}/reports`;
@@ -21,4 +21,5 @@ export const getOrdersReport = (businessId: string, filters: ReportFilters) => a
 
 export const getPaymentsReport = (businessId: string, filters: ReportFilters) => api<PaymentsReport>(`${reports(businessId)}/payments?${toQuery(filters)}`);
 
-export const getProductsReport = (businessId: string, filters: ReportFilters) => api<ProductsReport>(`${reports(businessId)}/products?${toQuery(filters)}`);
+/** Best sellers first. */
+export const getProductsReport = (businessId: string, filters: ProductsReportFilters) => apiPage<ProductsReport>(`${reports(businessId)}/products?${toQuery(filters)}`);

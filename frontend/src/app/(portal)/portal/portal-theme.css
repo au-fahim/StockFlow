@@ -47,6 +47,8 @@ body:has(.portal-theme) {
   --popover-foreground: #1f2937;
   --background: #ffffff;
   --foreground: #023337;
+  --primary: #2b7a4f;
+  --primary-foreground: #ffffff;
   --secondary: #eaf2ee;
   --muted-foreground: #5b6470;
   --border: #d5dde0;
@@ -58,6 +60,8 @@ body:has(.portal-theme) {
   --popover-foreground: #d6e1de;
   --background: #0c1312;
   --foreground: #eef6f3;
+  --primary: #62c392;
+  --primary-foreground: #0c1312;
   --secondary: #223130;
   --muted-foreground: #97a7a4;
   --border: #2d3d3b;

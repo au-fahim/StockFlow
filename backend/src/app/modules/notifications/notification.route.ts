@@ -2,6 +2,7 @@ import { Router } from 'express';
 import z from 'zod';
 import { currentUser, requireAuth } from '../../middlewares/auth';
 import { catchAsync } from '../../utils/catchAsync';
+import { pageMeta, readPaging } from '../../utils/paging';
 import send from '../../utils/sendResponse';
 import { NotificationService } from './notification.service';
 
@@ -11,11 +12,9 @@ router.use(requireAuth);
 router.get(
   '/',
   catchAsync(async (req, res) => {
-    const page = z.coerce.number().int().min(1).default(1).parse(req.query.page);
-    send(res, {
-      message: 'Notifications',
-      data: await NotificationService.list(currentUser(req).userId, page),
-    });
+    const paging = readPaging(req.query, 20);
+    const { items, total } = await NotificationService.list(currentUser(req).userId, paging);
+    send(res, { message: 'Notifications', data: items, meta: pageMeta(paging, total) });
   }),
 );
 router.get(

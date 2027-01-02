@@ -1,5 +1,8 @@
 import z from 'zod';
 
+export const portalFilterSchema = z.object({ businessId: z.uuid().optional() });
+export const myOrdersFilterSchema = z.object({ orderNumber: z.string().trim().min(1).max(50).optional() });
+
 export const createReturnSchema = z.object({
   orderId: z.uuid(),
   reason: z.string().trim().min(5).max(300),

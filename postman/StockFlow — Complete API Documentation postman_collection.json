@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a1a476ea-b847-4dcc-bea2-a3bedea52af6",
     "name": "StockFlow — Complete API Documentation Inventory",
-    "description": "StockFlow backend API inventory generated from docs/api-documentation.md section 3, with realistic demo request bodies derived from the current Zod validation schemas (and docs examples for spec-only endpoints).\n\nQuick start:\n1. Start Postgres + Redis, then in backend/: npm ci, npm run setup, then either npm run db:seed:demo on a fresh DB BEFORE first server boot OR npm run dev to bootstrap the single business/admin from BUSINESS_* and ADMIN_* env values.\n2. POST /auth/login with owner@demo.com / Demo@12345 (from demoSeed.ts). HttpOnly accessToken/refreshToken cookies are stored automatically in the Postman cookie jar; no Authorization header is needed.\n3. GET /auth/me after login and copy your business id into {{businessId}} and your membership id into {{memberId}}.\n4. Demo UUID variables ({{branchId}}, {{variantId}}, {{categoryId}}, ...) are pre-filled with valid UUIDs; replace them with ids returned by create/list endpoints as you progress.\n\nNotes:\n- Business/branch-scoped URLs have been prefixed with /businesses/{{businessId}} (or /business/{{businessId}}) to match the mounted Express routes in src/app.ts. Public category reads stay at /api/v1/categories.\n- Requests with body {} intentionally take no payload (actions such as logout, refresh, deactivate, approve).\n- Some documented endpoints (products, offers, catalog-change-requests, gateway payments, pickup verification, delivery status endpoints, etc.) are specified in the API contract but not yet implemented/mounted in the current backend code; see BACKEND_DEPLOYMENT_CONTEXT.md for the exact live-vs-spec gap list.\n- Headers such as Idempotency-Key (checkout, POS orders, retries) are required by some endpoints; add them manually in Postman.",
+    "description": "StockFlow backend API inventory, with realistic demo request bodies derived from the current Zod validation schemas (and docs examples for spec-only endpoints).\n\nQuick start:\n1. Start Postgres + Redis, then in backend/: npm ci, npm run setup, then either npm run db:seed:demo on a fresh DB BEFORE first server boot OR npm run dev to bootstrap the single business/admin from BUSINESS_* and ADMIN_* env values.\n2. POST /auth/login with owner@demo.com / Demo@12345 (from demoSeed.ts). HttpOnly accessToken/refreshToken cookies are stored automatically in the Postman cookie jar; no Authorization header is needed.\n3. GET /auth/me after login and copy your business id into {{businessId}} and your membership id into {{memberId}}.\n4. Demo UUID variables ({{branchId}}, {{variantId}}, {{categoryId}}, ...) are pre-filled with valid UUIDs; replace them with ids returned by create/list endpoints as you progress.\n\nNotes:\n- Business/branch-scoped URLs have been prefixed with /businesses/{{businessId}} (or /business/{{businessId}}) to match the mounted Express routes in src/app.ts. Public category reads stay at /api/v1/categories.\n- Requests with body {} intentionally take no payload (actions such as logout, refresh, deactivate, approve).\n- Requests marked \"(not built)\" were planned but do not exist in the backend. docs/api-documentation.md section 7 lists what to use instead.\n- Section 3.18 holds endpoints that were added after the first plan. Google sign-in and the Stripe and SSLCOMMERZ result addresses are left out, because only a browser or the payment service can call them.\n- POST /checkout needs an Idempotency-Key header (8 to 200 characters). Add it in Postman. POS sales send idempotencyKey in the body instead.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "49682002"
   },
@@ -3495,7 +3495,7 @@
           ]
         },
         {
-          "name": "GET /branches/:branchId/products",
+          "name": "GET /branches/:branchId/products (not built)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3512,12 +3512,12 @@
                 "products"
               ]
             },
-            "description": "Access: Authorized branch member\nPurpose: List branch assortment"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Authorized branch member\nPurpose: List branch assortment"
           },
           "response": []
         },
         {
-          "name": "GET /branches/:branchId/products/:productId",
+          "name": "GET /branches/:branchId/products/:productId (not built)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3535,12 +3535,12 @@
                 "{{productId}}"
               ]
             },
-            "description": "Access: Authorized branch member\nPurpose: Get branch product"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Authorized branch member\nPurpose: Get branch product"
           },
           "response": []
         },
         {
-          "name": "PATCH /branches/:branchId/products/:productId",
+          "name": "PATCH /branches/:branchId/products/:productId (not built)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -3572,12 +3572,12 @@
                 "{{productId}}"
               ]
             },
-            "description": "Access: Admin/assigned Manager\nPurpose: Update availability/permitted price override"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Admin/assigned Manager\nPurpose: Update availability/permitted price override"
           },
           "response": []
         },
         {
-          "name": "GET /offers",
+          "name": "GET /offers (not built)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3590,12 +3590,12 @@
                 "offers"
               ]
             },
-            "description": "Access: Business member\nPurpose: List offers in scope"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Business member\nPurpose: List offers in scope"
           },
           "response": []
         },
         {
-          "name": "POST /offers",
+          "name": "POST /offers (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -3622,12 +3622,12 @@
                 "offers"
               ]
             },
-            "description": "Access: Admin; assigned Manager for permitted branch offer\nPurpose: Create offer"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Admin; assigned Manager for permitted branch offer\nPurpose: Create offer"
           },
           "response": []
         },
         {
-          "name": "GET /offers/:offerId",
+          "name": "GET /offers/:offerId (not built)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3641,12 +3641,12 @@
                 "{{offerId}}"
               ]
             },
-            "description": "Access: Business member\nPurpose: Get offer"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Business member\nPurpose: Get offer"
           },
           "response": []
         },
         {
-          "name": "PATCH /offers/:offerId",
+          "name": "PATCH /offers/:offerId (not built)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -3674,12 +3674,12 @@
                 "{{offerId}}"
               ]
             },
-            "description": "Access: Offer authority\nPurpose: Update offer"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Offer authority\nPurpose: Update offer"
           },
           "response": []
         },
         {
-          "name": "POST /offers/:offerId/activate",
+          "name": "POST /offers/:offerId/activate (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -3708,12 +3708,12 @@
                 "activate"
               ]
             },
-            "description": "Access: Offer authority\nPurpose: Activate eligible offer"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Offer authority\nPurpose: Activate eligible offer"
           },
           "response": []
         },
         {
-          "name": "POST /offers/:offerId/deactivate",
+          "name": "POST /offers/:offerId/deactivate (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -3742,12 +3742,12 @@
                 "deactivate"
               ]
             },
-            "description": "Access: Offer authority\nPurpose: Deactivate offer"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Offer authority\nPurpose: Deactivate offer"
           },
           "response": []
         },
         {
-          "name": "POST /catalog-change-requests",
+          "name": "POST /catalog-change-requests (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -3774,12 +3774,12 @@
                 "catalog-change-requests"
               ]
             },
-            "description": "Access: Assigned Manager\nPurpose: Request master catalog change"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Assigned Manager\nPurpose: Request master catalog change"
           },
           "response": []
         },
         {
-          "name": "GET /catalog-change-requests",
+          "name": "GET /catalog-change-requests (not built)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3792,12 +3792,12 @@
                 "catalog-change-requests"
               ]
             },
-            "description": "Access: Admin; requester may view own\nPurpose: List requests"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Admin; requester may view own\nPurpose: List requests"
           },
           "response": []
         },
         {
-          "name": "GET /catalog-change-requests/:requestId",
+          "name": "GET /catalog-change-requests/:requestId (not built)",
           "request": {
             "method": "GET",
             "header": [],
@@ -3811,12 +3811,12 @@
                 "{{requestId}}"
               ]
             },
-            "description": "Access: Authorized business member\nPurpose: Get request"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Authorized business member\nPurpose: Get request"
           },
           "response": []
         },
         {
-          "name": "POST /catalog-change-requests/:requestId/approve",
+          "name": "POST /catalog-change-requests/:requestId/approve (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -3845,12 +3845,12 @@
                 "approve"
               ]
             },
-            "description": "Access: Admin\nPurpose: Approve request"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Admin\nPurpose: Approve request"
           },
           "response": []
         },
         {
-          "name": "POST /catalog-change-requests/:requestId/reject",
+          "name": "POST /catalog-change-requests/:requestId/reject (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -3879,7 +3879,7 @@
                 "reject"
               ]
             },
-            "description": "Access: Admin\nPurpose: Reject with reason"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Admin\nPurpose: Reject with reason"
           },
           "response": []
         }
@@ -5723,7 +5723,7 @@
           "response": []
         },
         {
-          "name": "POST /orders",
+          "name": "POST /orders (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -5752,7 +5752,7 @@
                 "orders"
               ]
             },
-            "description": "Access: Internal domain workflow; not a bypass route\nPurpose: Create through validated Order Service"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Internal domain workflow; not a bypass route\nPurpose: Create through validated Order Service"
           },
           "response": []
         },
@@ -5981,7 +5981,7 @@
           "response": []
         },
         {
-          "name": "GET /orders/:orderId/status-history",
+          "name": "GET /orders/:orderId/status-history (not built)",
           "request": {
             "method": "GET",
             "header": [],
@@ -5998,12 +5998,12 @@
                 "status-history"
               ]
             },
-            "description": "Access: Owning Customer/authorized business scope\nPurpose: Status history"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Owning Customer/authorized business scope\nPurpose: Status history"
           },
           "response": []
         },
         {
-          "name": "POST /orders/:orderId/verify-pickup",
+          "name": "POST /orders/:orderId/verify-pickup (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -6034,12 +6034,12 @@
                 "verify-pickup"
               ]
             },
-            "description": "Access: Authorized fulfillment branch user\nPurpose: Verify code and complete pickup"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Authorized fulfillment branch user\nPurpose: Verify code and complete pickup"
           },
           "response": []
         },
         {
-          "name": "POST /orders/:orderId/mark-delivered",
+          "name": "POST /orders/:orderId/mark-delivered (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -6070,12 +6070,12 @@
                 "mark-delivered"
               ]
             },
-            "description": "Access: Authorized fulfillment branch user\nPurpose: Record delivery completion"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Authorized fulfillment branch user\nPurpose: Record delivery completion"
           },
           "response": []
         },
         {
-          "name": "POST /orders/:orderId/record-delivery-failure",
+          "name": "POST /orders/:orderId/record-delivery-failure (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -6106,12 +6106,12 @@
                 "record-delivery-failure"
               ]
             },
-            "description": "Access: Authorized fulfillment branch user\nPurpose: Record failure/reason"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Authorized fulfillment branch user\nPurpose: Record failure/reason"
           },
           "response": []
         },
         {
-          "name": "GET /orders/:orderId/fulfillment",
+          "name": "GET /orders/:orderId/fulfillment (not built)",
           "request": {
             "method": "GET",
             "header": [],
@@ -6128,12 +6128,12 @@
                 "fulfillment"
               ]
             },
-            "description": "Access: Owning Customer/authorized business member\nPurpose: Fulfillment details"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Owning Customer/authorized business member\nPurpose: Fulfillment details"
           },
           "response": []
         },
         {
-          "name": "PATCH /orders/:orderId/fulfillment",
+          "name": "PATCH /orders/:orderId/fulfillment (not built)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -6164,12 +6164,12 @@
                 "fulfillment"
               ]
             },
-            "description": "Access: Authorized branch user\nPurpose: Update permitted fulfillment details"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Authorized branch user\nPurpose: Update permitted fulfillment details"
           },
           "response": []
         },
         {
-          "name": "POST /orders/:orderId/pickup-code/resend",
+          "name": "POST /orders/:orderId/pickup-code/resend (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -6201,7 +6201,7 @@
                 "resend"
               ]
             },
-            "description": "Access: Owning Customer/authorized branch user\nPurpose: Resend code under rate limit"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Owning Customer/authorized branch user\nPurpose: Resend code under rate limit"
           },
           "response": []
         }
@@ -6211,7 +6211,7 @@
       "name": "3.11 Payments and refunds",
       "item": [
         {
-          "name": "POST /payments/create-intent",
+          "name": "POST /payments/create-intent (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -6239,7 +6239,7 @@
                 "create-intent"
               ]
             },
-            "description": "Access: Customer checkout flow\nPurpose: Create gateway intent/session"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Customer checkout flow\nPurpose: Create gateway intent/session"
           },
           "response": []
         },
@@ -6268,13 +6268,11 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/businesses/{{businessId}}/orders/{{orderId}}/payments",
+              "raw": "{{baseUrl}}/orders/{{orderId}}/payments",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "businesses",
-                "{{businessId}}",
                 "orders",
                 "{{orderId}}",
                 "payments"
@@ -6285,7 +6283,7 @@
           "response": []
         },
         {
-          "name": "POST /payments/webhook/:provider",
+          "name": "POST /payments/webhook/:provider (not built)",
           "request": {
             "method": "POST",
             "header": [
@@ -6314,7 +6312,7 @@
                 "{{provider}}"
               ]
             },
-            "description": "Access: Provider only; signature verified\nPurpose: Process provider event"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Provider only; signature verified\nPurpose: Process provider event"
           },
           "response": []
         },
@@ -8025,7 +8023,7 @@
           "response": []
         },
         {
-          "name": "GET /version",
+          "name": "GET /version (not built)",
           "request": {
             "method": "GET",
             "header": [],
@@ -8038,7 +8036,611 @@
                 "version"
               ]
             },
-            "description": "Access: Public/internal\nPurpose: Build/API version"
+            "description": "NOT BUILT in the backend. Kept from the first API plan.\nAccess: Public/internal\nPurpose: Build/API version"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3.18 Endpoints added later",
+      "item": [
+        {
+          "name": "auth/providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "providers"
+              ]
+            },
+            "description": "Access: Public\nPurpose: Extra sign-in options that are set up"
+          },
+          "response": []
+        },
+        {
+          "name": "storefront",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/storefront",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "storefront"
+              ]
+            },
+            "description": "Access: Public\nPurpose: The shop, its branding and branches"
+          },
+          "response": []
+        },
+        {
+          "name": "storefront/businessSlug/products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/storefront/{{businessSlug}}/products?search=headphones&inStock=true&sort=price&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "storefront",
+                "{{businessSlug}}",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "headphones"
+                },
+                {
+                  "key": "inStock",
+                  "value": "true"
+                },
+                {
+                  "key": "sort",
+                  "value": "price"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Access: Public\nPurpose: Products with filters, sorting and pages"
+          },
+          "response": []
+        },
+        {
+          "name": "storefront/businessSlug/pickup-branches",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/storefront/{{businessSlug}}/pickup-branches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "storefront",
+                "{{businessSlug}}",
+                "pickup-branches"
+              ]
+            },
+            "description": "Access: Public\nPurpose: Branches that have every item"
+          },
+          "response": []
+        },
+        {
+          "name": "storefront/businessSlug/products/slug/reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/storefront/{{businessSlug}}/products/{{slug}}/reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "storefront",
+                "{{businessSlug}}",
+                "products",
+                "{{slug}}",
+                "reviews"
+              ]
+            },
+            "description": "Access: Public\nPurpose: Reviews and average rating"
+          },
+          "response": []
+        },
+        {
+          "name": "me/reviews/productId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/reviews/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "reviews",
+                "{{productId}}"
+              ]
+            },
+            "description": "Access: Customer\nPurpose: Own review, and whether the customer may write one"
+          },
+          "response": []
+        },
+        {
+          "name": "me/reviews/productId",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Good quality\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/me/reviews/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "reviews",
+                "{{productId}}"
+              ]
+            },
+            "description": "Access: Customer with a completed order of the product\nPurpose: Write or replace own review"
+          },
+          "response": []
+        },
+        {
+          "name": "me/reviews/productId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/reviews/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "reviews",
+                "{{productId}}"
+              ]
+            },
+            "description": "Access: Customer\nPurpose: Delete own review"
+          },
+          "response": []
+        },
+        {
+          "name": "me/orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/orders?orderNumber=ORDER-NUMBER",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "orderNumber",
+                  "value": "ORDER-NUMBER"
+                }
+              ]
+            },
+            "description": "Access: Customer\nPurpose: Find an own order by its number"
+          },
+          "response": []
+        },
+        {
+          "name": "me/orders/orderId/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/me/orders/{{orderId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "orders",
+                "{{orderId}}",
+                "cancel"
+              ]
+            },
+            "description": "Access: Customer\nPurpose: Cancel an own order before the branch confirms it"
+          },
+          "response": []
+        },
+        {
+          "name": "me/orders/orderId/pay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"sslcommerz\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/me/orders/{{orderId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "orders",
+                "{{orderId}}",
+                "pay"
+              ]
+            },
+            "description": "Access: Customer\nPurpose: Start or retry an online payment. provider is stripe or sslcommerz"
+          },
+          "response": []
+        },
+        {
+          "name": "me/orders/orderId/payment-check",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/me/orders/{{orderId}}/payment-check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "orders",
+                "{{orderId}}",
+                "payment-check"
+              ]
+            },
+            "description": "Access: Customer\nPurpose: Ask the payment service for the result"
+          },
+          "response": []
+        },
+        {
+          "name": "payments/providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "providers"
+              ]
+            },
+            "description": "Access: Public\nPurpose: Online payment services that are set up"
+          },
+          "response": []
+        },
+        {
+          "name": "me/cards",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/cards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "cards"
+              ]
+            },
+            "description": "Access: Customer\nPurpose: Cards saved at Stripe"
+          },
+          "response": []
+        },
+        {
+          "name": "me/cards/cardId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me/cards/{{cardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "cards",
+                "{{cardId}}"
+              ]
+            },
+            "description": "Access: Customer\nPurpose: Remove a saved card"
+          },
+          "response": []
+        },
+        {
+          "name": "refunds/refundId/resolve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sent\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/refunds/{{refundId}}/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "refunds",
+                "{{refundId}}",
+                "resolve"
+              ]
+            },
+            "description": "Access: Admin\nPurpose: Settle an SSLCOMMERZ refund that got no answer"
+          },
+          "response": []
+        },
+        {
+          "name": "businesses/businessId/categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessId}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "businesses",
+                "{{businessId}}",
+                "categories"
+              ]
+            },
+            "description": "Access: Business member\nPurpose: All categories, also inactive ones"
+          },
+          "response": []
+        },
+        {
+          "name": "businesses/businessId/categories/categoryId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessId}}/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "businesses",
+                "{{businessId}}",
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Access: Business member\nPurpose: One category"
+          },
+          "response": []
+        },
+        {
+          "name": "products/businessId/productId/branches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{businessId}}/{{productId}}/branches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{businessId}}",
+                "{{productId}}",
+                "branches"
+              ]
+            },
+            "description": "Access: Admin\nPurpose: Branches that sell the product"
+          },
+          "response": []
+        },
+        {
+          "name": "products/businessId/productId/branches/branchId/availability",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isAvailable\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products/{{businessId}}/{{productId}}/branches/{{branchId}}/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{businessId}}",
+                "{{productId}}",
+                "branches",
+                "{{branchId}}",
+                "availability"
+              ]
+            },
+            "description": "Access: Admin\nPurpose: Sell or stop selling at a branch"
+          },
+          "response": []
+        },
+        {
+          "name": "businesses/businessId/storefront-branding",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"StockFlow\",\n  \"logoUrl\": null,\n  \"faviconUrl\": null,\n  \"description\": \"Example shop\",\n  \"heroSlides\": [],\n  \"promoCards\": [],\n  \"homeSections\": {\n    \"highlighted\": [],\n    \"trending\": [],\n    \"newArrivals\": [],\n    \"mostWanted\": [],\n    \"hotSelling\": []\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessId}}/storefront-branding",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "businesses",
+                "{{businessId}}",
+                "storefront-branding"
+              ]
+            },
+            "description": "Access: Admin, or a Manager with storefront access\nPurpose: Store name, logo, banners and home page groups"
+          },
+          "response": []
+        },
+        {
+          "name": "businesses/businessId/cloudinary/upload-signature",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/businesses/{{businessId}}/cloudinary/upload-signature",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "businesses",
+                "{{businessId}}",
+                "cloudinary",
+                "upload-signature"
+              ]
+            },
+            "description": "Access: Admin, or a Manager with storefront access\nPurpose: Permission for one picture upload"
           },
           "response": []
         }
@@ -8205,6 +8807,10 @@
     {
       "key": "orderItemId",
       "value": "16161616-1616-4616-8616-161616161616"
+    },
+    {
+      "key": "cardId",
+      "value": "pm_example"
     }
   ]
 }

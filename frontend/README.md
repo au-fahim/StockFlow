@@ -1,91 +1,107 @@
-# StockFlow Frontend
+# StockFlow website
 
-StockFlow is a commerce storefront and business management portal for a demo/assignment project. Customers can browse the shop, while business users manage branch operations according to their account role.
+The Next.js website for StockFlow. It contains the customer shop, the customer account and the management portal. All data comes from the [backend](../backend/README.md).
 
-## Get started
+## Start it
 
-### Requirements
-
-- Node.js and npm
-- StockFlow backend running locally (the frontend API proxy defaults to `http://localhost:5000`)
-- Docker Desktop if you use the repository's Docker Compose services
-
-From this folder, install dependencies and start the frontend:
+You need Node.js 24 and a running backend. The [main README](../README.md#run-it-on-your-computer) explains the full setup.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). If the backend runs at another address, create `frontend/.env.local` with:
+Open http://localhost:3000.
 
-```env
-API_URL=http://localhost:5000
+| Command | Use |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run lint` | Check the code style |
+| `npm run build` | Build for production, with a type check |
+| `npm run start` | Serve the production build |
+
+## Settings
+
+Put these in `frontend/.env.local`. All are optional on your own computer. Build again after changing one.
+
+| Name | Use |
+| --- | --- |
+| `API_URL` | Backend address, without a slash at the end. Default: `http://localhost:5000` |
+| `NEXT_PUBLIC_SITE_URL` | Public address of the website, used in links for search engines |
+| `NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL`, `NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD` | Show the demo button on the customer login page |
+| `NEXT_PUBLIC_DEMO_ADMIN_EMAIL`, `NEXT_PUBLIC_DEMO_ADMIN_PASSWORD` | Show the demo button on the portal login page |
+
+Everyone can read `NEXT_PUBLIC_` values in the browser, so use throwaway demo accounts only.
+
+## Pages
+
+| Area | Addresses |
+| --- | --- |
+| Shop | `/`, `/shop`, `/product/[slug]`, `/cart`, `/checkout`, `/track-order` |
+| Information | `/about`, `/contact`, `/help`, `/shipping`, `/returns`, `/payment-methods`, `/privacy`, `/terms`, `/cookies` |
+| Customer sign-in | `/login`, `/register`, `/forgot-password` |
+| Customer account | `/dashboard/user`, with `orders`, `wishlist`, `cards`, `addresses`, `notifications` and `profile` |
+| Portal, every role | `/portal`, with `inventory`, `orders`, `pos`, `transfers`, `procurement`, `returns`, `drafts` and `notifications` |
+| Portal, Admin and Manager | `reports`, `storefront`, `delivery`, `team` and `audit` |
+| Portal, Admin only | `admin/branches`, `admin/team`, `admin/admins`, `admin/catalog` and `admin/settings` |
+
+Managers and Staff need an active branch assignment before they can work. The old `/dashboard/admin` addresses go to `/portal`.
+
+## Folders
+
+```text
+src/
+  app/          Pages and layouts: (storefront), (portal) and (portal-auth)
+  api/          One file per feature with its backend calls
+  hook/         One file per feature with its TanStack Query hooks
+  schemas/      Zod rules for the forms
+  types/        Types of the API responses
+  components/
+    ui/         Basic parts such as dialogs, selects and the theme switch
+    shared/     Parts used by both the shop and the portal
+    forms/      TanStack Form forms
+    layout/     Shop header, menus and footer
+    storefront/ account/ cart/ checkout/ portal/   Parts of one area
+  providers/    Query client, bag and store branding
+  libs/         API client, query keys, live updates and site texts
+  utils/        Small helper functions
+  proxy.ts      Sends signed-out visitors to the right login page
+public/         Logo and demo product pictures
 ```
 
-Restart the frontend after changing the environment file. At the repository root, `docker compose up -d` starts the configured PostgreSQL, Redis, and Mailpit services; it does not start the frontend or backend.
+## How data flows
 
-## Explore the application
-
-### Customer storefront
-
-1. Open the home page, browse **Shop**, and open a product for details.
-2. Add products to the cart and review the checkout screen.
-3. Register, verify the email code, or sign in at `/login` to access customer account pages such as profile, addresses, orders, and wishlist.
-4. Use the account and help pages to explore order and return information.
-
-The storefront includes demo content. Checkout, order tracking, and returns use the backend. Online payment options appear at checkout only when the backend has payment keys. The contact form opens the visitor's email app, and newsletter sign-up is not available yet.
-
-### Admin portal
-
-1. Sign in at `/portal/login` with an account that has an **Admin** membership. Managers and Staff use this same portal login page; customer sign-in stays at `/login`.
-2. Open **Portal** (`/portal`) and select a business. Admins can view business-wide information and choose a branch where a workflow requires one.
-3. Use **Branches** to create or manage store branches.
-4. Open a branch's **Assignments** to assign active Managers or Staff to that branch.
-5. Use **Team** to create and manage Manager and Staff accounts, and **Catalog** to manage products.
-6. Review operational areas such as inventory, orders, POS, transfers, procurement, returns, and reports where enabled by the backend.
-
-### Manager portal
-
-1. Sign in with an active **Manager** membership assigned to a branch.
-2. Open **Portal** and select the assigned branch.
-3. Review branch activity and use permitted operational pages for inventory, orders, POS, transfers, procurement, returns, and reports.
-
-Managers do not create or manage branches, team accounts, or branch assignments. Those tasks belong to Admins.
-
-### Staff portal
-
-1. Sign in with an active **Staff** membership assigned to a branch.
-2. Open **Portal** and select the assigned branch.
-3. Use available day-to-day operational pages, including POS, orders, inventory, and other tasks enabled for the account.
-
-Staff access is limited by backend permissions. Ask an Admin to assign the account to an active branch if no branch is available.
-
-## Demo access and troubleshooting
-
-- The customer and portal login pages include one-click demo sign-in buttons below the manual sign-in form. Configure `NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL`, `NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD`, `NEXT_PUBLIC_DEMO_ADMIN_EMAIL`, and `NEXT_PUBLIC_DEMO_ADMIN_PASSWORD` in the frontend environment, then rebuild/redeploy the frontend.
-- These `NEXT_PUBLIC_` values are visible in the browser. Use dedicated, disposable demo accounts only; never use a personal or production administrator password. The corresponding customer and Admin accounts must already exist in the backend database.
-- Portal pages require the backend, a valid sign-in session, an active role membership, and (for Managers and Staff) a branch assignment.
-- If pages show an API or connection error, confirm that the backend is running and that `API_URL` points to its reachable address.
-- If sign-in redirects back to login, confirm the backend session/auth setup and account role.
-- The frontend development command uses Webpack for compatibility with the current Windows setup.
-
-## Useful commands
-
-```bash
-npm run dev    # Start local development
-npm run lint   # Check frontend lint rules
-npm run build  # Create a production build
-npm run start  # Serve a completed production build
+```text
+page or component -> hook/<feature>.hook.ts -> api/<feature>.api.ts -> libs/api.ts -> /api/v1
 ```
 
-## Project map
+- Components never call `fetch`. They use a hook.
+- Query keys are in `libs/query-keys.ts`. A change refreshes every list that shows the same data.
+- Every list shows a loading, empty and error state. An error has a **Try again** button.
+- Forms check input with Zod before sending it and show mistakes beside the field.
+- Actions that cannot be undone ask first.
 
-- `src/app/(storefront)/` — customer-facing pages
-- `src/app/(portal)/portal/` — authenticated business portal pages
-- `src/components/` — shared storefront and portal UI
-- `src/libs/api.ts` — frontend client for the backend API
-- `src/providers/`, `src/hook/`, `src/utils/`, and `src/types/` — shared application code
-- `public/` — images and static assets
+### Lists with pages
 
-Role permissions and business rules are enforced by the backend. The frontend only presents the workflows available to the signed-in account.
+`usePaging` and `useExistingPage` in `hook/paging.hook.ts` hold the page number. They go back to page 1 when a filter changes, and to the last page that exists when a list gets shorter. The shop and account use `components/shared/PageButtons.tsx`. The portal uses `Pager` and `DataTable` from `components/portal/ui.tsx`.
+
+Use the `page` and `limit` of the API where it has them. Lists the API returns whole, such as branches, team, categories, addresses and the wishlist, are split into pages in the browser.
+
+### Live updates
+
+The browser opens a Socket.IO connection to `/socket.io` on the website address, and the website passes it to `API_URL`. Two events arrive: `notification.created` updates the bell and the notification list, and `order.updated` updates the customer's orders.
+
+The bell in the portal and in the customer account opens the latest six notifications, with a **See All** button to the full page.
+
+### Sign-in
+
+The backend keeps the session in cookies that scripts cannot read. `libs/api.ts` renews an expired session once and repeats the request. `proxy.ts` checks the session before an account or portal page opens, and login returns the visitor to the page they wanted.
+
+## Problems and fixes
+
+| Problem | What to check |
+| --- | --- |
+| Pages show a connection error | Is the backend running, and does `API_URL` point to it? |
+| Google or online payment is missing | The backend has no keys for it |
+| A Manager or Staff member sees no branch | An Admin must assign them to an active branch |
+| Live updates do not arrive | The backend must run as a server that stays on, as on Render. Serverless hosting cannot hold the connection |

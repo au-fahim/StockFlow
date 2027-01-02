@@ -22,6 +22,7 @@ export default function ProductVariants({ product }: { product: Product }) {
       <DataTable
         columns={['Variant', 'Attributes', 'Barcode', 'Price', 'Cost', 'Status', 'Actions']}
         empty="No variants."
+        pageSize={20}
         rows={product.variants.map((item) => ({
           key: item.id,
           cells: [

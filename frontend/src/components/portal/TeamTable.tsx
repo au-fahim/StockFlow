@@ -4,14 +4,22 @@ import Link from 'next/link';
 import { useState } from 'react';
 import ReasonDialog from '@/components/portal/ReasonDialog';
 import StatusPill from '@/components/portal/StatusPill';
+import { Pager } from '@/components/portal/ui';
 import { useReactivateMember, useSuspendMember } from '@/hook/member.hook';
+import { usePaging } from '@/hook/paging.hook';
 import type { BusinessMember } from '@/types/member.type';
+import { pageOf } from '@/utils/pages';
+
+const PAGE_SIZE = 20;
 
 const action = 'rounded-lg border px-2.5 py-2 text-xs font-semibold hover:bg-[var(--portal-canvas)] disabled:opacity-50';
 
 const target = ({ id, user }: BusinessMember) => ({ id, name: user.name });
 
-export default function TeamTable({ members }: { members: BusinessMember[] }) {
+/** `filter` names the search behind the list, so another search opens its first page. */
+export default function TeamTable({ members, filter }: { members: BusinessMember[]; filter: string }) {
+  const { page, goTo } = usePaging(filter);
+  const shown = pageOf(members, page, PAGE_SIZE);
   const suspend = useSuspendMember();
   const reactivate = useReactivateMember();
   const [suspending, setSuspending] = useState<BusinessMember | null>(null);
@@ -31,7 +39,7 @@ export default function TeamTable({ members }: { members: BusinessMember[] }) {
             <tr><th className="px-6 py-3 font-semibold">Member</th><th className="px-4 py-3 font-semibold">Role</th><th className="px-4 py-3 font-semibold">Membership</th><th className="px-4 py-3 font-semibold">Branch assignments</th><th className="px-4 py-3 font-semibold">Admin actions</th></tr>
           </thead>
           <tbody>
-            {members.map((member) => (
+            {shown.data.map((member) => (
               <tr key={member.id} className="border-t align-top">
                 <td data-label="Member" className="px-6 py-4"><Link href={`/portal/admin/team/${member.id}`} className="font-semibold text-[var(--portal-text)] hover:underline">{member.user.name}</Link><p className="mt-1 text-xs text-[var(--portal-muted)]">{member.user.email}</p></td>
                 <td data-label="Role" className="px-4 py-4"><span className="rounded-full bg-[var(--portal-green-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--portal-ink)]">{member.role}</span></td>
@@ -43,6 +51,7 @@ export default function TeamTable({ members }: { members: BusinessMember[] }) {
           </tbody>
         </table>
       </div>
+      <Pager meta={shown.meta} onPage={goTo} />
       {suspending && (
         <ReasonDialog
           title={`Suspend ${suspending.user.name}`}

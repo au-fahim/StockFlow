@@ -1,14 +1,15 @@
-import { api } from '@/libs/api';
+import { api, apiPage, type Paging } from '@/libs/api';
 import type { RefundRequestInput } from '@/schemas/payment.schema';
 import type { RefundStatus } from '@/types/payment.type';
 import type { Refund } from '@/types/refund.type';
+import { toQuery } from '@/utils/query';
 
 interface Moved {
   status: RefundStatus;
 }
 
-/** The latest 100 of all businesses where the person is an Admin. */
-export const getRefunds = () => api<Refund[]>('/refunds');
+/** For Admins of the business only. */
+export const getRefunds = (businessId: string, paging: Paging) => apiPage<Refund[]>(`/refunds?${toQuery({ businessId, ...paging })}`);
 
 export const requestRefund = (request: RefundRequestInput & { paymentId: string }) => api('/refunds', 'POST', request);
 

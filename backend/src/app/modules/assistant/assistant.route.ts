@@ -3,6 +3,7 @@ import z from 'zod';
 import { currentUser, loadAuth, requireAuth } from '../../middlewares/auth';
 import { rateLimit } from '../../middlewares/rateLimit';
 import { catchAsync } from '../../utils/catchAsync';
+import { pageMeta, readPaging } from '../../utils/paging';
 import send from '../../utils/sendResponse';
 import { AssistantService } from './assistant.service';
 
@@ -27,8 +28,9 @@ router.get(
   '/conversations',
   requireAuth,
   catchAsync(async (req, res) => {
-    const data = await AssistantService.list(currentUser(req).userId);
-    send(res, { message: 'Conversations', data });
+    const paging = readPaging(req.query, 20);
+    const { items, total } = await AssistantService.list(currentUser(req).userId, paging);
+    send(res, { message: 'Conversations', data: items, meta: pageMeta(paging, total) });
   }),
 );
 router.get(

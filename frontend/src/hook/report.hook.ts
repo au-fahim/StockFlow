@@ -25,7 +25,16 @@ export const useOrdersReport = (filters: ReportFilters) => useReport('orders', f
 
 export const usePaymentsReport = (filters: ReportFilters) => useReport('payments', filters, reportApi.getPaymentsReport);
 
-export const useProductsReport = (filters: ReportFilters) => useReport('products', filters, reportApi.getProductsReport);
+export function useProductsReport(period: ReportFilters, page: number) {
+  const { id } = usePortalBusiness();
+  const filters = { ...period, page, limit: PAGE_SIZE };
+  return useQuery({
+    queryKey: businessKeys.report(id, 'products', filters),
+    queryFn: () => reportApi.getProductsReport(id, filters),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+}
 
 export function useInventoryReport(page: number, branchId?: string) {
   const { id } = usePortalBusiness();

@@ -1,94 +1,203 @@
 # StockFlow backend
 
-The backend uses Node.js 24, TypeScript, Express 5, PostgreSQL 17, Redis 8, and Prisma ORM 7. The Node app runs directly on the host; Docker Compose provides PostgreSQL, Redis, and Mailpit (local SMTP inbox).
+The REST API and live updates for StockFlow. It uses Node.js 24, Express 5, TypeScript, PostgreSQL 17 with Prisma 7, and Redis 8. Node runs on your computer. Docker Compose runs PostgreSQL, Redis and Mailpit, a test mailbox.
 
-## Setup
+## Start it
 
-1. Install Node.js 24 and Docker Desktop. From this directory, enable Node 24 with `nvm use` if you use nvm-windows.
-2. Copy `.local.env.example` to `.local.env` for local development. This file uses the Compose PostgreSQL URL and stays out of Git. Keep `.env` separate for other environments.
-3. From the repository root, start the data services:
+You need Node.js 24 and Docker Desktop.
 
-   ```powershell
-   docker compose up -d
-   ```
+```bash
+# In the project folder
+docker compose up -d
 
-4. From `backend/`, install dependencies and create/apply the development migration:
+# In backend/
+cp .env.example .env
+npm ci
+npm run setup
+npm run db:seed:demo
+npm run db:seed:storefront-demo
+npm run dev
+```
 
-   ```powershell
-   npm install
-   Copy-Item .local.env.example .local.env
-   # Update ADMIN_PASSWORD in .local.env before bootstrapping.
-   npm run setup:local
-   ```
+The API runs at http://localhost:5000. `GET /health` answers `{"status":"ok"}`, and `GET /ready` also checks the database.
 
-5. Check and start the server:
+- `db:seed:demo` works only on an empty database, so run it before the first start. It adds an Admin (`owner@demo.com`), a Manager (`staff@demo.com`), a customer (`customer@demo.com`), one branch and two products. Their password is `Demo@12345`, or your `SEED_PASSWORD`.
+- `db:seed:storefront-demo` adds eight products with pictures. You can run it again safely.
+- **To start with your own store**, skip both. Set `BUSINESS_NAME`, `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`. The first start creates the business and its first Admin. Later starts ignore these values.
 
-   ```powershell
-   npm run typecheck
-   npm run lint
-   npm run build
-   npm run dev:local
-   ```
+### A second settings file
 
-   `GET /` returns `server is running`. Run `npm start` to serve the compiled build.
-   Use `npm run format` and `npm run lint` for Biome checks. Run `npm audit` from `backend/`,
-   where `package-lock.json` is located.
+Use `.local.env` when `.env` is already taken by another environment. Copy `.local.env.example`, fill it in, and use the commands that end in `:local`: `setup:local`, `bootstrap:local`, `db:seed:storefront-demo:local` and `dev:local`.
 
-6. On first start, `server.ts` calls `ensureBusiness()` before listening: it creates the single
-   business, its first administrator (bcrypt-hashed password), an `ACTIVE` `ADMIN` membership, and
-   an audit log in one transaction, guarded by a PostgreSQL advisory lock. If a business already
-   exists, it does nothing and the admin environment values can be removed. To run it by hand:
-   set `BUSINESS_NAME`, `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` (minimum 8 characters)
-   in `.local.env`, then run `npm run bootstrap:local`. To add the demo storefront products, run
-   `npm run db:seed:storefront-demo:local`.
+## Commands
 
-For Vercel, set `backend/` as the project root directory and provide the backend environment variables in the Vercel project. `src/app.ts` exports the Express app in the entrypoint format Vercel currently detects; `src/server.ts` is the local listener.
+| Command | Use |
+| --- | --- |
+| `npm run dev` | Start the server and restart it after each change |
+| `npm run build`, `npm run typecheck` | Compile, or only check the types |
+| `npm run lint` | Check the code style with Biome. Some older files still report problems |
+| `npm test` | Run the unit tests |
+| `npm run setup` | Apply the migrations and generate the Prisma client |
+| `npm run db:deploy` | Apply the migrations only |
+| `npm run bootstrap` | Create the first business and Admin without starting the server |
+| `npm run db:studio` | Look at the data in Prisma Studio |
 
-## Troubleshooting
+To serve the API without the watcher, run `npx tsx src/server.ts`. Render starts it this way too.
 
-- **Docker services are not healthy:** check `docker compose ps` and `docker compose logs postgres redis`. Ensure host ports 5433 and 6379 are available.
-- **Database connection fails:** make sure Compose is healthy, `backend/.local.env` exists, and its `DATABASE_URL` uses `localhost:5433`.
-- **Prisma cannot find its schema:** use the npm scripts from `backend/`; `prisma.config.ts` points Prisma 7 to `prisma/schema/` and `prisma/migrations/`.
-- **Generated Prisma Client is missing:** run `npm run db:generate`. The generated client is intentionally ignored by Git.
-- **Port is already in use:** set another valid `PORT` in `backend/.local.env`.
+## Settings
 
-## Migrations
+`.env.example` lists every name with a safe example. The server stops at startup when a required value is missing or unsafe.
 
-After editing a Prisma model, create and apply a local migration from `backend/`:
+| Name | Needed | Use |
+| --- | --- | --- |
+| `DATABASE_URL`, `REDIS_URL` | Yes | PostgreSQL and Redis |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Yes | Sign the login tokens, 16 characters or more |
+| `FRONTEND_URL` | Yes | Website address without a slash at the end. Requests from other websites are refused |
+| `PORT`, `ENVIRONMENT` | No | Port, and `development` or `production` |
+| `SMTP_*`, `MAIL_FROM` | In production | Email. See [below](#email-configuration-and-otp-testing) |
+| `STORE_BUSINESS_SLUG` | No | Business shown in the shop. Empty means the first active one |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Google sign-in for customers |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | No | Stripe. Only test keys work outside production |
+| `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_LIVE` | No | SSLCOMMERZ. `false` uses the sandbox |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | No | Picture upload |
+| `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | No | Any OpenAI-compatible provider |
 
-```powershell
+Without Google or payment keys, the website hides those options. Without an AI provider, the assistant gives simple built-in answers and AI product drafts are off.
+
+## Structure
+
+```text
+src/
+  server.ts        Starts the server, live updates and the closing of unpaid orders
+  app.ts           Middleware and routes
+  app/
+    config/        Reads and checks the settings
+    lib/           Prisma, Redis, cache and Socket.IO
+    middlewares/   Sessions, roles, branch access, rate limits and errors
+    modules/       One folder per feature: route, controller, service, validation
+    utils/         Shared helpers such as stock, paging, audit log and email
+prisma/schema/     Database models, split by feature
+prisma/migrations/ Database changes
+scripts/           First setup and demo data
+test/              Unit tests (Vitest)
+tests/             Integration tests (Node test runner)
+```
+
+| Module | What it does | Address under `/api/v1` |
+| --- | --- | --- |
+| `auth` | Register, sign in, Google, password reset, sessions | `/auth` |
+| `business` | Business settings, Admins and members | `/businesses/:businessId` |
+| `branches` | Branches, assignments and suspensions | `/businesses/:businessId/branches` |
+| `categories`, `products` | Catalog | `/businesses/:businessId/categories`, `/products/:businessId` |
+| `inventory`, `stock-transfers` | Stock, ledger, adjustments and transfers | `/businesses/:businessId/...` |
+| `procurement` | Suppliers, purchase orders and goods receipts | `/businesses/:businessId/...` |
+| `orders` | Point of sale and order handling | `/businesses/:businessId/orders`, `.../pos` |
+| `operations` | Reports and audit log | `/businesses/:businessId/reports`, `.../audit-logs` |
+| `delivery-policies` | Delivery fees per area | `/businesses/:businessId/delivery-policies` |
+| `storefront`, `reviews` | Public shop, store branding and product reviews | `/storefront`, `/me/reviews` |
+| `commerce` | Cart, wishlist and checkout | `/cart`, `/wishlist`, `/checkout` |
+| `payments` | Cash, Stripe, SSLCOMMERZ and saved cards | `/payments`, `/me/orders/:orderId/pay`, `/me/cards` |
+| `returns` | Customer orders, returns and refunds | `/me/orders`, `/returns`, `/refunds` |
+| `customers` | Profile and addresses | `/me` |
+| `notifications` | Notifications | `/notifications` |
+| `assistant`, `ai-product-onboarding` | Shopping assistant and AI product drafts | `/ai`, `/product-drafts` |
+
+[docs/api-documentation.md](../docs/api-documentation.md) describes every endpoint.
+
+## Rules every module follows
+
+**Access**
+
+- `requireAuth` checks the access cookie and its session. `requireBusinessRole` checks the role. `requireBranchAccess` also checks the branch assignment and suspensions.
+- Admins work at every branch of their business. Managers and Staff work only at branches with an active assignment.
+- A branch can have several Managers and Staff, or none. A person can work at several branches.
+- A business always keeps at least one active Admin, and an Admin cannot change their own Admin membership.
+
+**Data**
+
+- StockFlow serves one business. It is created on first start or by a seed, not through the API.
+- Use the helpers in `utils/stock.ts` or the inventory service to change stock. They lock the row, refuse a negative result and write the ledger entry in the same transaction.
+- Write the audit log in the same transaction as the change.
+- Send notifications and live updates after the transaction is saved.
+
+**Requests and answers**
+
+- Check every input with Zod. Invalid input gets `400` with a clear message.
+- Answer with `send()`. Throw `AppError` for expected problems.
+- Checkout needs an `Idempotency-Key` header, and a POS sale needs an `idempotencyKey` in its body. A repeated request returns the first order.
+
+**Lists**
+
+Use `readPaging`, `pageOf` and `pageMeta` from `utils/paging.ts` for a new list. The caller sends `page` and `limit` (at most 100) and receives `meta: { page, limit, dataCount, totalPages }`.
+
+## Online payment
+
+1. Checkout creates the order, and the backend opens a payment page at Stripe or SSLCOMMERZ.
+2. Each attempt holds the stock for 35 minutes. The customer can start another attempt for 60 minutes after ordering.
+3. The payment service reports the result. The backend checks it with the service before it marks the order as paid. A redirect in the browser never counts as payment.
+4. Unpaid orders are closed automatically, and their stock becomes available again.
+
+| Service | Address to enter at the service |
+| --- | --- |
+| Stripe webhook, events `checkout.session.*` | `<FRONTEND_URL>/api/v1/payments/stripe/webhook` |
+| SSLCOMMERZ IPN | `<FRONTEND_URL>/api/v1/payments/sslcommerz/ipn` |
+| Google sign-in redirect | `<FRONTEND_URL>/api/v1/auth/google/callback` |
+
+On your own computer these services cannot reach you. The backend asks for the payment result when the customer returns to the order page.
+
+Refunds for online payments go back through the same service after an Admin approves them. Refunds for cash are recorded, and the branch returns the money.
+
+## Accounts and sessions
+
+- Passwords are stored as bcrypt hashes. Registration and password reset use a six-digit emailed code that works for five minutes and five attempts. Both need Redis.
+- Access tokens last 15 minutes. A session ends after seven days, and `POST /auth/refresh` renews the access token until then. Reusing an old refresh token ends the session.
+- The database stores only a hash of each refresh token. Changing or resetting a password signs out the other devices.
+- `POST /auth/forgot-password` gives the same answer for known and unknown addresses.
+- Google sign-in is for customers only. Admins, Managers and Staff use a password.
+- Login, registration, password reset, shop reading, payments, reviews and the assistant have rate limits.
+
+## Database changes
+
+```bash
 npx prisma migrate dev --name describe_change
 ```
 
-Review the generated SQL and add database-only checks or partial indexes by hand when needed. Commit the migration directory and `migration_lock.toml`; do not edit an already-applied migration. Deploy existing migrations with `npm run db:deploy` (also used by `npm run setup`).
+Read the generated SQL before you commit it, and never edit a migration that is already applied. Teammates run `npm run setup` after pulling it.
 
-## Naming rules
+- Models use PascalCase, fields use camelCase, and tables and columns use snake_case through `@map` and `@@map`.
+- Keys are UUIDs, and money is `Decimal(12,2)`.
+- The generated Prisma client is not in Git. `npm ci` and `npm run setup` create it.
 
-- Use camelCase for Prisma model fields and snake_case for PostgreSQL table/column names via `@map` and `@@map`.
-- Use UUID primary keys, `Decimal(12,2)` for money, and explicit foreign-key indexes.
-- Name Prisma models in PascalCase, enum values in SCREAMING_SNAKE_CASE, and migration directories with short snake_case descriptions.
+## Tests
 
-## Business rules
+`npm test` runs the unit tests. They need no database.
 
-- StockFlow is a single-business app: the business and its first administrator are created on first start by `ensureBusiness()` (or `npm run bootstrap`), not by a public API. An active administrator can promote another existing user to administrator.
-- Only active members can read a business, and only active administrators can update it or add administrators.
-- Every business write must record an audit log in the same transaction.
-- Any future API that removes or demotes a member must preserve at least one active administrator for the business.
-- Enforce at most one active manager per branch; allow many staff members per branch.
-- Keep a guest cart in browser `localStorage`.
+The five integration tests start the real API. They need PostgreSQL and Redis, and **a separate database**, because they add and delete records:
 
-## Authentication
+```bash
+# In the project folder, once
+docker compose exec postgres createdb -U stockflow stockflow_test
 
-- Private APIs use the access-token cookie and validate its backing, unrevoked session. Customer profile/address operations are scoped to the authenticated user; business operations also require an active membership and the appropriate role.
-- `POST /api/v1/auth/register` only starts registration. `POST /api/v1/auth/register/verify` verifies the email code, creates the user/customer/session in one database transaction, and sets the normal login cookies. `POST /api/v1/auth/register/resend` sends a replacement code when registration is pending.
-- Pending registrations use a single Redis hash at `pending-registration:<normalized-email>` with a five-minute TTL. It contains the bcrypt password hash and a domain-separated OTP HMAC derived from `JWT_REFRESH_SECRET`, never the plaintext password or OTP. Verification uses atomic Redis `DEL` for one-time consumption; five incorrect attempts are allowed and resends have a 60-second cooldown. The frontend tracks resend count for UX, while `/auth/register/resend` is rate limited to three requests per 15 minutes per IP.
-- `POST /api/v1/auth/forgot-password` accepts an email and returns `202 Accepted` with a generic response whether or not an active account exists, so it does not disclose registered addresses. For existing active accounts it stores `pending-password-reset:<normalized-email>` in Redis (five-minute TTL, domain-separated OTP HMAC, five attempts, 60-second cooldown) and emails a six-digit code. `POST /api/v1/auth/reset-password` takes `email`, `otp`, and `newPassword`, atomically consumes the code, hashes the new password with bcrypt, and revokes all active sessions for that user; the user then signs in again. Both endpoints reuse the same password-update transaction as `/auth/change-password`.
-- SMTP delivery uses Nodemailer and the `SMTP_*` / `MAIL_FROM` environment settings below. Registration fails closed when Redis is unavailable; pending state is removed if email delivery fails.
-- Access tokens last 15 minutes. Refresh sessions expire seven days after creation and are not extended by rotation. Redis records the immediately previous refresh-token hash for a 30-second concurrency grace period: a stale token in that window receives `409` without revoking the session; reuse after the window revokes it. Clients should retry with the latest refresh cookie.
-- Public endpoints are limited to registration initiation/verification/resend, login, refresh/logout (validated by the refresh cookie), health/readiness checks, and the guest storefront assistant. The guest assistant exposes only public catalog/policy data; private conversation history and order information require authentication and are user-scoped.
-- The `membership` field in `/auth/me` is retained for compatibility only when the user has exactly one active membership; `memberships` is authoritative for multi-business users. Authorization never selects the first membership.
+# In backend/, with DATABASE_URL set to postgresql://stockflow:stockflow@localhost:5433/stockflow_test
+npm run db:deploy
+npm run test:business
+npm run test:categories
+npm run test:procurement
+npm run test:orders-pos
+npm run test:staff-scope
+```
 
-The branch, product, inventory, order, staff, and user route modules are currently empty and are not mounted. Protect any future endpoints with the session middleware and explicit business/branch authorization before mounting them.
+GitHub Actions runs all of them on every pull request.
+
+## Problems and fixes
+
+| Problem | What to check |
+| --- | --- |
+| Docker services do not start | `docker compose ps` and `docker compose logs`. Ports 5433, 6379, 1025 and 8025 must be free |
+| The database cannot be reached | `DATABASE_URL` uses `localhost:5433` on your computer |
+| The Prisma client is missing | Run `npm run db:generate` |
+| The port is in use | Set another `PORT`, and the same port in the website's `API_URL` |
+| A browser request gets `Origin not allowed` | `FRONTEND_URL` must match the website address exactly |
 
 ## Email Configuration and OTP Testing
 
@@ -104,11 +213,11 @@ From the repository root:
 docker compose up -d
 ```
 
-This starts PostgreSQL, Redis, and Mailpit. Run `docker compose ps` to confirm `stockflow-mailpit-1` is healthy. To start only Mailpit later: `docker compose up -d mailpit`.
+This starts PostgreSQL, Redis, and Mailpit. Run `docker compose ps` to confirm that all three are running. To start only Mailpit later: `docker compose up -d mailpit`.
 
 ### Environment variables
 
-Copy `.env.example` to `.env` in `backend/` and keep it local (it is Git-ignored). Email settings:
+These go in the settings file you use, `.env` or `.local.env`. Both stay out of Git.
 
 | Variable | Purpose | Local value |
 |---|---|---|

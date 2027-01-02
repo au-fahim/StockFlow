@@ -5,9 +5,9 @@
 **Team:** TechSquad  
 **Team Leader:** Ashraf Uddin Fahim  
 **Document Type:** System Architecture, Functional Workflows & MVP Development Guide  
-**Version:** 2.1  
-**Status:** Final architecture baseline — updated Admin governance model  
-**Target Build Window:** 2–3 weeks
+**Version:** 2.2, 2 January 2027  
+**Status:** Final. Section 1.1 lists where the finished product differs from this design  
+**Related:** [API documentation](api-documentation.md) · [Deployment guide](DEPLOYMENT.md)
 
 ---
 
@@ -18,7 +18,7 @@ This document defines the proposed end-to-end architecture for StockFlow. It exp
 It covers the complete business model—not only the customer storefront and order management—including:
 
 - Business workspace and multi-branch management.
-- Admin, Admins, Branch Managers, Branch Staff, and Customers, using business-level roles and branch-scoped assignments.
+- Admins, Branch Managers, Branch Staff, and Customers, using business-level roles and branch-scoped assignments.
 - Product catalog, categories, variants, branch listings, pricing, and offers.
 - Branch inventory, stock receiving, stock transfers, and stock adjustments.
 - Mobile barcode-based POS.
@@ -30,6 +30,47 @@ It covers the complete business model—not only the customer storefront and ord
 - API boundaries, database entities, real-time events, security, and deployment.
 
 **Architecture principle:** Build a practical modular monolith. Do not build microservices for this project.
+
+### 1.1 What was built
+
+The sections below are the design that the team approved before building. The finished product follows it, with the differences listed here. Where the two disagree, this section is correct.
+
+**Built differently**
+
+| Topic | In the finished product |
+| --- | --- |
+| Online payment | Two services: Stripe and SSLCOMMERZ. Customers can save a card at Stripe |
+| Unpaid online orders | They expire. Each payment attempt holds the stock for 35 minutes, and new attempts are possible for 60 minutes after ordering. Cash orders do not expire |
+| Home delivery | The system picks a branch that has every item, with the lowest total. The customer does not choose a branch |
+| Store pickup | No pickup code. A branch member completes the order when the customer collects it |
+| Shopping bag | Kept in the browser and sent at checkout. Guests can fill it, but need an account to order |
+| Live updates | Each person receives only their own events: `notification.created` and `order.updated` |
+| Notifications | Created for customer cancellations, returns, online payments and expired orders |
+| Redis | Registration and password codes, session renewal, request limits, and a short cache for the assistant |
+| AI provider | Any service with an OpenAI-compatible API, set in the environment |
+| AI product drafts | Accept text or a public picture address, not a file |
+| Permissions | Roles are checked in code. There is no `RolePermission` table |
+
+**Added**
+
+- Google sign-in for customers
+- Password reset by email code, and a list of signed-in devices
+- Product reviews from customers with a completed order
+- Customer name and mobile number on POS sales
+- Receipts to print or download, in two paper sizes
+- Store name, logo and banners that an Admin can change
+- Light and dark themes
+- Pages in long lists
+- Automatic checks on GitHub and automatic deployment to Render
+
+**Not built**
+
+- Offers and discounts, including POS discounts
+- Setting a different price for one branch, and catalog change requests
+- Email messages about orders and returns
+- Changing delivery details after ordering
+- Pictures in return requests, and exchanges
+- Live events for branches and stock changes
 
 ---
 
@@ -59,7 +100,7 @@ A platform operator/Super Admin role is not part of the current MVP. It may be a
 
 ### 2.4 MVP boundary
 
-The MVP should demonstrate one business workspace with flexible staffing: a business may operate with only its Admin, or with Admins, Managers, and Staff. A user may be assigned to multiple branches, and a branch may have multiple managers. Include one customer-facing storefront, branch-scoped POS, centrally managed catalog, stock transfers, online and in-store orders, and the two AI-assisted workflows.
+The MVP should demonstrate one business workspace with flexible staffing: a business may operate with only its Admin, or with several Admins, Managers, and Staff. A user may be assigned to multiple branches, and a branch may have multiple managers. Include one customer-facing storefront, branch-scoped POS, centrally managed catalog, stock transfers, online and in-store orders, and the two AI-assisted workflows.
 
 The database should include a `businessId` scope so the design can support multiple businesses later. However, the 2–3 week MVP should be tested with one demo business rather than attempting full commercial SaaS onboarding.
 
@@ -87,7 +128,7 @@ The following decisions are the approved baseline for database and API design.
 | Suspension                | Authorized Admins can suspend Manager/Staff memberships. Managers may temporarily suspend Staff assigned to their branch. Any active Admin can manage another Admin membership, subject to self-protection and the last-active-Admin invariant.       |
 | Procurement               | Admins manage suppliers and purchase orders. Managers/Staff may receive stock against approved documents.                                                                            |
 | Stock receiving           | Authorized Managers/Staff record physical quantities against an approved purchase order or transfer. Stock changes only through the controlled receiving workflow.                                         |
-| Stock transfer            | Staff may request, dispatch, and receive transfers as assigned. A Manager assigned to the source branch, an Admin, or an Admin may approve/reject according to permission.                        |
+| Stock transfer            | Staff may request, dispatch, and receive transfers as assigned. A Manager assigned to the source branch or an Admin may approve/reject according to permission.                        |
 | POS                       | Admins, Managers, and Staff may use the same POS module. Branch scope is enforced by role and assignment.                                                                                  |
 | Online payment            | Gateway payment status is confirmed by verified server-side provider callbacks/webhooks, never by a user clicking a frontend control. Authorized users may record/verify offline payments.                 |
 | Order ownership           | Each order has one fulfillment branch in the MVP.                                                                                                                                                          |
@@ -113,7 +154,7 @@ This preserves product consistency while allowing branch-level operational flexi
 StockFlow must support all of the following without requiring dummy employee accounts:
 
 1. **Solo business:** One Admin, no Managers, no Staff, and one or more branches.
-2. **Small business:** One Admin, optional Admins, one or more Managers, and optional Staff.
+2. **Small business:** One or more Admins, one or more Managers, and optional Staff.
 3. **Growing business:** Multiple Admins, Managers, and Staff with flexible assignments across multiple branches.
 
 A business and its branches must remain usable when no Manager or Staff member is assigned. Admins can perform operational tasks directly.
@@ -150,7 +191,7 @@ Admin membership self-protection and continuity rules:
 - The last-active-Admin invariant must be enforced transactionally with appropriate row/advisory locking or an equivalent concurrency-safe mechanism. A simple count followed by an update is insufficient because concurrent requests could remove the final Admins.
 - Admin membership changes must be authorized server-side, scoped to the same business, performed atomically, and recorded in the audit log.
 
-### 4.4 Branch Manager
+### 4.3 Branch Manager
 
 Managers can be assigned to one or more branches, and a branch can have multiple Managers.
 
@@ -174,7 +215,7 @@ Managers cannot:
 - Manually mark an online gateway payment as successful.
 - Bypass inventory, payment, or audit workflows.
 
-### 4.5 Branch Staff
+### 4.4 Branch Staff
 
 Staff can be assigned to one or more branches. Within their active assignments and permissions, they can:
 
@@ -189,7 +230,7 @@ Staff can be assigned to one or more branches. Within their active assignments a
 
 Staff cannot manage business membership, Admin/Manager accounts, global catalog records, branch permissions, purchase orders, or financial approvals outside their delegated permissions.
 
-### 4.6 Customer
+### 4.5 Customer
 
 Customers can:
 
@@ -203,41 +244,40 @@ Customers can:
 - Use the customer support and shopping assistant.
 - Access only their own profile, addresses, and order information.
 
-### 4.7 Permission matrix
+### 4.6 Permission matrix
 
 `✓` = allowed within scope; `Limited` = allowed only for a specific workflow; `—` = not allowed.
 
-| Capability                                  | Admin | Admin |         Manager |   Staff |          Customer |
-| ------------------------------------------- | ------------: | ----: | --------------: | ------: | ----------------: |
-| Manage business workspace/settings          |             ✓ |     ✓ |               — |       — |                 — |
-| Create/manage branches                      |             ✓ |     ✓ |               — |       — |                 — |
-| Create/manage Admin accounts                |             ✓ |     — |               — |       — |                 — |
-| Create/manage Manager and Staff memberships |             ✓ |     ✓ |       Limited\* |       — |                 — |
-| Transfer Admin authority            |             ✓ |     — |               — |       — |                 — |
-| Suspend/reactivate another Admin            |             ✓ |     — |               — |       — |                 — |
-| Temporarily suspend branch Staff            |             ✓ |     ✓ |             ✓\* |       — |                 — |
-| Manage master catalog/categories/variants   |             ✓ |     ✓ | Request changes |       — |                 — |
-| Manage branch assortment/availability       |             ✓ |     ✓ |               ✓ |    View |                 — |
-| Create global offers                        |             ✓ |     ✓ |               — |       — |                 — |
-| Create permitted branch offers              |             ✓ |     ✓ |               ✓ |       — |                 — |
-| View all-business inventory                 |             ✓ |     ✓ |               — |       — |                 — |
-| View assigned-branch inventory              |             ✓ |     ✓ |               ✓ |       ✓ | Availability only |
-| Create/authorize purchase orders            |             ✓ |     ✓ |               — |       — |                 — |
-| Request stock transfer                      |             ✓ |     ✓ |               ✓ |       ✓ |                 — |
-| Approve/reject stock transfer               |             ✓ |     ✓ |             ✓\* |       — |                 — |
-| Dispatch/receive approved transfer          |             ✓ |     ✓ |               ✓ |       ✓ |                 — |
-| Use POS and barcode scanning                |             ✓ |     ✓ |               ✓ |       ✓ |                 — |
-| View all-business orders                    |             ✓ |     ✓ |               — |       — |                 — |
-| Process assigned-branch orders              |             ✓ |     ✓ |               ✓ |       ✓ |                 — |
-| Verify offline payment/collect cash         |             ✓ |     ✓ |               ✓ |     ✓\* |                 — |
-| Mark gateway payment successful manually    |             — |     — |               — |       — |                 — |
-| View all-business analytics/audit           |             ✓ |     ✓ |               — |       — |                 — |
-| View assigned-branch analytics              |             ✓ |     ✓ |               ✓ | Limited |                 — |
-| Manage own cart/orders                      |             — |     — |               — |       — |                 ✓ |
+| Capability | Admin | Manager | Staff | Customer |
+| --- | ---: | ---: | ---: | ---: |
+| Manage business workspace/settings | ✓ | — | — | — |
+| Create/manage branches | ✓ | — | — | — |
+| Create/manage Admin accounts | ✓ | — | — | — |
+| Create/manage Manager and Staff memberships | ✓ | Limited\* | — | — |
+| Suspend/reactivate another Admin | ✓ | — | — | — |
+| Temporarily suspend branch Staff | ✓ | ✓\* | — | — |
+| Manage master catalog/categories/variants | ✓ | Request changes | — | — |
+| Manage branch assortment/availability | ✓ | ✓ | View | — |
+| Create global offers | ✓ | — | — | — |
+| Create permitted branch offers | ✓ | ✓ | — | — |
+| View all-business inventory | ✓ | — | — | — |
+| View assigned-branch inventory | ✓ | ✓ | ✓ | Availability only |
+| Create/authorize purchase orders | ✓ | — | — | — |
+| Request stock transfer | ✓ | ✓ | ✓ | — |
+| Approve/reject stock transfer | ✓ | ✓\* | — | — |
+| Dispatch/receive approved transfer | ✓ | ✓ | ✓ | — |
+| Use POS and barcode scanning | ✓ | ✓ | ✓ | — |
+| View all-business orders | ✓ | — | — | — |
+| Process assigned-branch orders | ✓ | ✓ | ✓ | — |
+| Verify offline payment/collect cash | ✓ | ✓ | ✓\* | — |
+| Mark gateway payment successful manually | — | — | — | — |
+| View all-business analytics/audit | ✓ | — | — | — |
+| View assigned-branch analytics | ✓ | ✓ | Limited | — |
+| Manage own cart/orders | — | — | — | ✓ |
 
-`*` Managers may temporarily suspend Staff only within branches where they have an active Manager assignment; they cannot create accounts, permanently deactivate memberships, or change roles. Staff payment collection is limited to supported operational workflows and must be auditable. Transfer approval must be performed by an authorized Manager assigned to the source branch, an Admin.
+`*` Managers may temporarily suspend Staff only within branches where they have an active Manager assignment; they cannot create accounts, permanently deactivate memberships, or change roles. Staff payment collection is limited to supported operational workflows and must be auditable. Transfer approval must be performed by an authorized Manager assigned to the source branch, or by an Admin.
 
-### 4.8 Authorization model and backend rules
+### 4.7 Authorization model and backend rules
 
 Use predefined role permission sets (RBAC) combined with business and branch resource scoping. The MVP does not require a complex custom permission editor, but the implementation should avoid hard-coded role checks scattered throughout route handlers.
 
@@ -368,13 +408,7 @@ The original 12 features are retained as the core product capabilities. The foll
 4. Create Manager and Staff memberships.
 5. Assign one user to multiple branches and multiple users to each branch.
 6. Suspend, reactivate, or deactivate memberships according to role authority.
-
-**Admin workflow:**
-
-1. Manage branches and their operational settings.
-2. Create and manage Manager and Staff memberships.
-3. Assign or transfer Managers and Staff across branches.
-4. Perform all permitted branch operations without requiring a separate Staff account.
+7. Perform all permitted branch operations without requiring a separate Staff account.
 
 **Manager workflow:**
 
@@ -425,7 +459,7 @@ The original 12 features are retained as the core product capabilities. The foll
 1. View the master catalog.
 2. Enable or disable a product for the assigned branch.
 3. Configure branch-specific selling availability.
-4. Create branch-specific offers within the limits set by the owner.
+4. Create branch-specific offers within the limits set by the Admin.
 5. Submit a request to change global product details, category, or variants.
 
 **Rules:**
@@ -433,9 +467,9 @@ The original 12 features are retained as the core product capabilities. The foll
 - SKU and barcode uniqueness must be enforced within a business.
 - Inventory is tracked by product variant and branch.
 - A branch cannot sell a disabled product.
-- Offers must have valid start/end dates and cannot violate owner-defined discount limits.
+- Offers must have valid start/end dates and cannot violate Admin-defined discount limits.
 - The server calculates the final price; clients cannot submit a trusted final price.
-- Master catalog edits require Admin or Admin permission.
+- Master catalog edits require Admin permission.
 
 **Key data:** `Category`, `Product`, `ProductVariant`, `ProductImage`, `BranchProduct`, `Offer`, `CatalogChangeRequest`.
 
@@ -445,12 +479,12 @@ The original 12 features are retained as the core product capabilities. The foll
 
 **Workflow:**
 
-1. An Admin, Admin, or other explicitly authorized user uploads a product image and/or enters basic product information.
+1. An Admin or other explicitly authorized user uploads a product image and/or enters basic product information.
 2. Backend sends the input to the selected vision-capable AI API.
 3. AI returns structured suggestions: title, description, category, attributes, tags, and SEO text.
 4. Backend validates the response against the expected schema.
 5. User reviews and edits the suggestions.
-6. A master product draft is submitted to an authorized Admin or Admin for approval.
+6. A master product draft is submitted to an authorized Admin for approval.
 7. After approval, the product is saved/published to the catalog.
 
 **Rules:**
@@ -507,7 +541,7 @@ The original 12 features are retained as the core product capabilities. The foll
 1. An authorized user at the requesting branch selects a product variant, quantity, and source branch.
 2. System checks that the source branch has sufficient available stock.
 3. A transfer request is sent to authorized approvers for the source branch.
-4. An authorized Manager assigned to the source branch, an Admin approves or rejects the request with a reason when rejected.
+4. An authorized Manager assigned to the source branch, or an Admin, approves or rejects the request with a reason when rejected.
 5. If approved, source staff prepares and dispatches the stock.
 6. Dispatch records the quantity leaving the source branch and marks it in transit.
 7. Destination staff verifies the received quantity.
@@ -523,7 +557,7 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 **Rules:**
 
 - Staff can request, dispatch approved transfers when assigned, and receive transfers.
-- Approval is limited to an authorized Manager assigned to the source branch, an Admin. When multiple Managers are assigned, any one authorized Manager may decide; the transfer state transition must be atomic so only one decision succeeds.
+- Approval is limited to an authorized Manager assigned to the source branch, or an Admin. When multiple Managers are assigned, any one authorized Manager may decide; the transfer state transition must be atomic so only one decision succeeds.
 - Destination staff cannot approve a request sent by another branch.
 - A transfer cannot exceed source available stock.
 - Transfer does not create supplier procurement or a purchase.
@@ -537,7 +571,7 @@ Alternative statuses: `REJECTED`, `CANCELLED`, `PARTIALLY_RECEIVED`, `DISCREPANC
 
 **Workflow:**
 
-1. An authorized user (Admin, Admin, Manager, or Staff) opens POS and selects an eligible branch. Managers/Staff may select only an actively assigned branch; Admins may select any branch in their business.
+1. An authorized user (Admin, Manager, or Staff) opens POS and selects an eligible branch. Managers/Staff may select only an actively assigned branch; Admins may select any branch in their business.
 2. Scans a barcode using the device camera or searches manually.
 3. Backend finds the product variant and branch selling price.
 4. Staff adds products and quantities to the cart.
@@ -692,11 +726,11 @@ Other outcomes: `REJECTED`, `CANCELLED`, `EXPIRED`.
 
 **Workflow:**
 
-1. An Admin or Admin creates/selects a supplier.
-2. An Admin or Admin creates and authorizes a purchase order.
+1. An Admin creates/selects a supplier.
+2. An Admin creates and authorizes a purchase order.
 3. Purchase order specifies destination branch, variants, quantities, and expected cost.
 4. Staff receives the shipment and records actual quantities against the approved purchase order.
-5. Discrepancies are flagged for owner/manager review.
+5. Discrepancies are flagged for Admin or Manager review.
 6. Accepted quantity updates branch inventory through the inventory ledger.
 7. Supplier and purchase history remain available for reports.
 
@@ -724,7 +758,7 @@ Other outcomes: `REJECTED`, `CANCELLED`, `EXPIRED`.
 1. Branch receives the request.
 2. Authorized staff records returned item condition.
 3. Manager reviews branch-level return inspection.
-4. Admin or an explicitly authorized Admin approves gateway refunds for the MVP.
+4. An Admin approves gateway refunds for the MVP.
 5. Inventory is returned to sellable or damaged status based on inspection.
 6. Payment and order histories are updated without deleting original records.
 
@@ -879,7 +913,7 @@ flowchart TD
   C --> D[Receive structured suggestions]
   D --> E[Validate response with Zod]
   E --> F[User reviews and edits draft]
-  F --> G{Admin or Admin approval?}
+  F --> G{Admin approval?}
   G -- No --> H[Return for correction]
   H --> F
   G -- Yes --> I[Create/publish master product]
@@ -952,7 +986,7 @@ Constraints:
 - Inventory cannot be negative.
 - Ledger rows are append-only.
 - Source and destination branches must be different and belong to the same business.
-- Transfer approval must be performed by an authorized Manager assigned to the source branch, an Admin.
+- Transfer approval must be performed by an authorized Manager assigned to the source branch, or by an Admin.
 
 ### 8.4 Commerce and order entities
 
@@ -1095,130 +1129,31 @@ Error:
 ```json
 {
   "success": false,
-  "message": "Validation failed",
-  "errors": [{ "field": "quantity", "message": "Must be greater than zero" }]
+  "errorName": "ValidationError",
+  "message": "quantity: Too small: expected number to be >=1"
 }
 ```
 
-Use correct HTTP status codes: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, and `500`.
+Use correct HTTP status codes: `200`, `201`, `400`, `401`, `403`, `404`, `409`, `429`, and `500`.
 
-### 10.2 Recommended endpoint groups
+### 10.2 Endpoint groups
 
-#### Authentication & session
+[api-documentation.md](api-documentation.md) lists every endpoint with its access rule, examples and limits.
 
-- `POST /auth/register`
-- `POST /auth/login`
-- `POST /auth/logout`
-- `POST /auth/refresh`
-- `GET /auth/me`
+| Group | Address under `/api/v1` |
+| --- | --- |
+| Accounts and sessions | `/auth` |
+| Business, Admins, members, branches and assignments | `/businesses/:businessId` |
+| Products and categories | `/products/:businessId`, `/businesses/:businessId/categories` |
+| AI product drafts | `/ai/product-onboarding`, `/product-drafts` |
+| Inventory, transfers, suppliers, purchasing, POS and orders | `/businesses/:businessId/...` |
+| Shop, cart, wishlist and checkout | `/storefront`, `/cart`, `/wishlist`, `/checkout` |
+| Customer account, orders, reviews and cards | `/me` |
+| Payments, returns and refunds | `/payments`, `/returns`, `/refunds` |
+| Reports and audit log | `/businesses/:businessId/reports`, `/businesses/:businessId/audit-logs` |
+| Notifications and assistant | `/notifications`, `/ai` |
 
-#### Business, membership, branches and assignments
-
-- `GET /business`
-- `PATCH /business`
-- `GET /business/members`
-- `POST /business/admins` — Admin only
-- `PATCH /business/admins/:memberId` — Admin only
-- `POST /business/admins/:memberId/suspend` — Admin only
-- `POST /business/admins/:memberId/reactivate` — Admin only
-- `GET /branches`
-- `POST /branches`
-- `GET /branches/:branchId`
-- `PATCH /branches/:branchId`
-- `GET /branches/:branchId/assignments`
-- `POST /branches/:branchId/assignments` — assign Manager/Staff
-- `PATCH /branch-assignments/:assignmentId` — update/end assignment
-- `GET /members/:memberId/assignments`
-- `POST /members/:memberId/suspend` — role/scope dependent
-- `POST /members/:memberId/reactivate` — role/scope dependent
-
-#### Catalog and offers
-
-- `GET /categories`
-- `POST /categories`
-- `PATCH /categories/:id`
-- `GET /products`
-- `POST /products`
-- `GET /products/:id`
-- `PATCH /products/:id`
-- `POST /products/:id/variants`
-- `GET /branches/:branchId/products`
-- `PATCH /branches/:branchId/products/:productId`
-- `POST /offers`
-- `PATCH /offers/:id`
-- `POST /catalog-change-requests`
-- `POST /catalog-change-requests/:id/approve`
-
-#### Storefront and cart
-
-- `GET /storefront/:businessSlug/products`
-- `GET /storefront/:businessSlug/categories`
-- `GET /storefront/:businessSlug/branches`
-- `GET /storefront/products/:slug`
-- `GET /cart`
-- `POST /cart/items`
-- `PATCH /cart/items/:itemId`
-- `DELETE /cart/items/:itemId`
-- `GET /wishlist`
-- `POST /wishlist/items`
-- `DELETE /wishlist/items/:itemId`
-
-#### Inventory and transfers
-
-- `GET /branches/:branchId/inventory`
-- `GET /branches/:branchId/inventory/:variantId`
-- `GET /branches/:branchId/inventory-ledger`
-- `POST /stock-adjustment-requests`
-- `POST /stock-adjustment-requests/:id/approve`
-- `POST /stock-transfers`
-- `GET /stock-transfers`
-- `POST /stock-transfers/:id/approve`
-- `POST /stock-transfers/:id/reject`
-- `POST /stock-transfers/:id/dispatch`
-- `POST /stock-transfers/:id/receive`
-
-#### Orders, checkout and POS
-
-- `POST /checkout`
-- `POST /orders`
-- `GET /orders`
-- `GET /orders/:orderId`
-- `POST /orders/:orderId/confirm`
-- `POST /orders/:orderId/reject`
-- `POST /orders/:orderId/cancel`
-- `PATCH /orders/:orderId/status`
-- `POST /orders/:orderId/verify-pickup`
-- `GET /me/orders`
-- `POST /pos/orders`
-
-#### Payments, suppliers and returns
-
-- `POST /payments/create-intent`
-- `POST /payments/webhook/:provider`
-- `POST /payments/:paymentId/record-cash`
-- `GET /suppliers`
-- `POST /suppliers`
-- `POST /purchase-orders`
-- `POST /purchase-orders/:id/approve`
-- `POST /goods-receipts`
-- `POST /returns`
-- `POST /returns/:id/inspect`
-- `POST /refunds/:id/approve`
-
-#### Reports, audit, notifications and AI
-
-- `GET /reports/business-summary`
-- `GET /reports/branch-summary`
-- `GET /reports/sales`
-- `GET /reports/inventory`
-- `GET /audit-logs`
-- `GET /notifications`
-- `PATCH /notifications/:id/read`
-- `POST /ai/product-onboarding`
-- `POST /ai/customer-assistant`
-- `GET /ai/conversations/:id`
-
-**API rule:** The endpoint list is a planning contract, not a requirement to implement every endpoint in the first sprint. Implement only endpoints needed by agreed MVP workflows. Enforce authorization and validation in every route/service.
+Every route checks the input, the role and the branch on the server.
 
 ---
 
@@ -1228,7 +1163,7 @@ Socket.IO is used for updates after successful database operations. It is not th
 
 ### 11.1 Room structure
 
-- `business:{businessId}` — Admin and Admin business-wide events.
+- `business:{businessId}` — Admin business-wide events.
 - `branch:{branchId}` — authorized Manager and Staff events for a branch. Users join only rooms for branches they are currently authorized to access.
 - `user:{userId}` — Private notifications for one user/customer.
 
@@ -1303,7 +1238,7 @@ Validation:
 - Zod validation.
 - Unknown values remain null/unknown.
 - Human review required.
-- Admin or Admin approval required before publishing master catalog products.
+- Admin approval required before publishing master catalog products.
 
 ### 13.3 AI Customer Support & Shopping Assistant
 
@@ -1373,68 +1308,41 @@ Not allowed:
 
 ---
 
-## 15. Recommended Repository Structure
+## 15. Repository Structure
 
-Use a monorepo only if the team is comfortable with it. For the MVP, a simple repository with separate frontend and backend folders is sufficient.
+One repository holds the website, the backend and the documents.
 
 ```text
-stockflow/
-├── apps/
-│   ├── web/                         # Next.js 16 frontend
-│   │   ├── app/
-│   │   │   ├── (storefront)/
-│   │   │   ├── (auth)/
-│   │   │   ├── owner/
-│   │   │   ├── manager/
-│   │   │   └── staff/
-│   │   ├── components/
-│   │   ├── features/
-│   │   ├── hooks/
-│   │   ├── lib/
-│   │   └── types/
-│   │
-│   └── api/                         # Express + TypeScript
-│       └── src/
-│           ├── modules/
-│           │   ├── auth/
-│           │   ├── business/
-│           │   ├── branches/
-│           │   ├── staff/
-│           │   ├── catalog/
-│           │   ├── inventory/
-│           │   ├── transfers/
-│           │   ├── pos/
-│           │   ├── cart/
-│           │   ├── orders/
-│           │   ├── payments/
-│           │   ├── suppliers/
-│           │   ├── returns/
-│           │   ├── reports/
-│           │   ├── audit/
-│           │   ├── notifications/
-│           │   └── ai/
-│           ├── middleware/
-│           ├── shared/
-│           ├── config/
-│           └── server.ts
-│
-├── packages/
-│   └── shared/                      # Shared types/constants/schemas if needed
-├── prisma/
-│   ├── schema.prisma
-│   └── seed.ts
+StockFlow/
+├── frontend/               # Next.js 16 website: shop, customer account and portal
+│   └── src/
+│       ├── app/            # Pages
+│       ├── api/            # Requests to the backend
+│       ├── components/     # Screens, forms and shared parts
+│       ├── hook/           # Data loading and saving
+│       ├── libs/           # Shared helpers
+│       ├── providers/      # Session, bag, theme and store name
+│       ├── schemas/        # Form rules
+│       └── types/
+├── backend/                # Express + TypeScript API
+│   ├── src/app/
+│   │   ├── config/
+│   │   ├── lib/            # Database, Redis and live updates
+│   │   ├── middlewares/    # Sessions, roles, limits and errors
+│   │   ├── modules/        # One folder per feature
+│   │   └── utils/
+│   ├── prisma/             # Database models and migrations
+│   ├── scripts/            # First setup and demo data
+│   ├── test/               # Unit tests
+│   └── tests/              # Integration tests
 ├── docs/
-│   ├── SYSTEM_ARCHITECTURE.md
-│   ├── ERD.md
-│   ├── API_CONTRACT.md
-│   └── WORKFLOWS.md
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
-└── README.md
+├── postman/
+├── .github/workflows/      # Automatic checks
+├── docker-compose.yml      # Local PostgreSQL, Redis and test mailbox
+└── render.yaml             # Deployment
 ```
 
-Do not create empty modules for every future idea. Add a module when its workflow is scheduled for implementation.
+[frontend/README.md](../frontend/README.md) and [backend/README.md](../backend/README.md) explain each part.
 
 ---
 
@@ -1443,7 +1351,7 @@ Do not create empty modules for every future idea. Add a module when its workflo
 ### 16.1 Git workflow
 
 - `main` — stable, reviewed code only.
-- `develop` — integration branch if the team chooses to use one.
+- `development`: integration branch. Render deploys it.
 - `feature/<short-name>` — feature branches.
 - `fix/<short-name>` — bug fixes.
 
@@ -1499,28 +1407,11 @@ A task is complete only when:
 
 ### 17.2 Docker Compose
 
-Use Docker Compose for local PostgreSQL and Redis initially. Add the API and web containers only if the team can maintain the setup easily. Do not let Docker configuration consume core feature-development time.
+Docker Compose runs PostgreSQL, Redis and Mailpit, a test mailbox, for local development. The website and the backend run with Node.js.
 
 ### 17.3 Environment variables
 
-Provide an `.env.example` with variable names and dummy values only:
-
-```env
-DATABASE_URL=
-REDIS_URL=
-JWT_SECRET=
-JWT_REFRESH_SECRET=
-FRONTEND_URL=
-API_URL=
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-AI_PROVIDER=
-AI_API_KEY=
-PAYMENT_PROVIDER=
-PAYMENT_SECRET_KEY=
-PAYMENT_WEBHOOK_SECRET=
-```
+`backend/.env.example` and `frontend/.env.example` list every setting with safe example values. [backend/README.md](../backend/README.md#settings) explains what each one does.
 
 Never commit actual credentials, tokens, private keys, or production secrets.
 
@@ -1542,9 +1433,9 @@ The complete architecture defines the product target. The team must not attempt 
 ### Must-have integrated demonstration
 
 1. Admin creates branches and assigns users flexibly, including multiple Managers per branch and one Manager across multiple branches.
-2. Admin or Admin creates product categories, products, variants, and barcodes.
+2. Admin creates product categories, products, variants, and barcodes.
 3. Admin or authorized branch users maintain stock through controlled receiving and adjustment workflows.
-4. Admin, Admin, Manager, or Staff uses POS to sell a product.
+4. Admin, Manager, or Staff uses POS to sell a product.
 5. Customer browses the online catalog and adds products to cart.
 6. Customer places a store-pickup or home-delivery order.
 7. The correct branch receives and processes the order.
@@ -1602,12 +1493,12 @@ The MVP is ready for demonstration when the team can prove these scenarios:
 13. Only authorized users with access to the selected branch can process its pickup order.
 14. Branch staff can confirm/reject an order; rejection requires a reason.
 15. Customer can see authorized order status updates.
-16. A branch can request stock from another branch; an authorized source-branch Manager, Admin, or Admin can approve/reject it.
+16. A branch can request stock from another branch; an authorized source-branch Manager or an Admin can approve/reject it.
 17. Stock transfer dispatch and receipt update the correct branch ledgers.
 18. Online payment status changes only after a verified gateway callback/webhook; offline collection is recorded by an authorized user.
 19. AI product onboarding creates a draft that requires human review by an authorized Admin.
 20. AI customer assistant does not expose another customer's order or invent product/stock information.
-22. A user with access to multiple branches can switch branch context without gaining access to unassigned branches.
+21. A user with access to multiple branches can switch branch context without gaining access to unassigned branches.
 
 ## 20. Immediate Next Steps After Architecture Approval
 

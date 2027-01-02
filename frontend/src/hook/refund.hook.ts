@@ -1,19 +1,21 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import * as refundApi from '@/api/refund.api';
 import { usePortalBusiness } from '@/components/portal/PortalAccess';
 import { usePortalMutation } from '@/hook/portal-mutation.hook';
 import { businessKeys } from '@/libs/query-keys';
 import type { RefundStatus } from '@/types/payment.type';
 
-/** The refunds of the open business. The server sends those of every business where the person is an Admin. */
-export function useRefunds() {
+const PAGE_SIZE = 20;
+
+export function useRefunds(page: number) {
   const { id } = usePortalBusiness();
+  const paging = { page, limit: PAGE_SIZE };
   return useQuery({
-    queryKey: businessKeys.refunds(id),
-    queryFn: refundApi.getRefunds,
-    select: (refunds) => refunds.filter(({ businessId }) => businessId === id),
+    queryKey: businessKeys.refundList(id, paging),
+    queryFn: () => refundApi.getRefunds(id, paging),
+    placeholderData: keepPreviousData,
     staleTime: 0,
   });
 }
