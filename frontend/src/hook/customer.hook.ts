@@ -27,7 +27,7 @@ export function useAddresses() {
   return useQuery({ queryKey: customerKeys.addresses(), queryFn: customerApi.getAddresses });
 }
 
-const useAddressMutation = <Variables,>(mutationFn: (variables: Variables) => Promise<unknown>, success: string) => {
+const useAddressMutation = <Variables, Data>(mutationFn: (variables: Variables) => Promise<Data>, success: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,

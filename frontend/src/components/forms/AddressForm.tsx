@@ -1,7 +1,7 @@
 'use client';
 
 import { revalidateLogic } from '@tanstack/react-form';
-import { panel, small } from '@/components/account/ui';
+import { small } from '@/components/account/ui';
 import { useCreateAddress, useUpdateAddress } from '@/hook/customer.hook';
 import { useAppForm } from '@/hook/form.hook';
 import { addressSchema, editAddressSchema, type AddressValues } from '@/schemas/customer.schema';
@@ -21,10 +21,11 @@ const fields: { name: keyof AddressValues; label: string; autoComplete?: string;
 interface AddressFormProps {
   /** The address being edited, or null to add one. Change the `key` with it. */
   address: CustomerAddress | null;
-  onDone: () => void;
+  onDone: (saved: CustomerAddress) => void;
+  onCancel?: () => void;
 }
 
-export default function AddressForm({ address, onDone }: AddressFormProps) {
+export default function AddressForm({ address, onDone, onCancel }: AddressFormProps) {
   const create = useCreateAddress();
   const update = useUpdateAddress();
   const busy = create.isPending || update.isPending;
@@ -44,9 +45,9 @@ export default function AddressForm({ address, onDone }: AddressFormProps) {
     validators: { onDynamic: editAddressSchema(address) },
     onSubmit: ({ value, formApi }) => {
       const values = addressSchema.parse(value);
-      const onSuccess = () => {
+      const onSuccess = (saved: CustomerAddress) => {
         formApi.reset();
-        onDone();
+        onDone(saved);
       };
       if (address) update.mutate({ id: address.id, values }, { onSuccess });
       else create.mutate(values, { onSuccess });
@@ -55,15 +56,14 @@ export default function AddressForm({ address, onDone }: AddressFormProps) {
 
   return (
     <form.AppForm>
-      <form.Form className={`${panel} grid gap-3 sm:grid-cols-2`}>
-        <h2 className="text-xl font-bold sm:col-span-2">{address ? 'Edit address' : 'Add an address'}</h2>
+      <form.Form className="grid gap-3 sm:grid-cols-2">
         {fields.map(({ name, wide, ...input }) => (
           <div key={name} className={wide ? 'sm:col-span-2' : ''}>
             <form.AppField name={name}>{(field) => <field.FormField theme="compact" className="text-sm" {...input} />}</form.AppField>
           </div>
         ))}
         <button type="submit" className="btn btn-primary sm:col-span-2" disabled={busy}>{busy ? 'Saving…' : address ? 'Save address' : 'Add address'}</button>
-        {address && <button type="button" className={`${small} sm:col-span-2`} onClick={onDone}>Cancel editing</button>}
+        {onCancel && <button type="button" className={`${small} sm:col-span-2`} onClick={onCancel}>{address ? 'Cancel editing' : 'Cancel'}</button>}
       </form.Form>
     </form.AppForm>
   );

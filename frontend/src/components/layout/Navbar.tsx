@@ -85,7 +85,7 @@ export default function Navbar() {
       {cartCount > 0 && (
         <m.span
           key="badge"
-          initial={{ scale: 0.6, opacity: 0 }}
+          initial={false}
           animate={badgeControls}
           exit={{ scale: 0.6, opacity: 0, transition: { duration: 0.15 } }}
           aria-hidden="true"
