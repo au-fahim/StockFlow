@@ -4,17 +4,18 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
-import { useNotifications, useUnreadCount } from '@/hook/useNotifications';
-import { useSession } from '@/providers/SessionProvider';
+import { useMarkNotificationRead, useNotifications, useUnreadCount } from '@/hook/notification.hook';
+import { useCustomerLogout, useSession } from '@/hook/auth.hook';
 import { loginPath } from '@/libs/nextPath';
 import { panel, small } from './ui';
 
 export default function AccountHeader() {
   const router = useRouter();
-  const { me, status, signOut } = useSession();
+  const { me, status } = useSession();
+  const logout = useCustomerLogout();
   const unread = useUnreadCount(Boolean(me));
-  const { data, markRead } = useNotifications(1);
-  const notes = data ?? [];
+  const notes = useNotifications(1, Boolean(me)).data ?? [];
+  const markRead = useMarkNotificationRead();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -33,7 +34,7 @@ export default function AccountHeader() {
           <Bell size={16} />
           {unread > 0 && <span className="bg-accent text-primary-foreground rounded-full px-1.5 text-xs">{unread}</span>}
         </button>
-        <button type="button" className={small} onClick={() => void signOut()}>
+        <button type="button" className={small} disabled={logout.isPending} onClick={() => logout.mutate()}>
           Sign out
         </button>
         {open && (
@@ -41,7 +42,7 @@ export default function AccountHeader() {
             {notes.length === 0 && <li className="p-2 text-sm text-muted">No notifications yet</li>}
             {notes.map((n) => (
               <li key={n.id}>
-                <button type="button" onClick={() => void markRead(n.id).catch(() => undefined)} className={`w-full text-left p-2 rounded hover:bg-well text-sm ${n.readAt ? 'text-muted' : ''}`}>
+                <button type="button" onClick={() => markRead.mutate(n.id)} className={`w-full text-left p-2 rounded hover:bg-well text-sm ${n.readAt ? 'text-muted' : ''}`}>
                   <span className="block font-semibold">{n.title}</span>
                   {n.message}
                 </button>

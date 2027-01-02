@@ -1,82 +1,50 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import DeliveryPolicyForm from '@/components/forms/DeliveryPolicyForm';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, label, Message, Modal, money, PageHeader, primaryClass, text, toIso, toLocalInput } from '@/components/portal/ui';
-import { useRemote, useSubmit } from '@/hook/useRemote';
-import { api, type DeliveryAreaType, type DeliveryPolicy } from '@/libs/api';
+import { actionClass, Badge, Card, DataTable, dateTime, label, Message, Modal, money, PageHeader, primaryClass, tableState } from '@/components/portal/ui';
+import { useDeactivateDeliveryPolicy, useDeliveryPolicies } from '@/hook/delivery.hook';
 import { confirmAction } from '@/libs/confirm';
-import SearchSelect from '@/components/ui/SearchSelect';
+import type { Branch } from '@/types/business.type';
+import type { DeliveryPolicy } from '@/types/delivery.type';
 
-const areas: { value: DeliveryAreaType; label: string }[] = [
-  { value: 'ALL', label: 'Everywhere' },
-  { value: 'REGION', label: 'Region' },
-  { value: 'CITY', label: 'City' },
-  { value: 'POSTAL_CODE', label: 'Postal code' },
-];
+const schedule = ({ startsAt, endsAt }: DeliveryPolicy) =>
+  startsAt || endsAt ? `${startsAt ? dateTime(startsAt) : 'Now'} – ${endsAt ? dateTime(endsAt) : 'no end'}` : 'Always';
 
-export default function DeliveryPage() {
-  const { business, branches, membership, selectedBranch } = usePortalAccess();
-  const isAdmin = membership?.role === 'ADMIN';
-  const base = business ? `/businesses/${business.id}` : null;
-  // Admins without a selected branch work on the whole business; everyone else on one branch.
-  const collection = !base || !membership || membership.role === 'STAFF' ? null : selectedBranch ? `${base}/branches/${selectedBranch.id}/delivery-policies` : isAdmin ? `${base}/delivery-policies` : null;
-  const policies = useRemote<DeliveryPolicy[]>(collection);
-  const { submit, busy } = useSubmit();
+function DeliveryPolicies({ branch, branches }: { branch: Branch | null; branches: Branch[] }) {
+  const branchId = branch?.id ?? null;
+  const policies = useDeliveryPolicies(branchId);
+  const deactivate = useDeactivateDeliveryPolicy(branchId);
   const [editing, setEditing] = useState<DeliveryPolicy | 'new' | null>(null);
-  const [areaType, setAreaType] = useState<DeliveryAreaType>('ALL');
-  const policy = editing && editing !== 'new' ? editing : null;
+  const policy = editing === 'new' ? null : editing;
 
-  const open = (value: DeliveryPolicy | 'new') => {
-    setAreaType(value === 'new' ? 'ALL' : value.areaType);
-    setEditing(value);
-  };
-  const run = async (action: () => Promise<unknown>, success: string) => {
-    const done = await submit(action, success);
-    if (done) policies.reload();
-    return done;
-  };
-  const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const branchId = text(form, 'branchId');
-    const payload = {
-      name: text(form, 'name'),
-      areaType,
-      areaValue: areaType === 'ALL' ? null : text(form, 'areaValue'),
-      fee: Number(form.get('fee')),
-      isActive: form.get('isActive') === 'on',
-      startsAt: toIso(form.get('startsAt')),
-      endsAt: toIso(form.get('endsAt')),
-    };
-    const done = await run(() => (policy ? api(`${collection}/${policy.id}`, 'PATCH', payload) : api(collection!, 'POST', { ...payload, ...(branchId ? { branchId } : {}) })), 'Delivery policy saved.');
-    if (done) setEditing(null);
+  const confirmDeactivate = async ({ id, name }: DeliveryPolicy) => {
+    if (await confirmAction(`Deactivate “${name}”?`, 'Deactivate', true)) deactivate.mutate(id);
   };
 
-  if (membership?.role === 'STAFF') return <Message>Only Managers and Admins can manage delivery policies.</Message>;
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Online orders" title="Delivery policies" description="Checkout uses the most specific active policy. A branch policy always wins over a business-wide one. Without a matching policy, customers cannot choose delivery.">
-        <button type="button" className={primaryClass} onClick={() => open('new')}>Add policy</button>
+        <button type="button" className={primaryClass} onClick={() => setEditing('new')}>Add policy</button>
       </PageHeader>
-      <Card title={selectedBranch ? `${selectedBranch.name} policies` : 'All policies'} description={selectedBranch ? 'Business-wide policies also apply here but are not listed.' : 'Business-wide and branch policies'}>
+      <Card title={branch ? `${branch.name} policies` : 'All policies'} description={branch ? 'Business-wide policies also apply here but are not listed.' : 'Business-wide and branch policies'}>
         <DataTable
+          {...tableState(policies)}
           columns={['Policy', 'Applies to', 'Area', 'Fee', 'Schedule', 'Status', 'Actions']}
-          loading={policies.loading}
-          error={policies.error}
           empty="No delivery policies yet."
           rows={(policies.data ?? []).map((item) => ({
             key: item.id,
             cells: [
               <span key="name" className="font-semibold">{item.name}</span>,
-              item.branch?.name ?? (item.branchId ? selectedBranch?.name : 'Whole business'),
+              item.branch?.name ?? (item.branchId ? branch?.name : 'Whole business'),
               item.areaType === 'ALL' ? 'Everywhere' : `${label(item.areaType)}: ${item.areaValue}`,
               money(item.fee),
-              item.startsAt || item.endsAt ? `${item.startsAt ? dateTime(item.startsAt) : 'Now'} – ${item.endsAt ? dateTime(item.endsAt) : 'no end'}` : 'Always',
+              schedule(item),
               <Badge key="status" value={item.isActive ? 'ACTIVE' : 'INACTIVE'} />,
               <div key="actions" className="flex gap-1.5">
-                <button type="button" className={actionClass} onClick={() => open(item)}>Edit</button>
-                {item.isActive && <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction(`Deactivate “${item.name}”?`, 'Deactivate', true).then((yes) => { if (yes) void run(() => api(`${collection}/${item.id}`, 'DELETE'), 'Policy deactivated.'); }); }}>Deactivate</button>}
+                <button type="button" className={actionClass} onClick={() => setEditing(item)}>Edit</button>
+                {item.isActive && <button type="button" className={actionClass} disabled={deactivate.isPending} onClick={() => void confirmDeactivate(item)}>Deactivate</button>}
               </div>,
             ],
           }))}
@@ -84,19 +52,17 @@ export default function DeliveryPage() {
       </Card>
       {editing && (
         <Modal title={policy ? 'Edit delivery policy' : 'Add delivery policy'} onClose={() => setEditing(null)}>
-          <form onSubmit={(event) => void save(event)} className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name"><input name="name" required minLength={2} maxLength={100} defaultValue={policy?.name} className={inputClass} /></Field>
-            <Field label="Fee"><input name="fee" type="number" required min={0} step="0.01" defaultValue={policy?.fee} className={inputClass} /></Field>
-            <Field label="Area type"><SearchSelect value={areaType} onChange={(value) => setAreaType(value as DeliveryAreaType)} className={inputClass} options={areas} /></Field>
-            {areaType !== 'ALL' && <Field label={`${label(areaType)} name`}><input name="areaValue" required maxLength={100} defaultValue={policy?.areaValue ?? ''} className={inputClass} /></Field>}
-            {!policy && !selectedBranch && <Field label="Applies to"><SearchSelect name="branchId" className={inputClass} options={[{ value: '', label: 'Whole business' }, ...branches.map((branch) => ({ value: branch.id, label: branch.name }))]} /></Field>}
-            <Field label="Starts (optional)"><input name="startsAt" type="datetime-local" defaultValue={toLocalInput(policy?.startsAt)} className={inputClass} /></Field>
-            <Field label="Ends (optional)"><input name="endsAt" type="datetime-local" defaultValue={toLocalInput(policy?.endsAt)} className={inputClass} /></Field>
-            <label className="flex items-center gap-2 text-sm sm:col-span-2"><input name="isActive" type="checkbox" defaultChecked={policy?.isActive ?? true} className="size-4 accent-[var(--portal-green)]" />Active</label>
-            <button type="submit" className={primaryClass} disabled={busy}>{busy ? 'Saving…' : 'Save policy'}</button>
-          </form>
+          <DeliveryPolicyForm policy={policy} branchId={branchId} branches={branches} onSaved={() => setEditing(null)} />
         </Modal>
       )}
     </div>
   );
+}
+
+export default function DeliveryPage() {
+  const { branches, membership, selectedBranch } = usePortalAccess();
+  if (membership?.role === 'STAFF') return <Message>Only Managers and Admins can manage delivery policies.</Message>;
+  // Admins without a selected branch work on the whole business; everyone else on one branch.
+  if (!selectedBranch && membership?.role !== 'ADMIN') return <Message>Select a branch from the header to see its delivery policies.</Message>;
+  return <DeliveryPolicies key={selectedBranch?.id} branch={selectedBranch} branches={branches} />;
 }

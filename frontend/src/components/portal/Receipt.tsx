@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, FileText, Printer } from 'lucide-react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { dateTime, label, Modal, money, Notice, primaryClass, secondaryClass } from '@/components/portal/ui';
-import StoreLogo from '@/components/ui/StoreLogo';
-import { useRemote } from '@/hook/useRemote';
+import ReceiptSheet from '@/components/portal/ReceiptSheet';
+import { Modal, primaryClass, secondaryClass } from '@/components/portal/ui';
+import ErrorState from '@/components/shared/ErrorState';
+import { Loading } from '@/components/ui/States';
+import { useReceipt } from '@/hook/business-order.hook';
 import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
-import { orderCustomer, type BusinessOrder } from '@/libs/api';
 import { businessBrand } from '@/libs/branding';
 import { notify } from '@/libs/notify';
 import { downloadReceipt, pageRule, printReceipt, receiptCss, type ReceiptPaper } from '@/libs/receipt';
-import { Loading } from '@/components/ui/States';
 
 const PAPER_KEY = 'stockflow.portal.receipt-paper';
 const papers: { value: ReceiptPaper; label: string }[] = [{ value: 'thermal', label: 'Thermal, 80 mm' }, { value: 'a4', label: 'Standard, A4' }];
@@ -26,13 +26,11 @@ export default function Receipt({ orderId, header }: ReceiptProps) {
   const popup = !header;
   const { business, branches } = usePortalAccess();
   const branding = useStorefrontBranding();
-  const { data, error, loading } = useRemote<BusinessOrder>(business && `/businesses/${business.id}/pos/orders/${orderId}/receipt`);
+  const { data, error, isPending, refetch } = useReceipt(orderId);
   const receipt = useRef<HTMLElement>(null);
   // The choice is only shown once the receipt has loaded, so the server never renders it.
   const [paper, setPaper] = useState<ReceiptPaper>(() => (typeof window !== 'undefined' && window.localStorage.getItem(PAPER_KEY) === 'a4' ? 'a4' : 'thermal'));
   const [saving, setSaving] = useState(false);
-  const brand = businessBrand(business, branding);
-  const branch = branches.find((item) => item.id === data?.branchId);
   const title = data ? `Receipt ${data.orderNumber}` : '';
 
   // Runs for the buttons and for Ctrl+P. The title becomes the suggested PDF file name.
@@ -89,7 +87,6 @@ export default function Receipt({ orderId, header }: ReceiptProps) {
     }
   };
 
-  const customer = data && orderCustomer(data);
   const buttons = (
     <>
       <button type="button" className={primaryClass} disabled={!data} onClick={print}><Printer size={16} aria-hidden="true" />Print</button>
@@ -103,8 +100,8 @@ export default function Receipt({ orderId, header }: ReceiptProps) {
       <style>{receiptCss}</style>
       <div className="print:hidden">
         {header ? header(buttons) : <div className="mb-4 flex flex-wrap gap-2">{buttons}</div>}
-        <Notice error={error} />
-        {loading && <Loading label="Loading receipt…" />}
+        {!data && error && <ErrorState error={error} onRetry={() => void refetch()} className="text-[var(--portal-danger)]" />}
+        {isPending && <Loading label="Loading receipt…" />}
         {data && (
           <fieldset className="mb-5 flex flex-wrap items-center gap-2 text-sm">
             <legend className="sr-only">Paper size</legend>
@@ -119,42 +116,7 @@ export default function Receipt({ orderId, header }: ReceiptProps) {
       </div>
       {data && (
         <div className="overflow-x-auto rounded-2xl border bg-[var(--portal-canvas)] p-3 sm:p-6 print:overflow-visible print:rounded-none print:border-0 print:bg-white print:p-0">
-          <article ref={receipt} className={`receipt ${paper}`}>
-            <header>
-              <StoreLogo url={brand.logoUrl} size={60} />
-              <h2>{brand.name}</h2>
-              {branch && <p>{branch.name}</p>}
-              {branch?.address && <small>{branch.address}</small>}
-              {branch?.phone && <small>{branch.phone}</small>}
-              <p className="number">{data.orderNumber}</p>
-              <small>{dateTime(data.placedAt)}</small>
-              {customer?.name && <small>Customer: {customer.name}</small>}
-              {customer?.phone && <small>Mobile: {customer.phone}</small>}
-            </header>
-            <table className="items">
-              <tbody>
-                {data.items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      {item.productNameSnapshot}{item.variantSnapshot?.variantName ? ` · ${item.variantSnapshot.variantName}` : ''}
-                      <small>{item.quantity} × {money(item.unitPrice)}{Number(item.discount) > 0 ? `, less ${money(item.discount)}` : ''}</small>
-                    </td>
-                    <td>{money(Number(item.unitPrice) * item.quantity - Number(item.discount))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <table className="totals">
-              <tbody>
-                <tr><th scope="row">Subtotal</th><td>{money(data.subtotal)}</td></tr>
-                {Number(data.discountTotal) > 0 && <tr><th scope="row">Discount</th><td>−{money(data.discountTotal)}</td></tr>}
-                {Number(data.deliveryCharge) > 0 && <tr><th scope="row">Delivery</th><td>{money(data.deliveryCharge)}</td></tr>}
-                <tr className="total"><th scope="row">Total</th><td>{money(data.grandTotal)}</td></tr>
-                {data.payments.map((payment) => <tr key={payment.id}><th scope="row">{label(payment.method)} · {label(payment.status)}</th><td>{money(payment.amount)}</td></tr>)}
-              </tbody>
-            </table>
-            <footer>Thank you for shopping with us.</footer>
-          </article>
+          <ReceiptSheet ref={receipt} order={data} paper={paper} brand={businessBrand(business, branding)} branch={branches.find(({ id }) => id === data.branchId)} />
         </div>
       )}
     </div>

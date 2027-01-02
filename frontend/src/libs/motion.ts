@@ -10,12 +10,6 @@ export const ease = {
   inOut: [0.65, 0, 0.35, 1] as const,
 };
 
-export const duration = {
-  fast: 0.15,
-  base: 0.25,
-  slow: 0.4,
-};
-
 export const spring = {
   /** Tactile press / pop feedback. */
   snappy: { type: 'spring', stiffness: 500, damping: 30, mass: 0.8 } as const,

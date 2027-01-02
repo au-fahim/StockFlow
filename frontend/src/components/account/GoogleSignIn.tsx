@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { api } from '@/libs/api';
+import { useEffect } from 'react';
+import { useSignInOptions } from '@/hook/auth.hook';
 import { markGoogleReturn, nextPath } from '@/libs/nextPath';
 import { notify } from '@/libs/notify';
 
@@ -16,13 +16,7 @@ const problems: Record<string, string> = {
 
 /** Customer sign-in with Google. Stays hidden until the store has set it up. */
 export default function GoogleSignIn() {
-  const [enabled, setEnabled] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    api<{ google: boolean }>('/auth/providers').then((options) => { if (active) setEnabled(options.google); }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
+  const { data: options } = useSignInOptions();
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -34,7 +28,7 @@ export default function GoogleSignIn() {
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`);
   }, []);
 
-  if (!enabled) return null;
+  if (!options?.google) return null;
   return (
     <a href={`/api/v1/auth/google?next=${encodeURIComponent(nextPath('/'))}`} onClick={markGoogleReturn} className="btn btn-outline mt-4 w-full gap-3">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">

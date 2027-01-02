@@ -1,5 +1,5 @@
-import type { Business } from '@/libs/api';
 import { site } from '@/libs/site';
+import type { Business } from '@/types/business.type';
 
 export interface StorefrontBranding {
   id: string;
