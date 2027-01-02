@@ -3,15 +3,16 @@
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, Notice, PageHeader, primaryClass, ReasonDialog, text } from '@/components/portal/ui';
+import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, PageHeader, primaryClass, ReasonDialog, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type BusinessMember } from '@/libs/api';
+import { confirmAction } from '@/libs/confirm';
 
 export default function AdminsPage() {
   const { business, membership } = usePortalAccess();
   const base = business ? `/businesses/${business.id}` : null;
   const admins = useRemote<BusinessMember[]>(base && `${base}/members?role=ADMIN`);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const [suspending, setSuspending] = useState<BusinessMember | null>(null);
 
   const run = async (action: () => Promise<unknown>, success: string) => {
@@ -19,14 +20,14 @@ export default function AdminsPage() {
     if (done) admins.reload();
     return done;
   };
-  const confirmed = (question: string, action: () => Promise<unknown>, success: string) => {
-    if (window.confirm(question)) void run(action, success);
+  const confirmed = async (question: string, action: () => Promise<unknown>, success: string, label: string) => {
+    if (await confirmAction(question, label, true)) void run(action, success);
   };
   const addAdmin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const email = text(new FormData(form), 'email');
-    if (window.confirm(`Give ${email} full Admin access to this business?`) && (await run(() => api(`${base}/admins`, 'POST', { email }), `${email} is now an Admin.`))) form.reset();
+    if ((await confirmAction(`Give ${email} full Admin access to this business?`, 'Make Admin')) && (await run(() => api(`${base}/admins`, 'POST', { email }), `${email} is now an Admin.`))) form.reset();
   };
 
   const actions = (member: BusinessMember) => {
@@ -37,13 +38,13 @@ export default function AdminsPage() {
       <div className="flex flex-wrap gap-1.5">
         {member.status === 'ACTIVE' && (
           <>
-            <button type="button" className={actionClass} disabled={busy} onClick={() => confirmed(`Change ${name} from Admin to Manager? They will need a branch assignment.`, () => api(path, 'PATCH', { role: 'MANAGER' }), `${name} is now a Manager.`)}>Make Manager</button>
+            <button type="button" className={actionClass} disabled={busy} onClick={() => void confirmed(`Change ${name} from Admin to Manager? They will need a branch assignment.`, () => api(path, 'PATCH', { role: 'MANAGER' }), `${name} is now a Manager.`, 'Make Manager')}>Make Manager</button>
             <button type="button" className={actionClass} disabled={busy} onClick={() => setSuspending(member)}>Suspend</button>
-            <button type="button" className={actionClass} disabled={busy} onClick={() => confirmed(`Deactivate ${name}? They will lose Admin access.`, () => api(`${path}/deactivate`, 'POST'), `${name} was deactivated.`)}>Deactivate</button>
+            <button type="button" className={actionClass} disabled={busy} onClick={() => void confirmed(`Deactivate ${name}? They will lose Admin access.`, () => api(`${path}/deactivate`, 'POST'), `${name} was deactivated.`, 'Deactivate')}>Deactivate</button>
           </>
         )}
         {member.status === 'SUSPENDED' && <button type="button" className={actionClass} disabled={busy} onClick={() => void run(() => api(`${path}/reactivate`, 'POST'), `${name} was reactivated.`)}>Reactivate</button>}
-        {member.status !== 'REMOVED' && <button type="button" className={`${actionClass} text-red-700!`} disabled={busy} onClick={() => confirmed(`Remove ${name} from this business? To give access back you must add them again.`, () => api(path, 'DELETE'), `${name} was removed.`)}>Remove</button>}
+        {member.status !== 'REMOVED' && <button type="button" className={`${actionClass} text-red-700!`} disabled={busy} onClick={() => void confirmed(`Remove ${name} from this business? To give access back you must add them again.`, () => api(path, 'DELETE'), `${name} was removed.`, 'Remove')}>Remove</button>}
       </div>
     );
   };
@@ -51,8 +52,7 @@ export default function AdminsPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Admin management" title="Admins" description="Admins can manage every branch. A business must always keep at least one active Admin." />
-      <Notice error={error} notice={notice} />
-      <Card title="Add an Admin" description="The person must already have a StockFlow account.">
+      <Card title="Add an Admin" description="The person must already have an account.">
         <form onSubmit={(event) => void addAdmin(event)} className="flex flex-wrap items-end gap-3 p-5">
           <Field label="Account email" className="min-w-64 flex-1"><input name="email" type="email" required className={inputClass} /></Field>
           <button type="submit" className={primaryClass} disabled={busy}>Add Admin</button>

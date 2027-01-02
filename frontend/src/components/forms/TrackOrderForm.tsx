@@ -31,7 +31,7 @@ export default function TrackOrderForm() {
   return (
     <div className="max-w-md">
       <form onSubmit={(event) => void find(event)} className="space-y-4">
-        <input name="order" required placeholder="Order number, such as WEB-…" aria-label="Order number" className="w-full border border-line bg-white px-4 py-3 text-sm focus:border-primary focus:outline-none" />
+        <input name="order" required placeholder="Order number, such as WEB-…" aria-label="Order number" className="w-full border border-line bg-card px-4 py-3 text-sm focus:border-primary focus:outline-none" />
         <button type="submit" disabled={busy} className="btn btn-dark w-full">{busy ? 'Looking…' : 'Track order'}</button>
       </form>
       {error && <p role="alert" className="mt-6 bg-well p-4 text-sm">{error}</p>}

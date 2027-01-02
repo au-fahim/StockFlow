@@ -4,6 +4,11 @@ enum UserStatus {
   DEACTIVATED
 }
 
+enum SignInMethod {
+  PASSWORD
+  GOOGLE
+}
+
 enum BusinessStatus {
   ACTIVE
   SUSPENDED

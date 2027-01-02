@@ -1,14 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useRef } from 'react';
+import { Dialog } from '@base-ui/react/dialog';
 import { ArrowLeft, X } from 'lucide-react';
 import type { PageMeta } from '@/libs/api';
+import { Empty, Loading } from '@/components/ui/States';
 
-export const inputClass = 'mt-1.5 w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-normal text-[var(--portal-text)] outline-none focus:ring-2 focus:ring-[var(--portal-green)]/30 disabled:bg-[var(--portal-canvas)]';
-export const actionClass = 'inline-flex items-center gap-1 rounded-lg border bg-white px-2.5 py-2 text-xs font-semibold text-[var(--portal-ink)] hover:bg-[var(--portal-green-soft)] disabled:opacity-50';
-export const primaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--portal-ink)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-green)] disabled:cursor-not-allowed disabled:opacity-50';
-export const secondaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl border bg-white px-4 py-2.5 text-sm font-semibold text-[var(--portal-muted)] hover:text-[var(--portal-ink)] disabled:opacity-50';
+export const inputClass = 'mt-1.5 w-full rounded-xl border bg-card px-3 py-2.5 text-sm font-normal text-[var(--portal-text)] outline-none focus:ring-2 focus:ring-[var(--portal-green)]/30 disabled:bg-[var(--portal-canvas)]';
+export const actionClass = 'inline-flex items-center gap-1 rounded-lg border bg-card px-2.5 py-2 text-xs font-semibold text-[var(--portal-ink)] hover:bg-[var(--portal-green-soft)] disabled:opacity-50';
+export const primaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--portal-solid)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-solid-hover)] disabled:cursor-not-allowed disabled:opacity-50';
+export const secondaryClass = 'inline-flex items-center justify-center gap-2 rounded-xl border bg-card px-4 py-2.5 text-sm font-semibold text-[var(--portal-muted)] hover:text-[var(--portal-ink)] disabled:opacity-50';
 
 export const money = (value: string | number) => {
   const number = Number(value);
@@ -49,7 +51,7 @@ export function PageHeader({ eyebrow, title, description, back, children }: { ey
 export function Notice({ error, notice }: { error?: string; notice?: string }) {
   if (!error && !notice) return null;
   return (
-    <p role={error ? 'alert' : 'status'} className={`mb-4 rounded-xl border bg-white px-4 py-3 text-sm ${error ? 'border-red-200 text-red-700' : 'text-[var(--portal-ink)]'}`}>
+    <p role={error ? 'alert' : 'status'} className={`mb-4 rounded-xl border bg-card px-4 py-3 text-sm ${error ? 'border-red-200 text-red-700' : 'text-[var(--portal-ink)]'}`}>
       {error || notice}
     </p>
   );
@@ -57,7 +59,7 @@ export function Notice({ error, notice }: { error?: string; notice?: string }) {
 
 export function Card({ title, description, actions, children, className = '' }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`mb-5 min-w-0 rounded-2xl border bg-white shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)] ${className}`}>
+    <section className={`mb-5 min-w-0 rounded-2xl border bg-card shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)] ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <div>
           <h2 className="font-semibold text-[var(--portal-ink)]">{title}</h2>
@@ -91,9 +93,9 @@ export function Message({ children }: { children: React.ReactNode }) {
 }
 
 export function DataTable({ columns, rows, empty, loading, error }: { columns: string[]; rows: { key: string; cells: React.ReactNode[] }[]; empty: string; loading?: boolean; error?: string }) {
-  if (loading) return <Message>Loading…</Message>;
+  if (loading) return <Loading />;
   if (error) return <p role="alert" className="p-5 text-sm text-red-700">{error}</p>;
-  if (!rows.length) return <Message>{empty}</Message>;
+  if (!rows.length) return <Empty>{empty}</Empty>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[680px] text-left text-sm">
@@ -102,7 +104,7 @@ export function DataTable({ columns, rows, empty, loading, error }: { columns: s
         </thead>
         <tbody className="divide-y">
           {rows.map((row) => (
-            <tr key={row.key}>{row.cells.map((cell, index) => <td key={columns[index]} className="px-5 py-3.5 align-top">{cell}</td>)}</tr>
+            <tr key={row.key}>{row.cells.map((cell, index) => <td key={columns[index]} data-label={columns[index]} className="px-5 py-3.5 align-top">{cell}</td>)}</tr>
           ))}
         </tbody>
       </table>
@@ -151,25 +153,42 @@ export function Timeline({ items, empty = 'Nothing recorded yet.' }: { items: { 
   );
 }
 
-export function Modal({ title, description, onClose, children }: { title: string; description?: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
-  }, [onClose]);
+/** Set `keepOpen` for forms with several entries, so a stray click outside does not lose them. */
+export function Modal({ title, description, onClose, children, size = 'max-w-xl', keepOpen = false }: { title: React.ReactNode; description?: React.ReactNode; onClose: () => void; children: React.ReactNode; size?: string; keepOpen?: boolean }) {
+  const popup = useRef<HTMLDivElement>(null);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border bg-white p-6 shadow-xl">
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-[var(--portal-ink)]">{title}</h2>
-            {description && <p className="mt-1 text-sm text-[var(--portal-muted)]">{description}</p>}
+    <Dialog.Root
+      open
+      onOpenChange={(open, details) => {
+        if (open) return;
+        const target = details.event.target;
+        const outside = details.reason === 'outside-press';
+        // Messages, confirmations and lists sit above the dialog and must not close it.
+        if ((outside && (keepOpen || !(target instanceof Element && target.closest('[data-modal-backdrop]')))) || document.querySelector('[role=alertdialog], [data-select-popup]')) {
+          details.cancel();
+          return;
+        }
+        onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Backdrop data-modal-backdrop="" className="fixed inset-0 z-50 bg-black/50 transition-opacity duration-200 ease-out-soft starting:opacity-0" />
+        <Dialog.Popup
+          ref={popup}
+          initialFocus={(openType) => (openType === 'touch' ? popup.current : popup.current?.querySelector<HTMLElement>('input:not([type=hidden]), textarea, select, form [role=combobox]') ?? popup.current)}
+          className={`portal-theme fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] min-h-0! w-[calc(100vw-2rem)] ${size} -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border bg-card! p-5 shadow-xl outline-none transition-[opacity,scale] duration-200 ease-out-soft starting:scale-[0.97] starting:opacity-0 sm:p-6`}
+        >
+          <div className="mb-4 flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <Dialog.Title className="break-words text-lg font-semibold text-[var(--portal-ink)]">{title}</Dialog.Title>
+              {description && <Dialog.Description className="mt-1 break-words text-sm text-[var(--portal-muted)]">{description}</Dialog.Description>}
+            </div>
+            <Dialog.Close aria-label="Close" className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)]"><X size={18} aria-hidden="true" /></Dialog.Close>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)]"><X size={18} aria-hidden="true" /></button>
-        </div>
-        {children}
-      </section>
-    </div>
+          {children}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -178,7 +197,7 @@ export function ReasonDialog({ title, description, busy, onClose, onSubmit, minL
   return (
     <Modal title={title} description={description} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); onSubmit(text(new FormData(event.currentTarget), 'reason')); }}>
-        <Field label="Reason"><textarea name="reason" required autoFocus minLength={minLength} maxLength={maxLength} rows={3} className={inputClass} /></Field>
+        <Field label="Reason"><textarea name="reason" required minLength={minLength} maxLength={maxLength} rows={3} className={inputClass} /></Field>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" className={secondaryClass} onClick={onClose}>Cancel</button>
           <button type="submit" className={primaryClass} disabled={busy}>{busy ? 'Saving…' : 'Confirm'}</button>

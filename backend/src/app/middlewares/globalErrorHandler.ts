@@ -36,6 +36,12 @@ const errorHandler = async (
         } else if (err.code === "P2025") {
             message =
                 "An operation failed because it depends on one or more records that were required but not found.";
+        } else if (err.code === "P2028" || err.code === "P2034") {
+            statusCode = status.SERVICE_UNAVAILABLE;
+            message = "The server took too long to save this, so nothing was changed. Please try again.";
+        } else {
+            statusCode = status.INTERNAL_SERVER_ERROR;
+            message = "The database could not complete this request. Please try again.";
         }
     } else if (err instanceof Prisma.PrismaClientInitializationError) {
         errorName = err.name;
@@ -73,11 +79,20 @@ const errorHandler = async (
         message = err.message;
         errorStack = err.stack;
         statusCode = err.code;
+    } else if (err instanceof Error && "expose" in err && err.expose === true && "status" in err && typeof err.status === "number") {
+        // Request bodies that cannot be read: broken JSON, too large, wrong encoding.
+        errorName = err.name;
+        errorStack = err.stack;
+        statusCode = err.status;
+        message = statusCode === status.REQUEST_ENTITY_TOO_LARGE ? "The request is too large" : "The request could not be read";
     } else if (err instanceof Error) {
         errorName = err.name;
         errorStack = err.stack;
-        message = err.message;
+        // The real text can name tables or hosts, so live customers never see it.
+        message = config.environment === "production" ? "Something went wrong. Please try again." : err.message;
     }
+
+    if (statusCode >= 500) console.error("Request failed:", err);
 
     res.status(statusCode).json({
         success: false,

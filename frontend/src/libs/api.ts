@@ -24,7 +24,11 @@ const NO_REFRESH = ['/auth/login', '/auth/register', '/auth/forgot-password', '/
 let refreshing: Promise<boolean> | null = null;
 const refreshSession = () => {
   refreshing ??= fetch('/api/v1/auth/refresh', { method: 'POST' })
-    .then((response) => response.ok)
+    .then(async (response) => {
+      // 409: another request or tab is renewing the session right now, so its new cookies arrive shortly.
+      if (response.status === 409) await new Promise((resolve) => setTimeout(resolve, 800));
+      return response.ok || response.status === 409;
+    })
     .catch(() => false)
     .finally(() => {
       refreshing = null;
@@ -42,7 +46,7 @@ async function request<T>(path: string, method: string, body?: unknown, headers?
   let response = await call();
   if (response.status === 401 && !NO_REFRESH.includes(path) && (await refreshSession())) response = await call();
   const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ApiError(json.message || 'Request failed', response.status);
+  if (!response.ok) throw new ApiError(json.message || `The server could not complete this request (error ${response.status}). Please try again.`, response.status);
   return json as Envelope<T>;
 }
 
@@ -203,9 +207,18 @@ export interface BusinessOrder {
   discountTotal: string;
   deliveryCharge: string;
   fulfillmentDetails: Record<string, string | null> | null;
+  customerName: string | null;
+  customerPhone: string | null;
+  customer: { name: string; phone: string | null } | null;
   payments: { id: string; method: string; status: string; amount: string }[];
   statusHistory: { id: string; fromStatus: OrderStatus | null; toStatus: OrderStatus; reason: string | null; createdAt: string }[];
 }
+
+/** Till sales carry their own details; online orders use the delivery details, then the account. */
+export const orderCustomer = (order: BusinessOrder) => ({
+  name: order.customerName ?? order.fulfillmentDetails?.recipientName ?? order.customer?.name ?? null,
+  phone: order.customerPhone ?? order.fulfillmentDetails?.phone ?? order.customer?.phone ?? null,
+});
 
 export interface PosProduct {
   productId: string;
@@ -331,7 +344,8 @@ export interface RefundRecord {
 }
 
 export interface RefundDetails extends RefundRecord {
-  payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string } | null;
+  providerRefundId: string | null;
+  payment: { id: string; method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE'; status: string; provider: string | null } | null;
 }
 
 export interface Suspension {
@@ -372,6 +386,7 @@ export interface Payment {
   orderId: string;
   method: 'CASH' | 'COD' | 'PAY_AT_PICKUP' | 'ONLINE';
   status: PaymentStatus;
+  provider: 'stripe' | 'sslcommerz' | null;
   amount: string;
   paidAt: string | null;
   createdAt: string;
@@ -446,6 +461,7 @@ export interface CustomerOrder {
   grandTotal: string;
   placedAt: string;
   returnStatus: string | null;
+  canPay: boolean;
   canCancel: boolean;
   canReturn: boolean;
   items: { id: string; name: string; quantity: number; returnable: number }[];

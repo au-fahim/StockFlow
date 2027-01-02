@@ -1,15 +1,16 @@
 import Image from 'next/image';
 import { Gem, HeartHandshake, Leaf } from 'lucide-react';
 import Link from 'next/link';
+import StoreName from '@/components/storefront/StoreName';
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-surface">
       {/* Hero Section */}
-      <div className="relative w-full h-[400px] bg-ink flex items-center justify-center text-center">
+      <div className="relative w-full h-[400px] bg-solid flex items-center justify-center text-center">
         <div className="absolute inset-0 bg-black/10 z-0"></div>
         <div className="relative z-10 px-6">
-          <h1 className="font-display text-5xl md:text-7xl text-white mb-4">About StockFlow</h1>
+          <h1 className="font-display text-5xl md:text-7xl text-white mb-4">About <StoreName /></h1>
           <p className="text-lg text-white/90 max-w-2xl mx-auto">
             Redefining elegance with timeless pieces designed for the modern individual.
           </p>
@@ -23,7 +24,7 @@ export default function AboutPage() {
             <div className="relative aspect-[4/5] bg-well rounded-3xl overflow-hidden">
               <Image 
                 src="/images/hero-clean.png" 
-                alt="The StockFlow Story"
+                alt="Our story"
                 fill
                 className="object-cover"
                 sizes="(max-width: 768px) 100vw, 50vw"
@@ -36,10 +37,10 @@ export default function AboutPage() {
               Elevating Everyday Elegance
             </h3>
             <p className="text-muted text-lg">
-              Founded on the belief that fashion is a powerful form of self-expression, StockFlow brings you a curated collection of premium apparel and accessories. We blend classic silhouettes with contemporary design to create pieces that are both versatile and striking.
+              Founded on the belief that fashion is a powerful form of self-expression, <StoreName /> brings you a curated collection of premium apparel and accessories. We blend classic silhouettes with contemporary design to create pieces that are both versatile and striking.
             </p>
             <p className="text-muted text-lg">
-              Every stitch, fabric choice, and finishing detail is carefully considered to ensure that our garments not only look beautiful but feel extraordinary to wear. Whether you are stepping out for a casual afternoon or preparing for a special evening, StockFlow is designed to make you feel confident and effortless.
+              Every stitch, fabric choice, and finishing detail is carefully considered to ensure that our garments not only look beautiful but feel extraordinary to wear. Whether you are stepping out for a casual afternoon or preparing for a special evening, <StoreName /> is designed to make you feel confident and effortless.
             </p>
             <div className="pt-4">
               <Link href="/shop" className="btn btn-primary">
@@ -60,7 +61,7 @@ export default function AboutPage() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            <div className="bg-white p-8 text-center rounded-3xl">
+            <div className="bg-card p-8 text-center rounded-3xl">
               <div className="w-16 h-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-6 ">
                 <Gem size={26} strokeWidth={1.6} aria-hidden="true" />
               </div>
@@ -69,7 +70,7 @@ export default function AboutPage() {
                 We source only the finest materials to ensure our garments stand the test of time.
               </p>
             </div>
-            <div className="bg-white p-8 text-center rounded-3xl">
+            <div className="bg-card p-8 text-center rounded-3xl">
               <div className="w-16 h-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-6 ">
                 <Leaf size={26} strokeWidth={1.6} aria-hidden="true" />
               </div>
@@ -78,7 +79,7 @@ export default function AboutPage() {
                 Committed to minimizing our environmental footprint through mindful production.
               </p>
             </div>
-            <div className="bg-white p-8 text-center rounded-3xl">
+            <div className="bg-card p-8 text-center rounded-3xl">
               <div className="w-16 h-16 bg-accent/10 text-accent rounded-full flex items-center justify-center mx-auto mb-6 ">
                 <HeartHandshake size={26} strokeWidth={1.6} aria-hidden="true" />
               </div>

@@ -22,7 +22,7 @@ export default function SortSelect({ value, baseParams }: { value: string; baseP
       <select
         value={value}
         onChange={onChange}
-        className="appearance-none h-10 w-full sm:w-auto pl-4 pr-10 rounded-full bg-white border border-line text-sm font-medium cursor-pointer hover:border-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-accent/15 transition-colors"
+        className="appearance-none h-10 w-full sm:w-auto pl-4 pr-10 rounded-full bg-card border border-line text-sm font-medium cursor-pointer hover:border-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-accent/15 transition-colors"
       >
         {SORT_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>

@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const uuid = z.uuid('ID must be a valid UUID');
 const quantity = z.number().int().min(1).max(10000);
+// A Bangladeshi mobile number, or any other number written with its country code.
+const mobile = z.string().trim().transform((value) => value.replace(/[\s()-]/g, '')).pipe(z.string().regex(/^(?:(?:\+?88)?01[3-9]\d{8}|\+\d{7,15})$/, 'Enter a valid mobile number, such as 01712345678'));
 const search = z.string().trim().max(100).optional();
 
 export const branchIdSchema = uuid;
@@ -17,6 +19,8 @@ export const createPosOrderSchema = z.object({
   branchId: uuid,
   idempotencyKey: z.string().trim().min(8).max(200),
   customerId: uuid.optional(),
+  customerName: z.string().trim().min(2).max(100).optional(),
+  customerPhone: mobile.optional(),
   items: orderItemsSchema,
   paymentMethod: z.literal('CASH').default('CASH'),
 }).strict();

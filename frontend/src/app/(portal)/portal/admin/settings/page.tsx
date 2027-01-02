@@ -2,14 +2,17 @@
 
 import type { FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { Badge, Card, Details, Field, inputClass, Message, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
+import { Badge, Card, Details, Field, inputClass, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Business } from '@/libs/api';
+import { useBranding } from '@/providers/BrandingProvider';
+import { Loading } from '@/components/ui/States';
 
 export default function BusinessSettingsPage() {
   const { business, reload: reloadWorkspace } = usePortalAccess();
   const record = useRemote<Business>(business && `/businesses/${business.id}`);
-  const { submit, busy, error, notice } = useSubmit();
+  const { refresh: refreshBranding } = useBranding();
+  const { submit, busy } = useSubmit();
   const data = record.data;
   const days = data?.settings?.returnWindowDays;
 
@@ -29,6 +32,7 @@ export default function BusinessSettingsPage() {
       });
     }, 'Business settings saved.');
     if (!saved) return;
+    void refreshBranding();
     if (name !== data.name) reloadWorkspace();
     else record.reload();
   };
@@ -36,8 +40,8 @@ export default function BusinessSettingsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader eyebrow="Admin management" title="Business settings" description="These details apply to every branch and to the online store." />
-      <Notice error={error || record.error} notice={notice} />
-      {record.loading && <Message>Loading settings…</Message>}
+      <Notice error={record.error} />
+      {record.loading && <Loading label="Loading settings…" />}
       {data && (
         <>
           <Card title="Details">

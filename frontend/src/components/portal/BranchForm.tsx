@@ -2,8 +2,9 @@
 
 import { useState, type FormEvent } from 'react';
 import { api, type Branch } from '@/libs/api';
+import { notify } from '@/libs/notify';
 
-const field = 'mt-1 w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[var(--portal-text)] placeholder:text-[var(--portal-muted)] focus:border-[var(--portal-green)] focus:outline-none focus:ring-2 focus:ring-[var(--portal-green)]/15';
+const field = 'mt-1 w-full rounded-xl border bg-card px-3.5 py-2.5 text-sm text-[var(--portal-text)] placeholder:text-[var(--portal-muted)] focus:border-[var(--portal-green)] focus:outline-none focus:ring-2 focus:ring-[var(--portal-green)]/15';
 
 export default function BranchForm({
   businessId,
@@ -21,12 +22,10 @@ export default function BranchForm({
   const [address, setAddress] = useState(branch?.address ?? '');
   const [phone, setPhone] = useState(branch?.phone ?? '');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
-    setError('');
     const payload = {
       name: name.trim(),
       code: code.trim(),
@@ -39,9 +38,10 @@ export default function BranchForm({
       } else {
         await api(`/businesses/${businessId}/branches`, 'POST', payload);
       }
+      notify.success(branch ? 'Branch updated.' : 'Branch created.');
       onSaved();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Could not save the branch.');
+      notify.error(submitError instanceof Error ? submitError.message : 'Could not save the branch.');
     } finally {
       setBusy(false);
     }
@@ -66,11 +66,10 @@ export default function BranchForm({
         <input className={field} value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={40} />
       </label>
       <div className="flex items-end gap-2 sm:col-span-2">
-        <button disabled={busy} className="rounded-xl bg-[var(--portal-ink)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-green)] disabled:opacity-50">
+        <button disabled={busy} className="rounded-xl bg-[var(--portal-solid)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--portal-solid-hover)] disabled:opacity-50">
           {busy ? 'Saving…' : branch ? 'Save changes' : 'Create branch'}
         </button>
         {onCancel && <button type="button" onClick={onCancel} className="rounded-xl border px-4 py-2.5 text-sm font-semibold text-[var(--portal-text)] hover:bg-[var(--portal-canvas)]">Cancel</button>}
-        {error && <p className="text-sm text-[var(--portal-danger)]" role="alert">{error}</p>}
       </div>
     </form>
   );

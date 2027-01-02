@@ -59,12 +59,12 @@ export default function ProductPurchase({ product }: { product: Product }) {
                   setSize(s);
                   setShowSizeError(false);
                 }}
-                className={`min-w-14 h-12 px-4 rounded-full border text-sm font-semibold transition-all active:scale-95 ${
+                className={`min-w-14 h-12 px-4 rounded-full border text-sm font-semibold transition-[background-color,border-color,color,scale] duration-150 active:scale-95 ${
                   size === s
-                    ? 'bg-ink text-white border-ink'
+                    ? 'bg-ink text-surface border-ink'
                     : showSizeError
                       ? 'border-signal/60 hover:border-ink'
-                      : 'border-line bg-white hover:border-ink'
+                      : 'border-line bg-card hover:border-ink'
                 }`}
               >
                 {s}
@@ -80,7 +80,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
       )}
 
       <div className="flex gap-3">
-        <div className="flex items-center h-14 rounded-full border border-line bg-white">
+        <div className="flex items-center h-14 rounded-full border border-line bg-card">
           <button
             type="button"
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}

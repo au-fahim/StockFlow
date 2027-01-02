@@ -2,10 +2,11 @@
 
 import { useParams } from 'next/navigation';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { Badge, Card, DataTable, dateTime, Details, label, Message, Notice, PageHeader, Timeline } from '@/components/portal/ui';
+import { Badge, Card, DataTable, dateTime, Details, label, Notice, PageHeader, Timeline } from '@/components/portal/ui';
 import { useRemote } from '@/hook/useRemote';
 import { useVariantNames } from '@/hook/useVariantNames';
 import type { StockTransfer } from '@/libs/api';
+import { Loading } from '@/components/ui/States';
 
 export default function TransferPage() {
   const { transferId } = useParams<{ transferId: string }>();
@@ -17,7 +18,7 @@ export default function TransferPage() {
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Stock transfer" title={data ? `${branchName(data.sourceBranchId)} → ${branchName(data.destinationBranchId)}` : 'Transfer'} back={{ href: '/portal/transfers', label: 'Back to transfers' }}>{data && <Badge value={data.status} />}</PageHeader>
       <Notice error={error} />
-      {loading && <Message>Loading transfer…</Message>}
+      {loading && <Loading label="Loading transfer…" />}
       {data && (
         <>
           <Card title="Request"><Details items={[['Requested', dateTime(data.createdAt)], ['Reason', data.reason], ['Decision note', data.decisionReason], ['Transfer ID', data.id]]} /></Card>

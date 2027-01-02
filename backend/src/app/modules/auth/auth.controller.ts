@@ -1,10 +1,13 @@
 import type { CookieOptions, Request, Response } from 'express';
 import status from 'http-status';
 import z from 'zod';
+import config from '../../config';
 import { currentUser } from '../../middlewares/auth';
 import { catchAsync } from '../../utils/catchAsync';
+import AppError from '../../utils/appError';
 import send from '../../utils/sendResponse';
 import { ACCESS_SECONDS, AuthService, REFRESH_SECONDS, signAccess } from './auth.service';
+import { GOOGLE_STATE_SECONDS, GoogleService, GoogleSignInError } from './google.service';
 
 const cookie: CookieOptions = {
   httpOnly: true,
@@ -112,7 +115,40 @@ const resetPassword = catchAsync(async (req, res) => {
   send(res, { message: 'Password reset. Please sign in with your new password.' });
 });
 
+const googleCookie: CookieOptions = { ...cookie, path: '/api/v1/auth/google' };
+
+const providers = catchAsync(async (_req, res) => {
+  send(res, { message: 'Sign-in options', data: { google: GoogleService.isEnabled() } });
+});
+
+const googleStart = catchAsync(async (req, res) => {
+  if (!GoogleService.isEnabled()) throw new AppError(status.NOT_FOUND, 'Google sign-in is not set up');
+  const flow = GoogleService.start(req.query.next);
+  res.cookie('googleState', flow.cookie, { ...googleCookie, maxAge: GOOGLE_STATE_SECONDS * 1000 });
+  res.set('Cache-Control', 'no-store').redirect(flow.url);
+});
+
+/** The browser arrives here from Google, so every result is a page, never JSON. */
+const googleCallback = catchAsync(async (req, res) => {
+  if (!GoogleService.isEnabled()) throw new AppError(status.NOT_FOUND, 'Google sign-in is not set up');
+  const flow = GoogleService.readFlow(req.cookies?.googleState);
+  res.clearCookie('googleState', googleCookie);
+  res.set('Cache-Control', 'no-store');
+  try {
+    setCookies(res, await GoogleService.finish(req.query, flow, device(req)));
+    res.redirect(`${config.frontend_url}${flow?.next || '/'}`);
+  } catch (error) {
+    if (!(error instanceof GoogleSignInError)) console.error('Google sign-in failed:', error);
+    const query = new URLSearchParams({ google: error instanceof GoogleSignInError ? error.code : 'failed' });
+    if (flow?.next) query.set('next', flow.next);
+    res.redirect(`${config.frontend_url}/login?${query}`);
+  }
+});
+
 export const AuthController = {
+  providers,
+  googleStart,
+  googleCallback,
   register,
   verifyRegistration,
   resendRegistration,

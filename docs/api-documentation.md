@@ -110,6 +110,9 @@ The following is the planned endpoint inventory for the architecture's functiona
 | ------ | --------------------------- | --------------- | ----------------------------------------------- |
 | POST   | `/auth/register`            | Public          | Register user; cannot self-assign business role |
 | POST   | `/auth/login`               | Public          | Authenticate and establish session              |
+| GET    | `/auth/providers`           | Public          | Which extra sign-in options are set up          |
+| GET    | `/auth/google`              | Public          | Start Google sign-in, customers only            |
+| GET    | `/auth/google/callback`     | Google          | Finish Google sign-in and open the shop         |
 | POST   | `/auth/logout`              | Authenticated   | Revoke current session                          |
 | POST   | `/auth/refresh`             | Refresh session | Rotate/refresh credentials                      |
 | GET    | `/auth/me`                  | Authenticated   | Current user and memberships                    |
@@ -251,7 +254,7 @@ Lifecycle: `REQUESTED → APPROVED → DISPATCHED → RECEIVED`. Alternatives: `
 | GET    | `/branches/:branchId/pos/products`         | Admin/assigned Manager/Staff | Search POS products                          |
 | GET    | `/branches/:branchId/pos/barcode/:barcode` | Same                                       | Resolve barcode                              |
 | POST   | `/branches/:branchId/pos/cart-validation`  | Same                                       | Validate draft cart                          |
-| POST   | `/pos/orders`                              | Admin/assigned Manager/Staff | Create POS sale through shared Order Service |
+| POST   | `/pos/orders`                              | Admin/assigned Manager/Staff | Create POS sale through shared Order Service; optional `customerName` and `customerPhone` |
 | GET    | `/pos/orders/:orderId/receipt`             | Authorized order scope                     | Receipt data                                 |
 | GET    | `/branches/:branchId/pos/summary`          | Authorized branch reporting scope          | POS summary                                  |
 
@@ -262,11 +265,16 @@ POS orders use source `POS`, require branch and employee actor, and use shared O
 | Method | Endpoint                                                    | Access   | Purpose                    |
 | ------ | ----------------------------------------------------------- | -------- | -------------------------- |
 | GET    | `/storefront/:businessSlug`                                 | Public   | Store information/settings |
-| GET    | `/storefront/:businessSlug/products`                        | Public   | Browse products            |
+| GET    | `/storefront/:businessSlug/products`                        | Public   | Browse products. Filters: `search`, `categoryId`, `categorySlug`, `branchId`, `minPrice`, `maxPrice`, `inStock`; `sort`: `name`, `name-desc`, `newest`, `price`, `price-desc` |
 | GET    | `/storefront/:businessSlug/categories`                      | Public   | Browse categories          |
 | GET    | `/storefront/:businessSlug/branches`                        | Public   | Public branches            |
+| POST   | `/storefront/:businessSlug/pickup-branches`                 | Public   | Branches that have every item in the bag |
 | GET    | `/storefront/:businessSlug/branches/:branchId/availability` | Public   | Public branch availability |
-| GET    | `/storefront/:businessSlug/products/:slug`                  | Public   | Product details            |
+| GET    | `/storefront/:businessSlug/products/:slug`                  | Public   | Product details, with price and stock per branch in `branches` |
+| GET    | `/storefront/:businessSlug/products/:slug/reviews`          | Public   | Product reviews and average rating |
+| GET    | `/me/reviews/:productId`                                    | Customer | Own review, and whether the customer may write one |
+| PUT    | `/me/reviews/:productId`                                    | Customer | Write or replace own review; needs a completed order of the product |
+| DELETE | `/me/reviews/:productId`                                    | Customer | Delete own review |
 | GET    | `/cart`                                                     | Customer | Own active cart            |
 | POST   | `/cart/items`                                               | Customer | Add cart item              |
 | PATCH  | `/cart/items/:itemId`                                       | Customer | Change quantity            |
@@ -290,6 +298,10 @@ Delivery policies match an exact city, region, or postal code, or an `ALL` fallb
 | DELETE | `/businesses/:businessId/branches/:branchId/delivery-policies/:policyId` | Admin/assigned Manager | Deactivate branch policy |
 
 Guests may browse; MVP checkout requires sign-in. Each customer has one cart and one wishlist per business. Cart changes do not reserve stock; availability and prices are read from current branch inventory. Checkout recalculates prices and availability, then creates an active stock reservation with no time-based expiry. Cancellation, rejection, or delivery failure releases it; order completion consumes it. Customers can access only their own cart/wishlist. Unpublished, inactive, or branch-disabled products cannot be ordered.
+
+`/checkout/quote` and `/checkout` accept optional `items: [{ variantId, quantity }]` together with `branchId`. The order then uses those items and leaves the saved cart alone. Without `items`, the saved cart is used.
+
+Socket.IO sends `order.updated` `{ orderId, status }` to the customer when their order or its payment changes.
 
 ### 3.10 Checkout and unified orders
 
@@ -320,10 +332,16 @@ Each MVP order has one fulfillment branch. Storefront and POS use the same Order
 
 | Method | Endpoint                              | Access                                     | Purpose                       |
 | ------ | ------------------------------------- | ------------------------------------------ | ----------------------------- |
-| POST   | `/payments/create-intent`             | Customer checkout flow                     | Create gateway intent/session |
+| GET    | `/payments/providers`                 | Public                                     | Online providers that are set up |
+| POST   | `/me/orders/:orderId/pay`             | Owning Customer                            | Start or retry an online payment; returns the gateway page |
+| POST   | `/me/orders/:orderId/payment-check`   | Owning Customer                            | Ask the gateway for the result |
+| GET    | `/me/cards`                           | Customer                                   | Cards saved at Stripe         |
+| DELETE | `/me/cards/:cardId`                   | Customer                                   | Remove a saved card           |
 | GET    | `/payments/:paymentId`                | Owning Customer/authorized business member | Payment detail/status         |
 | GET    | `/orders/:orderId/payments`           | Owning Customer/authorized business member | Order payments                |
-| POST   | `/payments/webhook/:provider`         | Provider only; signature verified          | Process provider event        |
+| POST   | `/payments/stripe/webhook`            | Stripe only; signature verified            | Process Stripe event          |
+| POST   | `/payments/sslcommerz/ipn`            | SSLCOMMERZ; result looked up at SSLCOMMERZ | Process SSLCOMMERZ message    |
+| POST   | `/payments/sslcommerz/return`         | Customer's browser, sent by SSLCOMMERZ     | Show the order after payment  |
 | POST   | `/payments/:paymentId/record-cash`    | Authorized POS/branch user                 | Record cash collection        |
 | POST   | `/payments/:paymentId/verify-offline` | Authorized business/branch user            | Verify offline payment        |
 | POST   | `/payments/:paymentId/reconcile`      | Admin                        | Reconcile payment             |
@@ -333,6 +351,7 @@ Each MVP order has one fulfillment branch. Storefront and POS use the same Order
 | POST   | `/refunds/:refundId/approve`          | Admin/explicitly authorized Admin  | Approve refund                |
 | POST   | `/refunds/:refundId/reject`           | Admin/explicitly authorized Admin  | Reject with reason            |
 | POST   | `/refunds/:refundId/process`          | Authorized payment service/Admin workflow  | Submit/record approved refund |
+| POST   | `/refunds/:refundId/resolve`          | Admin                              | Record whether an unanswered SSLCOMMERZ refund was sent (`sent`: true or false) |
 
 Gateway payment success/failure is authoritative only after verified server-side callback/webhook. No user can manually mark gateway payment successful. Verify provider signature, store provider event ID, process idempotently, reject invalid transitions, and never trust frontend redirect alone. Do not store card number/CVV. Offline collection must be authorized and audited. Derive order-level payment status from payment transactions. Refunds must be tied to valid payments and audited.
 
@@ -587,7 +606,7 @@ Only supported methods and authorized roles may use this endpoint. Record actor 
 
 ### 4.10 Payment webhook
 
-`POST /api/v1/payments/webhook/:provider`
+`POST /api/v1/payments/stripe/webhook` and `POST /api/v1/payments/sslcommerz/ipn`
 
 Provider-specific payload. The handler must verify signature (using raw body if required), validate merchant/transaction references, persist a unique provider event ID, process idempotently, validate state transition, update payment and derived order payment status transactionally, then acknowledge according to provider rules. A frontend redirect is not proof of payment.
 
@@ -685,7 +704,7 @@ OrderStatus:
   PENDING_BRANCH_CONFIRMATION | CONFIRMED | PROCESSING | READY_FOR_PICKUP
   | OUT_FOR_DELIVERY | COMPLETED | REJECTED | CANCELLED | EXPIRED | DELIVERY_FAILED
 
-PaymentMethod: CASH | COD | PAY_AT_PICKUP | ONLINE_GATEWAY | BANK_TRANSFER
+PaymentMethod: CASH | COD | PAY_AT_PICKUP | ONLINE
 PaymentStatus: PENDING | PAID | FAILED | REFUND_PENDING | REFUNDED
 ReturnStatus: REQUESTED | APPROVED | REJECTED | INSPECTED | COMPLETED | CANCELLED
 RefundStatus: PENDING | APPROVED | REJECTED | PROCESSING | COMPLETED | FAILED

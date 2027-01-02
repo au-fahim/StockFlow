@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import BranchSuspensionDialog from '@/components/portal/BranchSuspensionDialog';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, label, Message, Modal, Notice, PageHeader } from '@/components/portal/ui';
+import { actionClass, Badge, Card, DataTable, dateTime, label, Message, Modal, PageHeader } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type BranchAssignment, type Suspension } from '@/libs/api';
+import { Empty, Loading } from '@/components/ui/States';
 
 type Member = { id: string; name: string };
 
@@ -17,14 +18,13 @@ export default function BranchTeamPage() {
   const [viewing, setViewing] = useState<Member | null>(null);
   const team = useRemote<BranchAssignment[]>(allowed && base && selectedBranch ? `${base}/branches/${selectedBranch.id}/assignments` : null);
   const history = useRemote<Suspension[]>(base && viewing ? `${base}/members/${viewing.id}/suspensions` : null);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
 
   if (!allowed) return <Message>Only Managers and Admins can see the branch team.</Message>;
   if (!selectedBranch) return <Message>Select a branch from the header to see its team.</Message>;
   return (
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Branch operations" title="Branch team" description={`People assigned to ${selectedBranch.name}. Managers can suspend Staff at this branch for a limited time.`} />
-      <Notice error={error} notice={notice} />
       <Card title="Active assignments">
         <DataTable
           columns={['Member', 'Role', 'Assigned from', 'Until', 'Actions']}
@@ -61,9 +61,9 @@ export default function BranchTeamPage() {
       )}
       {viewing && (
         <Modal title={`${viewing.name}: suspensions`} onClose={() => setViewing(null)}>
-          {history.loading && <Message>Loading…</Message>}
+          {history.loading && <Loading label="Loading…" />}
           {history.error && <p role="alert" className="text-sm text-red-700">{history.error}</p>}
-          {history.data?.length === 0 && <Message>No suspensions at your branches.</Message>}
+          {history.data?.length === 0 && <Empty>No suspensions at your branches.</Empty>}
           <ul className="divide-y">
             {history.data?.map((item) => {
               const current = item.status === 'ACTIVE' && (!item.endsAt || new Date(item.endsAt) > new Date());

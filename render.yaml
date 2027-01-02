@@ -33,6 +33,13 @@ services:
       - { key: SMTP_USER, sync: false }
       - { key: SMTP_PASS, sync: false }
       - { key: MAIL_FROM, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: STRIPE_SECRET_KEY, sync: false }
+      - { key: STRIPE_WEBHOOK_SECRET, sync: false }
+      - { key: SSLCOMMERZ_STORE_ID, sync: false }
+      - { key: SSLCOMMERZ_STORE_PASSWORD, sync: false }
+      - { key: SSLCOMMERZ_LIVE, value: 'false' }
       - { key: AI_BASE_URL, sync: false }
       - { key: AI_API_KEY, sync: false }
       - { key: AI_MODEL, sync: false }
@@ -53,4 +60,3 @@ services:
     envVars:
       - { key: NODE_VERSION, value: '24' }
       - { key: API_URL, sync: false }
-      - { key: NEXT_PUBLIC_SOCKET_URL, sync: false }

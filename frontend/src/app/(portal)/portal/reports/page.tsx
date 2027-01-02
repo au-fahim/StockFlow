@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/libs/api';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
+import { Loading } from '@/components/ui/States';
 
 type ReportName = 'sales' | 'inventory' | 'orders' | 'payments' | 'products' | 'activity';
 const reports: { id: ReportName; label: string; description: string }[] = [
@@ -45,7 +46,7 @@ function queryString(values: Record<string, string | undefined>) {
 
 function Table({ columns, rows, empty }: { columns: string[]; rows: React.ReactNode[][]; empty: string }) {
   if (!rows.length) return <p className="px-5 py-8 text-sm text-[var(--portal-muted)]">{empty}</p>;
-  return <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-[var(--portal-canvas)] text-xs uppercase tracking-wide text-[var(--portal-muted)]"><tr>{columns.map((column) => <th key={column} className="px-5 py-3 font-semibold">{column}</th>)}</tr></thead><tbody className="divide-y">{rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex} className="px-5 py-3.5">{cell}</td>)}</tr>)}</tbody></table></div>;
+  return <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-[var(--portal-canvas)] text-xs uppercase tracking-wide text-[var(--portal-muted)]"><tr>{columns.map((column) => <th key={column} className="px-5 py-3 font-semibold">{column}</th>)}</tr></thead><tbody className="divide-y">{rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex} data-label={columns[cellIndex]} className="px-5 py-3.5">{cell}</td>)}</tr>)}</tbody></table></div>;
 }
 
 function ReportResults({ report, data }: { report: ReportName; data: unknown }) {
@@ -94,17 +95,17 @@ export default function ReportsPage() {
     return () => { active = false; };
   }, [business, membership, selectedBranch, report, from, to, requestKey]);
 
-  if (membership?.role === 'STAFF') return <section className="mx-auto max-w-3xl rounded-2xl border bg-white p-6"><h1 className="text-xl font-semibold text-[var(--portal-ink)]">Reports are not available</h1><p className="mt-2 text-sm text-[var(--portal-muted)]">Reports are available to Admins and Managers.</p></section>;
+  if (membership?.role === 'STAFF') return <section className="mx-auto max-w-3xl rounded-2xl border bg-card p-6"><h1 className="text-xl font-semibold text-[var(--portal-ink)]">Reports are not available</h1><p className="mt-2 text-sm text-[var(--portal-muted)]">Reports are available to Admins and Managers.</p></section>;
 
   const selected = reports.find((item) => item.id === report)!;
   const currentResult = result?.key === requestKey ? result : null;
   return <div className="mx-auto w-full max-w-[1440px]">
     <div className="mb-7"><p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-green)]">Business intelligence</p><h1 className="text-3xl font-semibold tracking-tight text-[var(--portal-ink)] sm:text-4xl">Reports</h1><p className="mt-2 text-sm leading-6 text-[var(--portal-muted)]">Backend reports scoped to your business role and branch access.</p></div>
-    <div className="grid gap-5 xl:grid-cols-[250px_minmax(0,1fr)]">
-      <nav aria-label="Report types" className="rounded-2xl border bg-white p-2 shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)]">{reports.map((item) => <button key={item.id} type="button" onClick={() => setReport(item.id)} aria-current={report === item.id ? 'page' : undefined} className={`mb-1 block w-full rounded-xl px-3.5 py-3 text-left ${report === item.id ? 'bg-[var(--portal-green-soft)] text-[var(--portal-ink)]' : 'text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)]'}`}><span className="block text-sm font-semibold">{item.label}</span><span className="mt-1 block text-xs leading-5">{item.description}</span></button>)}</nav>
-      <section className="min-w-0 rounded-2xl border bg-white shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)]">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b px-5 py-4 sm:px-6"><div><h2 className="text-lg font-semibold text-[var(--portal-ink)]">{selected.label}</h2><p className="mt-1 text-sm text-[var(--portal-muted)]">{selected.description}{selectedBranch ? ` · ${selectedBranch.name}` : ''}</p></div><div className="flex gap-2"><label className="text-xs font-medium text-[var(--portal-muted)]">From<input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} className="mt-1 block rounded-lg border bg-white px-2.5 py-2 text-sm text-[var(--portal-text)]" /></label><label className="text-xs font-medium text-[var(--portal-muted)]">To<input type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} className="mt-1 block rounded-lg border bg-white px-2.5 py-2 text-sm text-[var(--portal-text)]" /></label></div></div>
-        {currentResult?.error ? <p role="alert" className="mx-5 mt-4 rounded-xl border border-red-200 bg-white p-3 text-sm text-red-700">{currentResult.error}</p> : currentResult ? <ReportResults report={report} data={currentResult.data} /> : <p role="status" className="p-6 text-sm text-[var(--portal-muted)]">Loading report…</p>}
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[250px_minmax(0,1fr)]">
+      <nav aria-label="Report types" className="rounded-2xl border bg-card p-2 shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)]">{reports.map((item) => <button key={item.id} type="button" onClick={() => setReport(item.id)} aria-current={report === item.id ? 'page' : undefined} className={`mb-1 block w-full rounded-xl px-3.5 py-3 text-left ${report === item.id ? 'bg-[var(--portal-green-soft)] text-[var(--portal-ink)]' : 'text-[var(--portal-muted)] hover:bg-[var(--portal-canvas)]'}`}><span className="block text-sm font-semibold">{item.label}</span><span className="mt-1 block text-xs leading-5">{item.description}</span></button>)}</nav>
+      <section className="min-w-0 rounded-2xl border bg-card shadow-[0_8px_30px_-24px_rgba(2,51,55,0.35)]">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b px-5 py-4 sm:px-6"><div><h2 className="text-lg font-semibold text-[var(--portal-ink)]">{selected.label}</h2><p className="mt-1 text-sm text-[var(--portal-muted)]">{selected.description}{selectedBranch ? ` · ${selectedBranch.name}` : ''}</p></div><div className="flex flex-wrap gap-2"><label className="text-xs font-medium text-[var(--portal-muted)]">From<input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} className="mt-1 block rounded-lg border bg-card px-2.5 py-2 text-sm text-[var(--portal-text)]" /></label><label className="text-xs font-medium text-[var(--portal-muted)]">To<input type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} className="mt-1 block rounded-lg border bg-card px-2.5 py-2 text-sm text-[var(--portal-text)]" /></label></div></div>
+        {currentResult?.error ? <p role="alert" className="mx-5 mt-4 rounded-xl border border-red-200 bg-card p-3 text-sm text-red-700">{currentResult.error}</p> : currentResult ? <ReportResults report={report} data={currentResult.data} /> : <Loading label="Loading report…" />}
       </section>
     </div>
   </div>;

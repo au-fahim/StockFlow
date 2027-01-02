@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { Badge, Card, DataTable, dateTime, Details, Message, Notice, PageHeader } from '@/components/portal/ui';
+import { Badge, Card, DataTable, dateTime, Details, Notice, PageHeader } from '@/components/portal/ui';
 import { useRemote } from '@/hook/useRemote';
 import type { GoodsReceipt } from '@/libs/api';
+import { Loading } from '@/components/ui/States';
 
 export default function GoodsReceiptPage() {
   const { receiptId } = useParams<{ receiptId: string }>();
@@ -15,7 +16,7 @@ export default function GoodsReceiptPage() {
     <div className="mx-auto w-full max-w-[1200px]">
       <PageHeader eyebrow="Goods receipt" title={data ? `Received at ${data.branch.name}` : 'Goods receipt'} back={{ href: '/portal/procurement', label: 'Back to procurement' }}>{data && <Badge value={data.status} />}</PageHeader>
       <Notice error={error} />
-      {loading && <Message>Loading receipt…</Message>}
+      {loading && <Loading label="Loading receipt…" />}
       {data && (
         <>
           <Card title="Summary"><Details items={[['Created', dateTime(data.createdAt)], ['Purchase order', <Link key="order" href={`/portal/procurement/orders/${data.purchaseOrderId}`} className="underline">Open purchase order</Link>], ['Discrepancy', data.discrepancyReason ?? 'None reported']]} /></Card>

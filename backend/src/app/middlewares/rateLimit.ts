@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import status from 'http-status';
 import { redis } from '../lib/redis';
 import AppError from '../utils/appError';
@@ -25,9 +25,9 @@ async function hit(key: string, windowSeconds: number) {
 }
 
 export const rateLimit =
-  (name: string, max: number, windowSeconds: number): RequestHandler =>
+  (name: string, max: number, windowSeconds: number, by: (req: Request) => string | undefined = (req) => req.ip): RequestHandler =>
   (req, _res, next) => {
-    hit(`rate:${name}:${req.ip}`, windowSeconds)
+    hit(`rate:${name}:${by(req)}`, windowSeconds)
       .then((count) =>
         next(count > max ? new AppError(status.TOO_MANY_REQUESTS, 'Too many requests') : undefined),
       )

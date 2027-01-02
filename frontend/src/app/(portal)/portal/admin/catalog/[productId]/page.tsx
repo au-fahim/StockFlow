@@ -4,10 +4,13 @@ import { useParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import CloudinaryImageField from '@/components/portal/CloudinaryImageField';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, Field, inputClass, Message, Modal, money, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
+import { actionClass, Badge, Card, DataTable, Field, inputClass, Modal, money, Notice, PageHeader, primaryClass, text } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type Category, type Product, type ProductVariant } from '@/libs/api';
 import { formatAttributes, parseAttributes } from '@/utils/attributes';
+import { confirmAction } from '@/libs/confirm';
+import SearchSelect from '@/components/ui/SearchSelect';
+import { Empty, Loading } from '@/components/ui/States';
 
 export default function ProductDetailPage() {
   const { productId } = useParams<{ productId: string }>();
@@ -16,7 +19,7 @@ export default function ProductDetailPage() {
   const product = useRemote<Product>(path);
   const variants = useRemote<ProductVariant[]>(path && `${path}/variants`);
   const categories = useRemote<Category[]>(business && `/businesses/${business.id}/categories`);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const [editing, setEditing] = useState<ProductVariant | 'new' | null>(null);
   const [imageUrl, setImageUrl] = useState('');
 
@@ -70,8 +73,8 @@ export default function ProductDetailPage() {
         {data && <Badge value={data.status} />}
         {data && !archived && <button type="button" className={actionClass} disabled={busy} onClick={() => void run(() => api(path!, 'PATCH', { status: data.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED' }), 'Product status updated.')}>{data.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}</button>}
       </PageHeader>
-      <Notice error={error || product.error} notice={notice} />
-      {product.loading && <Message>Loading product…</Message>}
+      <Notice error={product.error} />
+      {product.loading && <Loading label="Loading product…" />}
       {data && (
         <>
           <Card title="Details">
@@ -79,9 +82,7 @@ export default function ProductDetailPage() {
               <Field label="Name"><input name="name" required maxLength={160} defaultValue={data.name} disabled={archived} className={inputClass} /></Field>
               <Field label="SKU"><input name="sku" required maxLength={100} defaultValue={data.sku} disabled={archived} className={inputClass} /></Field>
               <Field label="Category">
-                <select key={categories.data ? 'ready' : 'loading'} name="categoryId" required defaultValue={data.categoryId} disabled={archived} className={inputClass}>
-                  {(categories.data ?? [{ ...data.category, status: 'ACTIVE' as const }]).filter((item) => item.status === 'ACTIVE' || item.id === data.categoryId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
+                <SearchSelect key={categories.data ? 'ready' : 'loading'} name="categoryId" required defaultValue={data.categoryId} disabled={archived} className={inputClass} options={(categories.data ?? [{ ...data.category, status: 'ACTIVE' as const }]).filter((item) => item.status === 'ACTIVE' || item.id === data.categoryId).map((item) => ({ value: item.id, label: item.name }))} />
               </Field>
               <Field label="Description" className="sm:col-span-2"><textarea name="description" rows={4} maxLength={10000} defaultValue={data.description ?? ''} disabled={archived} className={inputClass} /></Field>
               {!archived && <div className="sm:col-span-2"><button type="submit" className={primaryClass} disabled={busy}>Save product</button></div>}
@@ -105,7 +106,7 @@ export default function ProductDetailPage() {
                   archived || item.status !== 'ACTIVE' ? '—' : (
                     <div key="actions" className="flex gap-1.5">
                       <button type="button" className={actionClass} onClick={() => setEditing(item)}>Edit</button>
-                      <button type="button" className={actionClass} disabled={busy} onClick={() => { if (window.confirm(`Archive the variant “${item.variantName}”? It can no longer be sold.`)) void run(() => api(`${path}/variants/${item.id}`, 'DELETE'), 'Variant archived.'); }}>Archive</button>
+                      <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction(`Archive the variant “${item.variantName}”? It can no longer be sold.`, 'Archive', true).then((yes) => { if (yes) void run(() => api(`${path}/variants/${item.id}`, 'DELETE'), 'Variant archived.'); }); }}>Archive</button>
                     </div>
                   ),
                 ],
@@ -113,7 +114,7 @@ export default function ProductDetailPage() {
             />
           </Card>
           <Card title="Images" description="The first image is used across the store.">
-            {images.length === 0 && <Message>No images yet.</Message>}
+            {images.length === 0 && <Empty>No images yet.</Empty>}
             <ul className="divide-y">
               {images.map((image, index) => (
                 <li key={image.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
@@ -124,7 +125,7 @@ export default function ProductDetailPage() {
                     <div className="flex gap-1.5">
                       <button type="button" className={actionClass} disabled={busy || index === 0} onClick={() => moveImage(index, -1)}>Move up</button>
                       <button type="button" className={actionClass} disabled={busy || index === images.length - 1} onClick={() => moveImage(index, 1)}>Move down</button>
-                      <button type="button" className={actionClass} disabled={busy} onClick={() => { if (window.confirm('Remove this image?')) void run(() => api(`${path}/images/${image.id}`, 'DELETE'), 'Image removed.'); }}>Remove</button>
+                      <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction('Remove this image?', 'Remove', true).then((yes) => { if (yes) void run(() => api(`${path}/images/${image.id}`, 'DELETE'), 'Image removed.'); }); }}>Remove</button>
                     </div>
                   )}
                 </li>
@@ -141,7 +142,6 @@ export default function ProductDetailPage() {
       )}
       {editing && (
         <Modal title={variant ? 'Edit variant' : 'Add variant'} onClose={() => setEditing(null)}>
-          <Notice error={error} />
           <form onSubmit={(event) => void saveVariant(event)} className="grid gap-4 sm:grid-cols-2">
             <Field label="Name"><input name="variantName" required maxLength={160} defaultValue={variant?.variantName} className={inputClass} /></Field>
             <Field label="Barcode"><input name="barcode" maxLength={100} defaultValue={variant?.barcode ?? ''} className={inputClass} /></Field>

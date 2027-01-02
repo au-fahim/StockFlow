@@ -2,9 +2,11 @@
 
 import { useState, type FormEvent } from 'react';
 import { usePortalAccess } from '@/components/portal/PortalAccess';
-import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, label, Message, Modal, money, Notice, PageHeader, primaryClass, text, toIso, toLocalInput } from '@/components/portal/ui';
+import { actionClass, Badge, Card, DataTable, dateTime, Field, inputClass, label, Message, Modal, money, PageHeader, primaryClass, text, toIso, toLocalInput } from '@/components/portal/ui';
 import { useRemote, useSubmit } from '@/hook/useRemote';
 import { api, type DeliveryAreaType, type DeliveryPolicy } from '@/libs/api';
+import { confirmAction } from '@/libs/confirm';
+import SearchSelect from '@/components/ui/SearchSelect';
 
 const areas: { value: DeliveryAreaType; label: string }[] = [
   { value: 'ALL', label: 'Everywhere' },
@@ -20,7 +22,7 @@ export default function DeliveryPage() {
   // Admins without a selected branch work on the whole business; everyone else on one branch.
   const collection = !base || !membership || membership.role === 'STAFF' ? null : selectedBranch ? `${base}/branches/${selectedBranch.id}/delivery-policies` : isAdmin ? `${base}/delivery-policies` : null;
   const policies = useRemote<DeliveryPolicy[]>(collection);
-  const { submit, busy, error, notice } = useSubmit();
+  const { submit, busy } = useSubmit();
   const [editing, setEditing] = useState<DeliveryPolicy | 'new' | null>(null);
   const [areaType, setAreaType] = useState<DeliveryAreaType>('ALL');
   const policy = editing && editing !== 'new' ? editing : null;
@@ -57,7 +59,6 @@ export default function DeliveryPage() {
       <PageHeader eyebrow="Online orders" title="Delivery policies" description="Checkout uses the most specific active policy. A branch policy always wins over a business-wide one. Without a matching policy, customers cannot choose delivery.">
         <button type="button" className={primaryClass} onClick={() => open('new')}>Add policy</button>
       </PageHeader>
-      {!editing && <Notice error={error} notice={notice} />}
       <Card title={selectedBranch ? `${selectedBranch.name} policies` : 'All policies'} description={selectedBranch ? 'Business-wide policies also apply here but are not listed.' : 'Business-wide and branch policies'}>
         <DataTable
           columns={['Policy', 'Applies to', 'Area', 'Fee', 'Schedule', 'Status', 'Actions']}
@@ -75,7 +76,7 @@ export default function DeliveryPage() {
               <Badge key="status" value={item.isActive ? 'ACTIVE' : 'INACTIVE'} />,
               <div key="actions" className="flex gap-1.5">
                 <button type="button" className={actionClass} onClick={() => open(item)}>Edit</button>
-                {item.isActive && <button type="button" className={actionClass} disabled={busy} onClick={() => { if (window.confirm(`Deactivate “${item.name}”?`)) void run(() => api(`${collection}/${item.id}`, 'DELETE'), 'Policy deactivated.'); }}>Deactivate</button>}
+                {item.isActive && <button type="button" className={actionClass} disabled={busy} onClick={() => { void confirmAction(`Deactivate “${item.name}”?`, 'Deactivate', true).then((yes) => { if (yes) void run(() => api(`${collection}/${item.id}`, 'DELETE'), 'Policy deactivated.'); }); }}>Deactivate</button>}
               </div>,
             ],
           }))}
@@ -83,13 +84,12 @@ export default function DeliveryPage() {
       </Card>
       {editing && (
         <Modal title={policy ? 'Edit delivery policy' : 'Add delivery policy'} onClose={() => setEditing(null)}>
-          <Notice error={error} />
           <form onSubmit={(event) => void save(event)} className="grid gap-4 sm:grid-cols-2">
             <Field label="Name"><input name="name" required minLength={2} maxLength={100} defaultValue={policy?.name} className={inputClass} /></Field>
             <Field label="Fee"><input name="fee" type="number" required min={0} step="0.01" defaultValue={policy?.fee} className={inputClass} /></Field>
-            <Field label="Area type"><select value={areaType} onChange={(event) => setAreaType(event.target.value as DeliveryAreaType)} className={inputClass}>{areas.map((area) => <option key={area.value} value={area.value}>{area.label}</option>)}</select></Field>
+            <Field label="Area type"><SearchSelect value={areaType} onChange={(value) => setAreaType(value as DeliveryAreaType)} className={inputClass} options={areas} /></Field>
             {areaType !== 'ALL' && <Field label={`${label(areaType)} name`}><input name="areaValue" required maxLength={100} defaultValue={policy?.areaValue ?? ''} className={inputClass} /></Field>}
-            {!policy && !selectedBranch && <Field label="Applies to"><select name="branchId" className={inputClass}><option value="">Whole business</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></Field>}
+            {!policy && !selectedBranch && <Field label="Applies to"><SearchSelect name="branchId" className={inputClass} options={[{ value: '', label: 'Whole business' }, ...branches.map((branch) => ({ value: branch.id, label: branch.name }))]} /></Field>}
             <Field label="Starts (optional)"><input name="startsAt" type="datetime-local" defaultValue={toLocalInput(policy?.startsAt)} className={inputClass} /></Field>
             <Field label="Ends (optional)"><input name="endsAt" type="datetime-local" defaultValue={toLocalInput(policy?.endsAt)} className={inputClass} /></Field>
             <label className="flex items-center gap-2 text-sm sm:col-span-2"><input name="isActive" type="checkbox" defaultChecked={policy?.isActive ?? true} className="size-4 accent-[var(--portal-green)]" />Active</label>

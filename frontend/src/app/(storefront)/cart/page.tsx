@@ -53,7 +53,7 @@ export default function CartPage() {
                         </button>
                       </div>
                       <div className="mt-auto pt-4 flex items-center justify-between">
-                        <div className="flex items-center rounded-full border border-line bg-white">
+                        <div className="flex items-center rounded-full border border-line bg-card">
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
@@ -85,7 +85,7 @@ export default function CartPage() {
             </div>
 
             <aside className="lg:col-span-5" aria-label="Order summary">
-              <div className="lg:sticky lg:top-28 rounded-3xl bg-white border border-line p-6 md:p-8">
+              <div className="lg:sticky lg:top-28 rounded-3xl bg-card border border-line p-6 md:p-8">
                 <h2 className="font-display text-2xl mb-6">Summary</h2>
 
                 <dl className="space-y-3 text-[15px]">

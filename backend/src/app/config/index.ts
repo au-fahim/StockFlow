@@ -22,15 +22,15 @@ if (Boolean(smtpUser) !== Boolean(smtpPass)) {
   throw new Error('SMTP_USER and SMTP_PASS must be configured together');
 }
 
-const smtpFlag = (name: string, fallback: boolean) => {
+const flag = (name: string, fallback: boolean) => {
   const value = env[name]?.trim();
   if (!value) return fallback;
   if (value !== 'true' && value !== 'false') throw new Error(`${name} must be true or false`);
   return value === 'true';
 };
 
-const smtpSecure = smtpFlag('SMTP_SECURE', smtpPort === 465);
-const smtpRequireTls = smtpFlag('SMTP_REQUIRE_TLS', false);
+const smtpSecure = flag('SMTP_SECURE', smtpPort === 465);
+const smtpRequireTls = flag('SMTP_REQUIRE_TLS', false);
 if (smtpSecure && smtpRequireTls) {
   throw new Error('SMTP_SECURE and SMTP_REQUIRE_TLS cannot both be true');
 }
@@ -61,6 +61,22 @@ const secret = (name: string) => {
   return value;
 };
 
+const googleClientId = env.GOOGLE_CLIENT_ID?.trim() || '';
+const googleClientSecret = env.GOOGLE_CLIENT_SECRET?.trim() || '';
+if (Boolean(googleClientId) !== Boolean(googleClientSecret)) {
+  throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured together');
+}
+
+const stripeSecretKey = env.STRIPE_SECRET_KEY?.trim() || '';
+if (stripeSecretKey && !/^(sk|rk)_test_/.test(stripeSecretKey) && !production) {
+  throw new Error('Use a Stripe test key (sk_test_...) outside production');
+}
+const sslcommerzStoreId = env.SSLCOMMERZ_STORE_ID?.trim() || '';
+const sslcommerzStorePassword = env.SSLCOMMERZ_STORE_PASSWORD?.trim() || '';
+if (Boolean(sslcommerzStoreId) !== Boolean(sslcommerzStorePassword)) {
+  throw new Error('SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWORD must be configured together');
+}
+
 export default {
   environment: env.ENVIRONMENT,
   database_url: env.DATABASE_URL,
@@ -81,5 +97,8 @@ export default {
   // Which business the public storefront belongs to. Empty = the first business.
   store_slug: env.STORE_BUSINESS_SLUG,
   cloudinary: { cloudName: env.CLOUDINARY_CLOUD_NAME?.trim() || '', apiKey: env.CLOUDINARY_API_KEY?.trim() || '', apiSecret: env.CLOUDINARY_API_SECRET?.trim() || '' },
+  google: { clientId: googleClientId, clientSecret: googleClientSecret },
+  stripe: { secretKey: stripeSecretKey, webhookSecret: env.STRIPE_WEBHOOK_SECRET?.trim() || '' },
+  sslcommerz: { storeId: sslcommerzStoreId, storePassword: sslcommerzStorePassword, live: flag('SSLCOMMERZ_LIVE', false) },
   ai: { base_url: env.AI_BASE_URL, api_key: env.AI_API_KEY, model: env.AI_MODEL },
 };

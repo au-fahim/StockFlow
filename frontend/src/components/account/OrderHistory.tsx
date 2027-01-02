@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ShoppingBag } from 'lucide-react';
 import { api } from '@/libs/api';
+import { ORDER_EVENTS, onLive } from '@/libs/live';
 import { useAction, useData } from '@/hook/useApi';
 import { field, panel, small } from './ui';
+import { Empty, Loading } from '@/components/ui/States';
 
 interface Order {
   id: string;
@@ -13,6 +16,7 @@ interface Order {
   grandTotal: string;
   placedAt: string;
   returnStatus: string | null;
+  canPay: boolean;
   canCancel: boolean;
   canReturn: boolean;
   items: { id: string; name: string; quantity: number; returnable: number }[];
@@ -20,7 +24,8 @@ interface Order {
 
 export default function OrderHistory() {
   const { data, error, load } = useData<Order[]>('/me/orders');
-  const { run, busy, message } = useAction(load);
+  const { run, busy } = useAction(load);
+  useEffect(() => onLive(ORDER_EVENTS, load), [load]);
   const [returning, setReturning] = useState<string | null>(null);
 
   const submitReturn = (order: Order) => (e: React.FormEvent<HTMLFormElement>) => {
@@ -38,8 +43,9 @@ export default function OrderHistory() {
 
   return (
     <div className="space-y-4">
-      {(error || message) && <p role="status" className={panel}>{error || message}</p>}
-      {data?.length === 0 && <p className={panel}>You have no orders yet.</p>}
+      {error && <p role="alert" className={panel}>{error}</p>}
+      {!data && !error && <Loading label="Loading your orders…" className={panel} />}
+      {data?.length === 0 && <Empty icon={ShoppingBag} className={panel}>You have no orders yet. <Link href="/shop" className="font-medium text-ink underline">Browse the shop</Link></Empty>}
       {data?.map((o) => (
         <article key={o.id} className={`${panel} text-sm`}>
           <div className="flex flex-wrap items-center gap-3">
@@ -51,6 +57,7 @@ export default function OrderHistory() {
                 {o.returnStatus && ` · Return ${o.returnStatus}`}
               </p>
             </div>
+            {o.canPay && <Link href={`/dashboard/user/orders/${o.id}`} className={small}>Pay now</Link>}
             {o.canCancel && (
               <button type="button" className={small} disabled={busy} onClick={() => run(() => api(`/me/orders/${o.id}/cancel`, 'POST'), 'Order cancelled')}>
                 Cancel order

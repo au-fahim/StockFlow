@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { io } from 'socket.io-client';
 import { useRemote } from '@/hook/useRemote';
 import { api, type AppNotification } from '@/libs/api';
+import { onLive } from '@/libs/live';
 
 const CHANGED = 'stockflow:notifications';
 
@@ -29,15 +29,11 @@ export function useUnreadCount(enabled: boolean) {
     refresh();
     const timer = setInterval(() => void poll(), 30_000);
     window.addEventListener(CHANGED, refresh);
-    const url = process.env.NEXT_PUBLIC_SOCKET_URL;
-    const socket = url
-      ? io(url, { auth: (send) => { api<{ token: string }>('/auth/socket-token').then(send).catch(() => send({})); } })
-      : null;
-    socket?.on('notification.created', () => window.dispatchEvent(new Event(CHANGED)));
+    const stopLive = onLive(['notification.created'], () => window.dispatchEvent(new Event(CHANGED)));
     return () => {
       clearInterval(timer);
       window.removeEventListener(CHANGED, refresh);
-      socket?.disconnect();
+      stopLive();
     };
   }, [enabled, load]);
   return count;

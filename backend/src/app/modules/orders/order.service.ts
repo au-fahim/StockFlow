@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import httpStatus from 'http-status';
 import { Prisma, type MembershipRole, type OrderStatus } from '../../../generated/prisma/client.js';
+import { announceOrder } from '../../lib/orderEvents';
 import { prisma } from '../../lib/prisma';
 import AppError from '../../utils/appError';
 import { auditLog } from '../../utils/auditLog';
+import { adjustBalances, lockBalances } from '../../utils/stock';
+import { holdsMoney, openRefund } from '../payments/refund.ledger';
 import type { TCartItemInput, TCreatePosOrderPayload, TOrderListQuery, TPosProductQuery } from './order.validation';
 
 type Actor = { userId: string; memberId: string; role: MembershipRole };
@@ -16,6 +19,7 @@ const orderInclude = {
   items: { include: { variant: { include: { product: { select: { id: true, name: true, sku: true } } } } } },
   payments: { include: { events: true, refunds: true }, orderBy: { createdAt: 'asc' as const } },
   statusHistory: { orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }] },
+  customer: { select: { name: true, phone: true } },
 };
 
 const assertBranchAccess = async (db: DbClient, businessId: string, branchId: string, actor: Actor) => {
@@ -174,13 +178,7 @@ const createPosOrder = async (businessId: string, actor: Actor, payload: TCreate
         const customer = await tx.customerProfile.findFirst({ where: { id: payload.customerId, businessId }, select: { id: true } });
         if (!customer) throw new AppError(httpStatus.BAD_REQUEST, 'Customer does not belong to this business');
       }
-      const sortedVariantIds = [...payload.items.map((item) => item.variantId)].sort();
-      for (const variantId of sortedVariantIds) {
-        await tx.inventoryBalance.upsert({ where: { branchId_variantId: { branchId: payload.branchId, variantId } }, create: { branchId: payload.branchId, variantId }, update: {} });
-        await tx.$queryRaw`SELECT id FROM inventory_balances WHERE branch_id = ${payload.branchId}::uuid AND variant_id = ${variantId}::uuid FOR UPDATE`;
-      }
-      const lockedBalances = await tx.inventoryBalance.findMany({ where: { branchId: payload.branchId, variantId: { in: sortedVariantIds } } });
-      const balanceByVariant = new Map(lockedBalances.map((balance) => [balance.variantId, balance]));
+      const balanceByVariant = await lockBalances(tx, payload.branchId, payload.items.map((item) => item.variantId));
       for (const item of payload.items) {
         const balance = balanceByVariant.get(item.variantId);
         const available = balance ? balance.quantityOnHand - balance.quantityReserved - balance.quantityDamaged : 0;
@@ -204,6 +202,8 @@ const createPosOrder = async (businessId: string, actor: Actor, payload: TCreate
           orderNumber: `POS-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 8).toUpperCase()}`,
           source: 'POS',
           ...(payload.customerId ? { customerId: payload.customerId } : {}),
+          customerName: payload.customerName ?? null,
+          customerPhone: payload.customerPhone ?? null,
           branchId: payload.branchId,
           createdByMemberId: actor.memberId,
           fulfillmentType: 'IN_STORE',
@@ -215,21 +215,17 @@ const createPosOrder = async (businessId: string, actor: Actor, payload: TCreate
           idempotencyKey: payload.idempotencyKey,
           placedAt: new Date(),
           completedAt: new Date(),
-          items: { create: lines },
+          items: { createMany: { data: lines } },
+          statusHistory: { create: { fromStatus: null, toStatus: 'COMPLETED', actorUserId: actor.userId, actorMemberId: actor.memberId, reason: 'POS sale completed' } },
           payments: { create: { businessId, method: 'CASH', status: 'PAID', amount: total, idempotencyKey: `pos:${payload.idempotencyKey}`, collectedByMemberId: actor.memberId, paidAt: new Date() } },
         },
         include: orderInclude,
       });
-      await recordStatus(tx, order.id, null, 'COMPLETED', actor, 'POS sale completed');
-      for (const item of payload.items) {
-        const balance = balanceByVariant.get(item.variantId);
-        if (!balance) throw conflict('Branch inventory balance is unavailable');
-        await tx.inventoryBalance.update({ where: { id: balance.id }, data: { quantityOnHand: { decrement: item.quantity } } });
-        await tx.stockReservation.create({ data: { orderId: order.id, branchId: payload.branchId, variantId: item.variantId, quantity: item.quantity, status: 'CONSUMED', consumedAt: new Date() } });
-        await tx.inventoryLedgerEntry.create({ data: { businessId, branchId: payload.branchId, variantId: item.variantId, movementType: 'POS_SALE', quantityDelta: -item.quantity, referenceType: 'Order', referenceId: order.id, actorId: actor.userId } });
-      }
+      await adjustBalances(tx, payload.branchId, payload.items.map((item) => ({ variantId: item.variantId, onHand: -item.quantity })));
+      await tx.stockReservation.createMany({ data: payload.items.map((item) => ({ orderId: order.id, branchId: payload.branchId, variantId: item.variantId, quantity: item.quantity, status: 'CONSUMED' as const, consumedAt: new Date() })) });
+      await tx.inventoryLedgerEntry.createMany({ data: payload.items.map((item) => ({ businessId, branchId: payload.branchId, variantId: item.variantId, movementType: 'POS_SALE' as const, quantityDelta: -item.quantity, referenceType: 'Order', referenceId: order.id, actorId: actor.userId })) });
       await auditLog(tx, { businessId, branchId: payload.branchId, actorUserId: actor.userId, actorMemberId: actor.memberId, action: 'POS_ORDER_COMPLETED', entityType: 'Order', entityId: order.id, metadata: { orderNumber: order.orderNumber, total: total.toString(), itemCount: lines.length } });
-      return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
+      return order;
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -274,7 +270,7 @@ const getOrder = async (businessId: string, orderId: string, actor: Actor) => {
   return order;
 };
 
-const releaseActiveReservations = async (tx: Tx, orderId: string, actor: Actor) => {
+export const releaseActiveReservations = async (tx: Tx, orderId: string, actor: { userId: string | null }) => {
   const reservations = await tx.stockReservation.findMany({ where: { orderId, status: 'ACTIVE' } });
   for (const reservation of reservations) {
     await tx.inventoryBalance.update({ where: { branchId_variantId: { branchId: reservation.branchId, variantId: reservation.variantId } }, data: { quantityReserved: { decrement: reservation.quantity } } });
@@ -296,34 +292,35 @@ const consumeActiveReservations = async (tx: Tx, orderId: string, actor: Actor) 
   }
 };
 
-const transitionOrder = async (businessId: string, orderId: string, actor: Actor, status: OrderStatus, reason?: string) => prisma.$transaction(async (tx) => {
-  const order = await getOrderForUpdate(tx, businessId, orderId);
-  await assertBranchAccess(tx, businessId, order.branchId, actor);
-  const valid: Partial<Record<OrderStatus, OrderStatus[]>> = {
-    PENDING_BRANCH_CONFIRMATION: ['CONFIRMED', 'REJECTED', 'CANCELLED'],
-    CONFIRMED: ['PROCESSING', 'CANCELLED'],
-    PROCESSING: ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED'],
-    READY_FOR_PICKUP: ['COMPLETED'],
-    OUT_FOR_DELIVERY: ['COMPLETED', 'DELIVERY_FAILED'],
-  };
-  if (!valid[order.orderStatus]?.includes(status)) throw conflict(`Order cannot move from ${order.orderStatus} to ${status}`);
-  if ((status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') && !reason?.trim()) throw new AppError(httpStatus.BAD_REQUEST, 'A reason is required for this order transition');
-  if (status === 'READY_FOR_PICKUP' && order.fulfillmentType !== 'PICKUP') throw conflict('Only pickup orders can be marked ready for pickup');
-  if (status === 'OUT_FOR_DELIVERY' && order.fulfillmentType !== 'DELIVERY') throw conflict('Only delivery orders can be marked out for delivery');
-  if (status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') await releaseActiveReservations(tx, order.id, actor);
-  if (status === 'COMPLETED') await consumeActiveReservations(tx, order.id, actor);
-  if (status === 'CANCELLED' || status === 'REJECTED') {
-    const paidPayment = order.payments.find((payment) => payment.status === 'PAID');
-    if (paidPayment) {
-      await tx.payment.update({ where: { id: paidPayment.id }, data: { status: 'REFUND_PENDING' } });
-      await tx.refund.create({ data: { businessId, orderId, paymentId: paidPayment.id, amount: paidPayment.amount, reason: reason ?? `Order ${status.toLowerCase()}` } });
+const transitionOrder = async (businessId: string, orderId: string, actor: Actor, status: OrderStatus, reason?: string) => {
+  const result = await prisma.$transaction(async (tx) => {
+    const order = await getOrderForUpdate(tx, businessId, orderId);
+    await assertBranchAccess(tx, businessId, order.branchId, actor);
+    const valid: Partial<Record<OrderStatus, OrderStatus[]>> = {
+      PENDING_BRANCH_CONFIRMATION: ['CONFIRMED', 'REJECTED', 'CANCELLED'],
+      CONFIRMED: ['PROCESSING', 'CANCELLED'],
+      PROCESSING: ['READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED'],
+      READY_FOR_PICKUP: ['COMPLETED'],
+      OUT_FOR_DELIVERY: ['COMPLETED', 'DELIVERY_FAILED'],
+    };
+    if (!valid[order.orderStatus]?.includes(status)) throw conflict(`Order cannot move from ${order.orderStatus} to ${status}`);
+    if ((status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') && !reason?.trim()) throw new AppError(httpStatus.BAD_REQUEST, 'A reason is required for this order transition');
+    if (status === 'CONFIRMED' && order.payments.some((payment) => payment.method === 'ONLINE') && !order.payments.some(holdsMoney)) throw conflict('This order is not paid yet. Confirm it after the online payment arrives');
+    if (status === 'READY_FOR_PICKUP' && order.fulfillmentType !== 'PICKUP') throw conflict('Only pickup orders can be marked ready for pickup');
+    if (status === 'OUT_FOR_DELIVERY' && order.fulfillmentType !== 'DELIVERY') throw conflict('Only delivery orders can be marked out for delivery');
+    if (status === 'REJECTED' || status === 'CANCELLED' || status === 'DELIVERY_FAILED') await releaseActiveReservations(tx, order.id, actor);
+    if (status === 'COMPLETED') await consumeActiveReservations(tx, order.id, actor);
+    if (status === 'CANCELLED' || status === 'REJECTED' || status === 'DELIVERY_FAILED') {
+      for (const payment of order.payments.filter(holdsMoney)) await openRefund(tx, payment.id, reason ?? `Order ${status.toLowerCase()}`);
     }
-  }
-  const updated = await tx.order.update({ where: { id: orderId }, data: { orderStatus: status, ...(status === 'COMPLETED' ? { completedAt: new Date() } : {}) }, include: orderInclude });
-  await recordStatus(tx, orderId, order.orderStatus, status, actor, reason);
-  await auditLog(tx, { businessId, branchId: order.branchId, actorUserId: actor.userId, actorMemberId: actor.memberId, action: `ORDER_${status}`, entityType: 'Order', entityId: orderId, ...(reason ? { metadata: { reason } } : {}) });
-  return tx.order.findUniqueOrThrow({ where: { id: updated.id }, include: orderInclude });
-});
+    const updated = await tx.order.update({ where: { id: orderId }, data: { orderStatus: status, ...(status === 'COMPLETED' ? { completedAt: new Date() } : {}) }, include: orderInclude });
+    await recordStatus(tx, orderId, order.orderStatus, status, actor, reason);
+    await auditLog(tx, { businessId, branchId: order.branchId, actorUserId: actor.userId, actorMemberId: actor.memberId, action: `ORDER_${status}`, entityType: 'Order', entityId: orderId, ...(reason ? { metadata: { reason } } : {}) });
+    return tx.order.findUniqueOrThrow({ where: { id: updated.id }, include: orderInclude });
+  });
+  await announceOrder(orderId);
+  return result;
+};
 
 const posSummary = async (businessId: string, branchId: string, actor: Actor, dateInput?: string) => {
   await assertBranchAccess(prisma, businessId, branchId, actor);

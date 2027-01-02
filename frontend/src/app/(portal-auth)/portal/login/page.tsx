@@ -3,28 +3,32 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import ThemeToggle from '@/components/ui/ThemeToggle';
 import { api, type Me } from '@/libs/api';
+import { notify } from '@/libs/notify';
+import StoreLogo from '@/components/ui/StoreLogo';
+import { useStorefrontBranding } from '@/hook/useStorefrontBranding';
+import { brandOf } from '@/libs/branding';
 
 export default function PortalLoginPage() {
   const router = useRouter();
+  const brand = brandOf(useStorefrontBranding());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const demoEmail = process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL ?? '';
   const demoPassword = process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD ?? '';
   const demoConfigured = Boolean(demoEmail && demoPassword);
 
   const login = async (loginEmail: string, loginPassword: string) => {
     setBusy(true);
-    setError('');
 
     try {
       await api('/auth/login', 'POST', { email: loginEmail, password: loginPassword });
       const me = await api<Me>('/auth/me');
       if (!me.memberships.some((membership) => ['ADMIN', 'MANAGER', 'STAFF'].includes(membership.role))) {
         await api('/auth/logout', 'POST').catch(() => undefined);
-        setError('This account has no Admin, Manager, or Staff portal access. Use the customer sign-in instead.');
+        notify.error('This account has no Admin, Manager, or Staff portal access. Use the customer sign-in instead.');
         return;
       }
 
@@ -34,7 +38,7 @@ export default function PortalLoginPage() {
         : '/portal';
       router.replace(destination);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : 'Could not sign in. Try again.');
+      notify.error(problem instanceof Error ? problem.message : 'Could not sign in. Try again.');
     } finally {
       setBusy(false);
     }
@@ -46,10 +50,12 @@ export default function PortalLoginPage() {
   };
 
   return (
-    <main className="portal-theme flex min-h-screen items-center justify-center bg-[var(--portal-canvas)] px-5 py-12">
-      <section className="w-full max-w-md rounded-2xl border bg-white p-7 shadow-sm sm:p-9">
-        <Link href="/" className="text-sm font-semibold text-[var(--portal-green)] hover:underline">← StockFlow storefront</Link>
-        <p className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-green)]">Management portal</p>
+    <main className="portal-theme relative flex min-h-screen items-center justify-center bg-[var(--portal-canvas)] px-5 py-12">
+      <ThemeToggle className="absolute! right-4 top-4 text-[var(--portal-ink)]" />
+      <section className="w-full max-w-md rounded-2xl border bg-card p-7 shadow-sm sm:p-9">
+        <Link href="/" className="text-sm font-semibold text-[var(--portal-green)] hover:underline">← Back to store</Link>
+        <div className="mt-8 flex items-center gap-3"><StoreLogo url={brand.logoUrl} size={40} className="rounded-xl" /><p className="min-w-0 break-words text-lg font-bold text-[var(--portal-ink)]">{brand.name}</p></div>
+        <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-green)]">Management portal</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--portal-ink)]">Sign in</h1>
         <p className="mt-2 text-sm leading-6 text-[var(--portal-muted)]">For Admin, Manager, and Staff accounts.</p>
 
@@ -62,8 +68,7 @@ export default function PortalLoginPage() {
             Password
             <input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1.5 w-full rounded-xl border px-3.5 py-3 text-sm outline-none focus:border-[var(--portal-green)]" />
           </label>
-          {error && <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-3 text-sm text-red-800">{error}</p>}
-          <button type="submit" disabled={busy} className="w-full rounded-xl bg-[var(--portal-ink)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--portal-green)] disabled:cursor-wait disabled:opacity-60">
+          <button type="submit" disabled={busy} className="w-full rounded-xl bg-[var(--portal-solid)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--portal-solid-hover)] disabled:cursor-wait disabled:opacity-60">
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>

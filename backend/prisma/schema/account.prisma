@@ -13,6 +13,8 @@ model Session {
   expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
   revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
 
+  signInMethod SignInMethod @default(PASSWORD) @map("sign_in_method")
+
   @@index([userId])
   @@map("sessions")
 }
@@ -133,6 +135,9 @@ model Refund {
   reason          String
   status          RefundStatus @default(PENDING)
   authorizedBy    String?      @map("authorized_by") @db.Uuid
+  providerRefundId String?     @map("provider_refund_id")
+  attempt         Int          @default(1)
+  sentAt          DateTime?    @map("sent_at") @db.Timestamptz(6)
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   payment         Payment?     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 

@@ -6,7 +6,7 @@ import validateRequest from '../../middlewares/validateRequest';
 import { catchAsync } from '../../utils/catchAsync';
 import send from '../../utils/sendResponse';
 import { ReturnService } from './return.service';
-import { createReturnSchema, inspectSchema, noteSchema, refundCreateSchema } from './return.validation';
+import { createReturnSchema, inspectSchema, noteSchema, refundCreateSchema, refundResolveSchema } from './return.validation';
 
 const param = (req: Request, name: string) => z.uuid().parse(req.params[name]);
 
@@ -98,11 +98,19 @@ for (const [action, [from, to]] of Object.entries(actions)) {
   RefundRoutes.post(
     `/:refundId/${action}`,
     catchAsync(async (req, res) => {
-      await ReturnService.moveRefund(currentUser(req), param(req, 'refundId'), from, to);
-      send(res, { message: `Refund ${to.toLowerCase()}` });
+      const result = await ReturnService.moveRefund(currentUser(req), param(req, 'refundId'), from, to);
+      send(res, { message: `Refund ${result.toLowerCase()}`, data: { status: result } });
     }),
   );
 }
+RefundRoutes.post(
+  '/:refundId/resolve',
+  validateRequest(refundResolveSchema),
+  catchAsync(async (req, res) => {
+    const result = await ReturnService.resolveRefund(currentUser(req), param(req, 'refundId'), req.body.sent);
+    send(res, { message: 'Refund result recorded', data: { status: result } });
+  }),
+);
 
 /** Customer's own orders and cancellation. Order placement stays in the orders module. */
 export const MyOrderRoutes = Router();

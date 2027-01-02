@@ -18,7 +18,7 @@ export default function ProductGallery({ images, title }: { images: string[]; ti
               aria-pressed={i === active}
               aria-label={`Show image ${i + 1} of ${images.length}`}
               onClick={() => setActive(i)}
-              className={`relative w-20 h-24 shrink-0 rounded-xl bg-well overflow-hidden ring-offset-2 ring-offset-surface transition-all ${
+              className={`relative w-20 h-24 shrink-0 rounded-xl bg-well overflow-hidden ring-offset-2 ring-offset-surface transition-[opacity,box-shadow] duration-150 ${
                 i === active ? 'ring-2 ring-ink' : 'opacity-70 hover:opacity-100'
               }`}
             >

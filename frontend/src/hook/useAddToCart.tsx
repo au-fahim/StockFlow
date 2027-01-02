@@ -20,11 +20,11 @@ export function useAddToCart() {
         (id) => (
           <div
             role="status"
-            className="w-full sm:w-[380px] flex items-center gap-3 rounded-2xl bg-ink text-white p-3 pr-3 shadow-[0_20px_50px_-12px_rgb(0_0_0/0.45)] ring-1 ring-white/10"
+            className="w-full sm:w-[380px] flex items-center gap-3 rounded-2xl bg-solid text-white p-3 pr-3 shadow-[0_20px_50px_-12px_rgb(0_0_0/0.45)] ring-1 ring-white/10"
           >
             <div className="relative w-12 h-14 shrink-0 rounded-lg bg-white overflow-hidden">
               <Image src={item.img} alt="" fill sizes="48px" className="object-contain p-1" />
-              <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-success flex items-center justify-center ring-2 ring-ink">
+              <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-success flex items-center justify-center ring-2 ring-solid">
                 <Check size={12} strokeWidth={3} />
               </span>
             </div>
@@ -42,7 +42,7 @@ export function useAddToCart() {
                 toast.dismiss(id);
                 openCart();
               }}
-              className="shrink-0 h-9 px-4 rounded-full bg-white text-ink text-xs font-semibold hover:bg-well transition-colors"
+              className="shrink-0 h-9 px-4 rounded-full bg-white text-solid text-xs font-semibold hover:bg-white/85 transition-colors"
             >
               View bag
             </button>

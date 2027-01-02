@@ -5,6 +5,7 @@ import { usePortalAccess } from '@/components/portal/PortalAccess';
 import { actionClass, Card, DataTable, dateTime, Details, Field, inputClass, label, Message, Modal, PageHeader, Pager, primaryClass, text } from '@/components/portal/ui';
 import { useRemote } from '@/hook/useRemote';
 import type { AuditLog } from '@/libs/api';
+import { Loading } from '@/components/ui/States';
 
 export default function AuditPage() {
   const { business, membership, selectedBranch } = usePortalAccess();
@@ -65,7 +66,7 @@ export default function AuditPage() {
       </Card>
       {openId && (
         <Modal title="Audit entry" onClose={() => setOpenId(null)}>
-          {detail.loading && <Message>Loading…</Message>}
+          {detail.loading && <Loading label="Loading…" />}
           {detail.error && <p role="alert" className="text-sm text-red-700">{detail.error}</p>}
           {detail.data && (
             <>
